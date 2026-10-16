@@ -44,6 +44,14 @@ namespace aerial_control
     double maxRawQuaternionNormError;
   };
 
+  struct ConstantRollErrors
+  {
+    double angularRateRadps;
+    double rollAngleRad;
+    double quaternionSignInvariant;
+    double axisDirection;
+  };
+
   std::vector<AttitudeRateSample> runAttitudeRateCase(const AttitudeRateCase &attitudeRateCase)
   {
     StateVector state = attitudeRateCase.initialState;
@@ -187,6 +195,60 @@ namespace aerial_control
     return maximumErrorRadps;
   }
 
+  ConstantRollErrors constantRollErrors(const AttitudeRateSample &sample)
+  {
+    if (!std::isfinite(sample.timeS) || sample.state.size() != 7 || !sample.state.allFinite())
+    {
+      throw std::invalid_argument("constant roll sample must be finite and seven-dimensional");
+    }
+
+    // Independent analytic reference for Jx=0.04, Mx=0.01, and zero initial state.
+    const double expectedRollAngleRad = 0.125 * sample.timeS * sample.timeS;
+    const Eigen::Vector3d expectedAngularRateBodyRadps{0.25 * sample.timeS, 0.0, 0.0};
+    const Eigen::Vector4d expectedQuaternionWxyz{std::cos(0.5 * expectedRollAngleRad),
+                                                 std::sin(0.5 * expectedRollAngleRad), 0.0, 0.0};
+    const Eigen::Vector4d actualQuaternionWxyz = sample.state.head<4>();
+
+    const double angularRateErrorRadps =
+        (sample.state.tail<3>() - expectedAngularRateBodyRadps).cwiseAbs().maxCoeff();
+    const double actualRollAngleRad =
+        2.0 * std::atan2(actualQuaternionWxyz(1), actualQuaternionWxyz(0));
+    const double rollAngleErrorRad = std::abs(actualRollAngleRad - expectedRollAngleRad);
+    const double quaternionError =
+        std::min((actualQuaternionWxyz - expectedQuaternionWxyz).norm(),
+                 (actualQuaternionWxyz + expectedQuaternionWxyz).norm());
+
+    const Eigen::Quaterniond actualQuaternion{actualQuaternionWxyz(0), actualQuaternionWxyz(1),
+                                              actualQuaternionWxyz(2), actualQuaternionWxyz(3)};
+    const Eigen::Matrix3d actualBodyToNed = actualQuaternion.toRotationMatrix();
+    const Eigen::Matrix3d expectedBodyToNed =
+        Eigen::AngleAxisd{expectedRollAngleRad, Eigen::Vector3d::UnitX()}.toRotationMatrix();
+    double maximumAxisDirectionError = 0.0;
+    for (int axisIndex = 0; axisIndex < 3; ++axisIndex)
+    {
+      maximumAxisDirectionError =
+          std::max(maximumAxisDirectionError,
+                   (actualBodyToNed.col(axisIndex) - expectedBodyToNed.col(axisIndex)).norm());
+    }
+
+    return {angularRateErrorRadps, rollAngleErrorRad, quaternionError, maximumAxisDirectionError};
+  }
+
+  ConstantRollErrors maximumConstantRollErrors(const std::vector<AttitudeRateSample> &samples)
+  {
+    ConstantRollErrors maximumErrors{0.0, 0.0, 0.0, 0.0};
+    for (const AttitudeRateSample &sample : samples)
+    {
+      const ConstantRollErrors errors = constantRollErrors(sample);
+      maximumErrors.angularRateRadps = std::max(maximumErrors.angularRateRadps, errors.angularRateRadps);
+      maximumErrors.rollAngleRad = std::max(maximumErrors.rollAngleRad, errors.rollAngleRad);
+      maximumErrors.quaternionSignInvariant =
+          std::max(maximumErrors.quaternionSignInvariant, errors.quaternionSignInvariant);
+      maximumErrors.axisDirection = std::max(maximumErrors.axisDirection, errors.axisDirection);
+    }
+    return maximumErrors;
+  }
+
 } // namespace aerial_control
 
 int main()
@@ -195,7 +257,10 @@ int main()
   {
     const aerial_control::RotationalParameters parameters{
         Eigen::Vector3d{0.02, 0.03, 0.04}};
+    const aerial_control::RotationalParameters positiveRollParameters{
+        Eigen::Vector3d{0.04, 0.03, 0.04}};
     const aerial_control::RotationalInput zeroMoment{Eigen::Vector3d::Zero()};
+    const aerial_control::RotationalInput positiveRollMoment{Eigen::Vector3d{0.01, 0.0, 0.0}};
     constexpr double dtS = 0.01;
     constexpr std::size_t numIntegrationSteps = 200U;
 
@@ -214,10 +279,18 @@ int main()
         "initial yaw 90 then body roll", yawRollInitialState, parameters, zeroMoment, dtS,
         numIntegrationSteps};
 
+    aerial_control::StateVector positiveRollInitialState(7);
+    positiveRollInitialState << 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0;
+    const aerial_control::AttitudeRateCase positiveRoll{
+        "constant positive roll moment", positiveRollInitialState, positiveRollParameters,
+        positiveRollMoment, dtS, numIntegrationSteps};
+
     const std::vector<aerial_control::AttitudeRateSample> stationarySamples =
         aerial_control::runAttitudeRateCase(stationary);
     const std::vector<aerial_control::AttitudeRateSample> yawRollSamples =
         aerial_control::runAttitudeRateCase(yawRoll);
+    const std::vector<aerial_control::AttitudeRateSample> positiveRollSamples =
+        aerial_control::runAttitudeRateCase(positiveRoll);
 
     const aerial_control::TrajectoryMetrics stationaryMetrics =
         aerial_control::summarizeTrajectory(stationary, stationarySamples);
@@ -261,6 +334,31 @@ int main()
         yawRollMaximumAngularRateError <= 1e-10 && finalQuaternionError <= 1e-8 &&
         maximumAxisDirectionError <= 1e-8;
 
+    const aerial_control::TrajectoryMetrics positiveRollMetrics =
+        aerial_control::summarizeTrajectory(positiveRoll, positiveRollSamples);
+    const aerial_control::ConstantRollErrors positiveRollMaximumErrors =
+        aerial_control::maximumConstantRollErrors(positiveRollSamples);
+    const aerial_control::AttitudeRateSample &positiveRollAtOneSecond = positiveRollSamples.at(100U);
+    const aerial_control::AttitudeRateSample &positiveRollAtTwoSeconds = positiveRollSamples.back();
+    const aerial_control::ConstantRollErrors positiveRollAtOneSecondErrors =
+        aerial_control::constantRollErrors(positiveRollAtOneSecond);
+    const aerial_control::ConstantRollErrors positiveRollAtTwoSecondsErrors =
+        aerial_control::constantRollErrors(positiveRollAtTwoSeconds);
+    const Eigen::Vector4d positiveRollQuaternionAtOneSecond = positiveRollAtOneSecond.state.head<4>();
+    const Eigen::Vector4d positiveRollQuaternionAtTwoSeconds = positiveRollAtTwoSeconds.state.head<4>();
+    const double positiveRollAngleAtOneSecondRad =
+        2.0 * std::atan2(positiveRollQuaternionAtOneSecond(1), positiveRollQuaternionAtOneSecond(0));
+    const double positiveRollAngleAtTwoSecondsRad =
+        2.0 * std::atan2(positiveRollQuaternionAtTwoSeconds(1), positiveRollQuaternionAtTwoSeconds(0));
+    const bool positiveRollPassed =
+        aerial_control::commonTrajectoryChecksPass(positiveRollMetrics) &&
+        std::abs(positiveRollAtOneSecond.timeS - 1.0) <= 1e-12 &&
+        std::abs(positiveRollAtTwoSeconds.timeS - 2.0) <= 1e-12 &&
+        positiveRollMaximumErrors.angularRateRadps <= 1e-10 &&
+        positiveRollMaximumErrors.rollAngleRad <= 1e-8 &&
+        positiveRollMaximumErrors.quaternionSignInvariant <= 1e-8 &&
+        positiveRollMaximumErrors.axisDirection <= 1e-8;
+
     std::cout << std::setprecision(17);
     std::cout << "case=" << stationary.name << '\n'
               << "integrations=" << stationary.numIntegrationSteps << '\n'
@@ -290,9 +388,40 @@ int main()
               << yawRollMetrics.maxRawQuaternionNormError << '\n'
               << "max_normalized_quaternion_norm_error="
               << yawRollMetrics.maxNormalizedQuaternionNormError << '\n'
-              << "validation=" << (yawRollPassed ? "PASS" : "FAIL") << '\n';
+              << "validation=" << (yawRollPassed ? "PASS" : "FAIL") << "\n\n";
 
-    return stationaryPassed && yawRollPassed ? 0 : 1;
+    std::cout << "case=" << positiveRoll.name << '\n'
+              << "principal_inertia_kg_m2=" << positiveRoll.parameters.principalInertiaKgM2.transpose() << '\n'
+              << "moment_body_nm=" << positiveRoll.input.momentBodyNm.transpose() << '\n'
+              << "integrations=" << positiveRoll.numIntegrationSteps << '\n'
+              << "samples=" << positiveRollSamples.size() << '\n'
+              << "time_1_s=" << positiveRollAtOneSecond.timeS << '\n'
+              << "angular_rate_body_1_radps=" << positiveRollAtOneSecond.state.tail<3>().transpose() << '\n'
+              << "roll_angle_1_rad=" << positiveRollAngleAtOneSecondRad << '\n'
+              << "q_NB_1_wxyz=" << positiveRollQuaternionAtOneSecond.transpose() << '\n'
+              << "angular_rate_error_1_radps=" << positiveRollAtOneSecondErrors.angularRateRadps << '\n'
+              << "roll_angle_error_1_rad=" << positiveRollAtOneSecondErrors.rollAngleRad << '\n'
+              << "quaternion_error_1_sign_invariant="
+              << positiveRollAtOneSecondErrors.quaternionSignInvariant << '\n'
+              << "time_2_s=" << positiveRollAtTwoSeconds.timeS << '\n'
+              << "angular_rate_body_2_radps=" << positiveRollAtTwoSeconds.state.tail<3>().transpose() << '\n'
+              << "roll_angle_2_rad=" << positiveRollAngleAtTwoSecondsRad << '\n'
+              << "q_NB_2_wxyz=" << positiveRollQuaternionAtTwoSeconds.transpose() << '\n'
+              << "angular_rate_error_2_radps=" << positiveRollAtTwoSecondsErrors.angularRateRadps << '\n'
+              << "roll_angle_error_2_rad=" << positiveRollAtTwoSecondsErrors.rollAngleRad << '\n'
+              << "quaternion_error_2_sign_invariant="
+              << positiveRollAtTwoSecondsErrors.quaternionSignInvariant << '\n'
+              << "max_angular_rate_error_radps=" << positiveRollMaximumErrors.angularRateRadps << '\n'
+              << "max_roll_angle_error_rad=" << positiveRollMaximumErrors.rollAngleRad << '\n'
+              << "max_quaternion_error_sign_invariant="
+              << positiveRollMaximumErrors.quaternionSignInvariant << '\n'
+              << "max_axis_direction_error=" << positiveRollMaximumErrors.axisDirection << '\n'
+              << "max_raw_quaternion_norm_error=" << positiveRollMetrics.maxRawQuaternionNormError << '\n'
+              << "max_normalized_quaternion_norm_error="
+              << positiveRollMetrics.maxNormalizedQuaternionNormError << '\n'
+              << "validation=" << (positiveRollPassed ? "PASS" : "FAIL") << '\n';
+
+    return stationaryPassed && yawRollPassed && positiveRollPassed ? 0 : 1;
   }
   catch (const std::exception &exception)
   {
