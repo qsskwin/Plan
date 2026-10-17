@@ -52,6 +52,12 @@ namespace aerial_control
     double axisDirection;
   };
 
+  struct TorqueFreeMetrics
+  {
+    double maxRelativeEnergyChange;
+    double maxRelativeAngularMomentumChange;
+  };
+
   std::vector<AttitudeRateSample> runAttitudeRateCase(const AttitudeRateCase &attitudeRateCase)
   {
     StateVector state = attitudeRateCase.initialState;
@@ -158,6 +164,76 @@ namespace aerial_control
     return metrics.sampleCountMatches && metrics.allSamplesFinite &&
            metrics.allSampleTimesAligned && metrics.finalTimeMatches &&
            metrics.maxNormalizedQuaternionNormError <= 1e-12;
+  }
+
+  TorqueFreeMetrics summarizeTorqueFreeCoupling(
+      const AttitudeRateCase &attitudeRateCase,
+      const std::vector<AttitudeRateSample> &samples)
+  {
+    if (samples.empty())
+    {
+      throw std::invalid_argument("torque-free samples must not be empty");
+    }
+
+    const Eigen::Vector3d principalInertiaKgM2 =
+        attitudeRateCase.parameters.principalInertiaKgM2;
+    const AttitudeRateSample &initialSample = samples.front();
+    if (initialSample.state.size() != 7 || !initialSample.state.allFinite())
+    {
+      throw std::invalid_argument("initial torque-free sample must contain a finite 7-state");
+    }
+
+    const Eigen::Vector3d initialAngularRateBodyRadps = initialSample.state.tail<3>();
+    const Eigen::Vector3d initialAngularMomentumBodyKgM2ps =
+        principalInertiaKgM2.cwiseProduct(initialAngularRateBodyRadps);
+    const Eigen::Vector4d initialQuaternionWxyz = initialSample.state.head<4>();
+    const Eigen::Quaterniond initialQuaternionNB{initialQuaternionWxyz(0),
+                                                  initialQuaternionWxyz(1),
+                                                  initialQuaternionWxyz(2),
+                                                  initialQuaternionWxyz(3)};
+    const Eigen::Vector3d initialAngularMomentumNedKgM2ps =
+        initialQuaternionNB.toRotationMatrix() * initialAngularMomentumBodyKgM2ps;
+    const double initialAngularMomentumNormKgM2ps = initialAngularMomentumNedKgM2ps.norm();
+    const double initialEnergyJ =
+        0.5 * initialAngularRateBodyRadps.dot(initialAngularMomentumBodyKgM2ps);
+
+    if (!std::isfinite(initialAngularMomentumNormKgM2ps) ||
+        initialAngularMomentumNormKgM2ps == 0.0 || !std::isfinite(initialEnergyJ) ||
+        initialEnergyJ == 0.0)
+    {
+      throw std::invalid_argument("relative conservation metrics require finite nonzero references");
+    }
+
+    TorqueFreeMetrics metrics{0.0, 0.0};
+    for (const AttitudeRateSample &sample : samples)
+    {
+      if (sample.state.size() != 7 || !sample.state.allFinite())
+      {
+        throw std::invalid_argument("torque-free sample must contain a finite 7-state");
+      }
+
+      const Eigen::Vector3d angularRateBodyRadps = sample.state.tail<3>();
+      const Eigen::Vector3d angularMomentumBodyKgM2ps =
+          principalInertiaKgM2.cwiseProduct(angularRateBodyRadps);
+      const Eigen::Vector4d quaternionWxyz = sample.state.head<4>();
+      const Eigen::Quaterniond quaternionNB{
+          quaternionWxyz(0), quaternionWxyz(1), quaternionWxyz(2), quaternionWxyz(3)};
+      const Eigen::Vector3d angularMomentumNedKgM2ps =
+          quaternionNB.toRotationMatrix() * angularMomentumBodyKgM2ps;
+      const double energyJ = 0.5 * angularRateBodyRadps.dot(angularMomentumBodyKgM2ps);
+
+      const double relativeAngularMomentumChange =
+          (angularMomentumNedKgM2ps - initialAngularMomentumNedKgM2ps).norm() /
+          initialAngularMomentumNormKgM2ps;
+      const double relativeEnergyChange = std::abs(energyJ - initialEnergyJ) / initialEnergyJ;
+
+      metrics.maxRelativeAngularMomentumChange =
+          std::max(metrics.maxRelativeAngularMomentumChange, relativeAngularMomentumChange);
+      metrics.maxRelativeEnergyChange =
+          std::max(metrics.maxRelativeEnergyChange, relativeEnergyChange);
+    }
+
+    return metrics;
   }
 
   double maximumStateError(const std::vector<AttitudeRateSample> &samples,
@@ -285,12 +361,60 @@ int main()
         "constant positive roll moment", positiveRollInitialState, positiveRollParameters,
         positiveRollMoment, dtS, numIntegrationSteps};
 
+    aerial_control::StateVector torqueFreeCouplingInitialState(7);
+    torqueFreeCouplingInitialState << 1.0, 0.0, 0.0, 0.0, 1.0, 2.0, 3.0;
+    const aerial_control::AttitudeRateCase torqueFreeCoupling{
+        "torque-free three-axis coupling", torqueFreeCouplingInitialState, parameters,
+        zeroMoment, dtS, numIntegrationSteps};
+
     const std::vector<aerial_control::AttitudeRateSample> stationarySamples =
         aerial_control::runAttitudeRateCase(stationary);
     const std::vector<aerial_control::AttitudeRateSample> yawRollSamples =
         aerial_control::runAttitudeRateCase(yawRoll);
     const std::vector<aerial_control::AttitudeRateSample> positiveRollSamples =
         aerial_control::runAttitudeRateCase(positiveRoll);
+    const std::vector<aerial_control::AttitudeRateSample> torqueFreeCouplingSamples =
+        aerial_control::runAttitudeRateCase(torqueFreeCoupling);
+    const aerial_control::AttitudeRateSample &torqueFreeSampleAtOneSecond =
+        torqueFreeCouplingSamples.at(100U);
+    const Eigen::Vector3d angularRateBodyRadps = torqueFreeSampleAtOneSecond.state.tail<3>();
+    const Eigen::Vector3d angularMomentumBodyKgM2ps =
+        torqueFreeCoupling.parameters.principalInertiaKgM2.cwiseProduct(angularRateBodyRadps);
+    const Eigen::Vector4d quaternionWxyzAtOneSecond = torqueFreeSampleAtOneSecond.state.head<4>();
+    const Eigen::Quaterniond quaternionNBAtOneSecond{
+        quaternionWxyzAtOneSecond(0), quaternionWxyzAtOneSecond(1),
+        quaternionWxyzAtOneSecond(2), quaternionWxyzAtOneSecond(3)};
+    const Eigen::Matrix3d bodyToNedAtOneSecond = quaternionNBAtOneSecond.toRotationMatrix();
+    const Eigen::Vector3d angularMomentumNedKgM2ps =
+        bodyToNedAtOneSecond * angularMomentumBodyKgM2ps;
+    const aerial_control::StateVector derivativeAtOneSecond =
+        aerial_control::attitudeRateDerivative(
+            torqueFreeSampleAtOneSecond.timeS, torqueFreeSampleAtOneSecond.state,
+            torqueFreeCoupling.parameters, torqueFreeCoupling.input);
+    const Eigen::Vector4d quaternionDerivativeWxyzPerS = derivativeAtOneSecond.head<4>();
+    const Eigen::Vector3d angularAccelerationBodyRadps2 = derivativeAtOneSecond.tail<3>();
+    const Eigen::Vector3d attitudeTransportTermNedNm =
+        bodyToNedAtOneSecond * angularRateBodyRadps.cross(angularMomentumBodyKgM2ps);
+    const Eigen::Vector3d bodyMomentumRateBodyNm =
+        torqueFreeCoupling.parameters.principalInertiaKgM2.cwiseProduct(
+            angularAccelerationBodyRadps2);
+    const Eigen::Vector3d bodyMomentumRateTermNedNm =
+        bodyToNedAtOneSecond * bodyMomentumRateBodyNm;
+    const Eigen::Vector3d cancellationResidualNedNm =
+        attitudeTransportTermNedNm + bodyMomentumRateTermNedNm;
+    const double cancellationResidualNormNm = cancellationResidualNedNm.norm();
+    const double normalizedQuaternionNormErrorAtOneSecond =
+        std::abs(quaternionWxyzAtOneSecond.norm() - 1.0);
+    const aerial_control::TrajectoryMetrics torqueFreeTrajectoryMetrics =
+        aerial_control::summarizeTrajectory(torqueFreeCoupling, torqueFreeCouplingSamples);
+    const aerial_control::TorqueFreeMetrics torqueFreeMetrics =
+        aerial_control::summarizeTorqueFreeCoupling(torqueFreeCoupling,
+                                                    torqueFreeCouplingSamples);
+    const bool torqueFreePassed =
+        aerial_control::commonTrajectoryChecksPass(torqueFreeTrajectoryMetrics) &&
+        torqueFreeMetrics.maxRelativeEnergyChange <= 1e-6 &&
+        torqueFreeMetrics.maxRelativeAngularMomentumChange <= 1e-6 &&
+        cancellationResidualNormNm <= 1e-12;
 
     const aerial_control::TrajectoryMetrics stationaryMetrics =
         aerial_control::summarizeTrajectory(stationary, stationarySamples);
@@ -421,7 +545,40 @@ int main()
               << positiveRollMetrics.maxNormalizedQuaternionNormError << '\n'
               << "validation=" << (positiveRollPassed ? "PASS" : "FAIL") << '\n';
 
-    return stationaryPassed && yawRollPassed && positiveRollPassed ? 0 : 1;
+    std::cout << "\ncase=" << torqueFreeCoupling.name << '\n'
+              << "integrations=" << torqueFreeCoupling.numIntegrationSteps << '\n'
+              << "samples=" << torqueFreeCouplingSamples.size() << '\n'
+              << "final_time_s=" << torqueFreeCouplingSamples.back().timeS << '\n'
+              << "sample_time_s=" << torqueFreeSampleAtOneSecond.timeS << '\n'
+              << "q_NB_wxyz=" << quaternionWxyzAtOneSecond.transpose() << '\n'
+              << "angular_rate_body_radps=" << angularRateBodyRadps.transpose() << '\n'
+              << "q_NB_derivative_wxyz_per_s="
+              << quaternionDerivativeWxyzPerS.transpose() << '\n'
+              << "angular_acceleration_body_radps2="
+              << angularAccelerationBodyRadps2.transpose() << '\n'
+              << "angular_momentum_body_kg_m2ps=" << angularMomentumBodyKgM2ps.transpose() << '\n'
+              << "angular_momentum_NED_kg_m2ps=" << angularMomentumNedKgM2ps.transpose() << '\n'
+              << "attitude_transport_term_NED_nm="
+              << attitudeTransportTermNedNm.transpose() << '\n'
+              << "body_momentum_rate_term_NED_nm="
+              << bodyMomentumRateTermNedNm.transpose() << '\n'
+              << "cancellation_residual_NED_nm=" << cancellationResidualNedNm.transpose() << '\n'
+              << "cancellation_residual_norm_nm=" << cancellationResidualNormNm << '\n'
+              << "raw_quaternion_norm_error_at_sample="
+              << torqueFreeSampleAtOneSecond.rawQuaternionNormError << '\n'
+              << "normalized_quaternion_norm_error_at_sample="
+              << normalizedQuaternionNormErrorAtOneSecond << '\n'
+              << "max_relative_energy_change="
+              << torqueFreeMetrics.maxRelativeEnergyChange << '\n'
+              << "max_relative_angular_momentum_NED_vector_change="
+              << torqueFreeMetrics.maxRelativeAngularMomentumChange << '\n'
+              << "max_raw_quaternion_norm_error="
+              << torqueFreeTrajectoryMetrics.maxRawQuaternionNormError << '\n'
+              << "max_normalized_quaternion_norm_error="
+              << torqueFreeTrajectoryMetrics.maxNormalizedQuaternionNormError << '\n'
+              << "validation=" << (torqueFreePassed ? "PASS" : "FAIL") << '\n';
+
+    return stationaryPassed && yawRollPassed && positiveRollPassed && torqueFreePassed ? 0 : 1;
   }
   catch (const std::exception &exception)
   {
