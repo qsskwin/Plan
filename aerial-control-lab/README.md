@@ -393,18 +393,67 @@ ctest --preset windows-mingw-gcc-debug
 维数、NaN/Inf、非正惯量、返回值溢出和输入保持检查。Python 正式模块未改动，
 本次未重复运行 pytest。
 
-需要分析上述运行记录时，使用已核对的本机解释器；脚本不另行实现动力学积分：
+第七周 `angular_rate_demo` 的当前默认输出只包含各工况摘要与代表性诊断，已经不再
+输出完整的 201 行角速度轨迹。下列脚本仍可读取当时保存的历史运行记录；它们不适合
+解析第八周联合模型的新 CSV：
 
 ```powershell
 & 'D:\anaconda\python.exe' .\python\plot_angular_rate_trajectory.py --input .\build\windows-mingw-gcc-debug\angular_rate_demo_output.txt
 & 'D:\anaconda\python.exe' .\python\analyze_angular_rate_conservation.py --input .\build\windows-mingw-gcc-debug\angular_rate_demo_output.txt
 ```
 
-输出文件包含工况摘要和第四工况的轨迹表，属于运行记录，尚未另建独立 CSV。
+现有 `docs/angular_rate_trajectory.png`、`docs/angular_rate_conservation.png` 和对应 JSON
+均由历史保存数据生成，不表示当前程序默认输出仍包含完整轨迹。
 本组教学参数和短时软件检查不代表实测四旋翼模型或飞行验证；守恒量检查须与初始
 导数符号检查配合，不能单独排除耦合项反号。当前仅积分角速度，没有联合积分姿态，
 因此只检查角动量模长，不声称已验证惯性系角动量方向。力矩不依据参考与状态误差
 更新，当前模型尚未形成反馈控制。
+
+## 第八周姿态与角速度联合模型
+
+联合导数接口位于 [`cpp/include/core/attitude_rate_dynamics.hpp`](cpp/include/core/attitude_rate_dynamics.hpp)，
+实现位于 [`cpp/src/attitude_rate_dynamics.cpp`](cpp/src/attitude_rate_dynamics.cpp)，演示入口为
+[`cpp/apps/attitude_rate_demo.cpp`](cpp/apps/attitude_rate_demo.cpp)。状态顺序固定为
+`[q_w,q_x,q_y,q_z,omega_x,omega_y,omega_z]`；NED 为固定惯性系，FRD 为机体系，
+`q_NB` 和 `R_NB` 均表示从 B 到 N 的旋转。
+
+普通 RK4 同时推进完整七维状态，导数回调直接使用 RK4 提供的中间
+`evaluationState`。每个完整 RK4 步结束后，程序先保存归一化前四元数范数误差，
+随后只归一化前四项；后三项角速度保持 RK4 原始结果。四个固定工况均使用
+`dt=0.01 s`、200 次积分、201 个样本和 `2 s` 终止时刻：静止、初始偏航后机体滚转、
+恒定负滚转力矩和无力矩三轴耦合。
+
+Windows PowerShell 中可依次构建、查看默认摘要、导出轨迹、执行只读分析和运行回归：
+
+```powershell
+cmake --build --preset windows-mingw-gcc-debug
+& .\build\windows-mingw-gcc-debug\attitude_rate_demo.exe
+& .\build\windows-mingw-gcc-debug\attitude_rate_demo.exe --trajectory-csv |
+  Set-Content -LiteralPath .\build\windows-mingw-gcc-debug\attitude_rate_trajectory.csv -Encoding utf8
+python .\python\analyze_attitude_rate_trajectory.py `
+  --input .\build\windows-mingw-gcc-debug\attitude_rate_trajectory.csv
+ctest --preset windows-mingw-gcc-debug --output-on-failure
+```
+
+`--trajectory-csv` 的标准输出只包含表头和数据；四个工况仍执行与默认模式相同的验收，
+任一工况失败时返回非零。字段为：
+
+```text
+case,time_s,q_w,q_x,q_y,q_z,omega_x_radps,omega_y_radps,omega_z_radps,raw_quaternion_norm_error
+```
+
+四个工况共导出 804 行数据，不含表头。辅助脚本检查字段、行数、时间轴、有限性、
+归一化后四元数范数误差，并从第四工况的姿态和机体系角速度重建
+$H_N=R_{NB}J\boldsymbol\omega_B$。该工况的能量最大相对变化和惯性系角动量**向量**
+最大相对变化均以 $10^{-6}$ 为阈值；后者使用
+$\lVert H_N(k)-H_N(0)\rVert_2/\lVert H_N(0)\rVert_2$，不以两个模长之差替代。
+上述结果属于本地软件仿真与回归验证，不是实机验证。
+
+2026-10-17 在 Windows MinGW GCC Debug 构建树实际核对：默认四工况均为
+`validation=PASS`；CSV 包含 1 行表头和 804 行数据，每个工况各 201 行。辅助脚本得到
+第四工况最大相对能量变化 `2.5123125801940205e-10`，惯性系角动量向量最大相对变化
+`3.7141279875149193e-09`，并输出 `validation=PASS`。加入 CSV 模式测试后的 C++ 全量
+CTest 为 133/133 通过。
 
 ## 目录结构
 

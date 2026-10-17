@@ -277,6 +277,11 @@ if(BUILD_TESTING)
     # CTest 才会真正运行该程序，并依据退出码判断成功（0）或失败（非 0）。
     add_test(NAME aerial_core.smoke COMMAND aerial_core_test)
 
+    # 联合姿态与角速度演示内部执行四个固定工况及其数值验收；任一工况失败时
+    # 可执行程序返回非零，使该场景回归在 CTest 中同步失败。
+    add_test(NAME attitude_rate_demo.validation COMMAND attitude_rate_demo)
+    add_test(NAME attitude_rate_demo.trajectory_csv COMMAND attitude_rate_demo --trajectory-csv)
+
     # GoogleTest 使用独立 target，不替换上面的最小 CTest 兜底。若依赖
     # 获取受阻，可配置 -DAERIAL_ENABLE_GOOGLETEST=OFF，继续运行 smoke test。
     if(AERIAL_ENABLE_GOOGLETEST)
