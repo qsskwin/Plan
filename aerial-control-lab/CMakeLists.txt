@@ -167,6 +167,7 @@ add_library(aerial_core
     cpp/src/attitude_kinematics.cpp
     cpp/src/rotational_dynamics.cpp
     cpp/src/attitude_rate_dynamics.cpp
+    cpp/New_apps/src/rigid_body_dynamics.cpp
 )
 
 # 设置 aerial_core 的公共头文件搜索路径。
@@ -183,6 +184,7 @@ add_library(aerial_core
 target_include_directories(aerial_core
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/cpp/include>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/cpp/New_apps/include>
         $<INSTALL_INTERFACE:include>
 )
 
@@ -315,6 +317,7 @@ if(BUILD_TESTING)
             cpp/tests/attitude_kinematics_test.cpp
             cpp/tests/rotational_dynamics_test.cpp
             cpp/tests/attitude_rate_dynamics_test.cpp
+            cpp/New_apps/tests/rigid_body_dynamics_test.cpp
         )
 
         # PRIVATE aerial_core：测试可以调用正式核心库，但该依赖无需继续传播。
