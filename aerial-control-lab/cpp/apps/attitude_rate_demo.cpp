@@ -82,7 +82,7 @@ namespace aerial_control
     const RotationalParameters parameters = attitudeRateCase.parameters;
     const RotationalInput input = attitudeRateCase.input;
 
-    const DerivativeFunction derivative =
+    const DerivativeFunction dynamicsCallback =
         [parameters, input](double timeS, const StateVector &evaluationState) -> StateVector
     {
       return attitudeRateDerivative(timeS, evaluationState, parameters, input);
@@ -95,7 +95,7 @@ namespace aerial_control
     for (std::size_t i = 0; i < attitudeRateCase.numIntegrationSteps; ++i)
     {
       const double timeS = static_cast<double>(i) * attitudeRateCase.dtS;
-      const StateVector rawNextState = rk4Step(derivative, timeS, state, attitudeRateCase.dtS);
+      const StateVector rawNextState = rk4Step(dynamicsCallback, timeS, state, attitudeRateCase.dtS);
       const double rawQuaternionNorm = rawNextState.head<4>().norm();
       if (!std::isfinite(rawQuaternionNorm) || rawQuaternionNorm == 0.0)
       {

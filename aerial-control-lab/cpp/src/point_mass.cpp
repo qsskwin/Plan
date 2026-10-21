@@ -45,10 +45,10 @@ namespace aerial_control
 
     const Eigen::Vector3d acceleration_ned = thrust_ned / parameters.massKg + gravity_ned;
 
-    StateVector derivative(6);
-    derivative.head<3>() = state.tail<3>();  // 读取输入状态最后三项
-    derivative.tail<3>() = acceleration_ned; // 写入 a_n, a_e, a_d
-    return derivative;
+    StateVector stateDerivative(6);
+    stateDerivative.head<3>() = state.tail<3>();  // 读取输入状态最后三项
+    stateDerivative.tail<3>() = acceleration_ned; // 写入 a_n, a_e, a_d
+    return stateDerivative;
   }
 
 } // namespace aerial_control

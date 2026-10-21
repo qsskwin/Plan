@@ -28,16 +28,16 @@ namespace aerial_control
     StateVector translationDerivative = pointMassDerivative(timeS, translationState, parameters.translation, translationInput);
     RotationalInput rotationInput{input.momentBodyNm};
     StateVector rotationDerivative = attitudeRateDerivative(timeS, rotationState, parameters.rotation, rotationInput);
-    StateVector derivative(13);
-    derivative.head(6) = translationDerivative;
-    derivative.tail(7) = rotationDerivative;
+    StateVector stateDerivative(13);
+    stateDerivative.head(6) = translationDerivative;
+    stateDerivative.tail(7) = rotationDerivative;
 
-    if (!derivative.allFinite())
+    if (!stateDerivative.allFinite())
     {
       throw std::invalid_argument("rigid body derivative must be finite");
     }
 
-    return derivative;
+    return stateDerivative;
   }
 
 } // namespace aerial_control

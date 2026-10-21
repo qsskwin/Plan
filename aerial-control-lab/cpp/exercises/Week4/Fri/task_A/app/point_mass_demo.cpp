@@ -149,7 +149,7 @@ namespace
         case_data.totalThrustN,
         case_data.qNb,
     };
-    const aerial_control::DerivativeFunction dynamics = [&parameters, &input](const double time_s, const aerial_control::StateVector &state) { return aerial_control::pointMassDerivative(time_s, state, parameters, input); };
+    const aerial_control::DerivativeFunction dynamicsCallback = [&parameters, &input](const double time_s, const aerial_control::StateVector &state) { return aerial_control::pointMassDerivative(time_s, state, parameters, input); };
 
     CaseResult result;
     result.times.reserve(num_steps + 1U);
@@ -162,7 +162,7 @@ namespace
     for (std::size_t step = 0; step < num_steps; ++step)
     {
       const double time_s = case_data.t0S + static_cast<double>(step) * case_data.dtS;
-      result.numericalStates.push_back(aerial_control::rk4Step(dynamics, time_s, result.numericalStates.back(), case_data.dtS));
+      result.numericalStates.push_back(aerial_control::rk4Step(dynamicsCallback, time_s, result.numericalStates.back(), case_data.dtS));
 
       double next_time_s = case_data.t0S + static_cast<double>(step + 1U) * case_data.dtS;
       if (step + 1U == num_steps)

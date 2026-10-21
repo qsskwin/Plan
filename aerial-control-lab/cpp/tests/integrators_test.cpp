@@ -19,18 +19,18 @@ namespace
   StateVector oscillatorDerivative(const double t, const StateVector &state)
   {
     static_cast<void>(t);
-    StateVector derivative(2);
-    derivative << state[1], -state[0];
-    return derivative;
+    StateVector stateDerivative(2);
+    stateDerivative << state[1], -state[0];
+    return stateDerivative;
   }
 
   StateVector constantDerivative(const double t, const StateVector &state)
   {
     static_cast<void>(t);
     static_cast<void>(state);
-    StateVector derivative(2);
-    derivative << 2.0, -1.0;
-    return derivative;
+    StateVector stateDerivative(2);
+    stateDerivative << 2.0, -1.0;
+    return stateDerivative;
   }
 
   StateVector initialOscillatorState()
@@ -42,13 +42,13 @@ namespace
 
   StateVector simulateOscillator(const StepFunction step, const double dt, const int step_count)
   {
-    const DerivativeFunction derivative = oscillatorDerivative;
+    const DerivativeFunction dynamicsCallback = oscillatorDerivative;
     StateVector state = initialOscillatorState();
 
     for (int index = 0; index < step_count; ++index)
     {
       const double t = static_cast<double>(index) * dt;
-      state = step(derivative, t, state, dt);
+      state = step(dynamicsCallback, t, state, dt);
     }
     return state;
   }
@@ -233,12 +233,12 @@ namespace
     {
       static_cast<void>(t);
       ++call_count;
-      StateVector result = StateVector::Zero(state.size());
+      StateVector stateDerivative = StateVector::Zero(state.size());
       if (call_count == 4)
       {
-        result[0] = std::numeric_limits<double>::quiet_NaN();
+        stateDerivative[0] = std::numeric_limits<double>::quiet_NaN();
       }
-      return result;
+      return stateDerivative;
     };
 
     EXPECT_THROW(aerial_control::rk4Step(late_non_finite, 0.0, initialOscillatorState(), 0.1), std::invalid_argument);

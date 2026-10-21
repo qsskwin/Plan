@@ -81,7 +81,7 @@ namespace
     result.finalState(2) = -caseDefinition.initialHeightM;
     result.samples.reserve(caseDefinition.numIntegrationSteps / caseDefinition.controlStride);
 
-    const aerial_control::DerivativeFunction dynamics = [&plantParameters, &heldInput](const double timeS, const aerial_control::StateVector &evaluationState) { return aerial_control::pointMassDerivative(timeS, evaluationState, plantParameters, heldInput); };
+    const aerial_control::DerivativeFunction dynamicsCallback = [&plantParameters, &heldInput](const double timeS, const aerial_control::StateVector &evaluationState) { return aerial_control::pointMassDerivative(timeS, evaluationState, plantParameters, heldInput); };
 
     for (std::size_t step = 0U; step < caseDefinition.numIntegrationSteps; ++step)
     {
@@ -106,7 +106,7 @@ namespace
         ++result.controlUpdateCount;
       }
 
-      result.finalState = aerial_control::rk4Step(dynamics, timeS, result.finalState, caseDefinition.dtS);
+      result.finalState = aerial_control::rk4Step(dynamicsCallback, timeS, result.finalState, caseDefinition.dtS);
       ++result.integrationCount;
     }
 

@@ -245,6 +245,16 @@ target_link_libraries(attitude_rate_demo PRIVATE aerial_core)
 target_compile_features(attitude_rate_demo PRIVATE cxx_std_17)
 aerial_enable_warnings(attitude_rate_demo)
 
+add_executable(rigid_body_demo
+    cpp/New_apps/apps/rigid_body_demo.cpp
+)
+
+target_link_libraries(rigid_body_demo PRIVATE aerial_core)
+
+target_compile_features(rigid_body_demo PRIVATE cxx_std_17)
+
+aerial_enable_warnings(rigid_body_demo)
+
 # 练习目录按 WeekN/Day/task_X 分层。每个练习使用包含周、日、任务名的
 # 唯一 target 名称，避免后续新增 Week2、Mon 或 task_B 时发生重名。
 # add_subdirectory 会立即读取子目录中的 CMakeLists.txt，并为它分配对应的构建子目录。
@@ -283,6 +293,9 @@ if(BUILD_TESTING)
     # 可执行程序返回非零，使该场景回归在 CTest 中同步失败。
     add_test(NAME attitude_rate_demo.validation COMMAND attitude_rate_demo)
     add_test(NAME attitude_rate_demo.trajectory_csv COMMAND attitude_rate_demo --trajectory-csv)
+
+    # 自由落体、水平平衡和持续滚转均检查循环结构及全轨迹解析误差。
+    add_test(NAME rigid_body_demo.validation COMMAND rigid_body_demo)
 
     # GoogleTest 使用独立 target，不替换上面的最小 CTest 兜底。若依赖
     # 获取受阻，可配置 -DAERIAL_ENABLE_GOOGLETEST=OFF，继续运行 smoke test。

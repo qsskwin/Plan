@@ -21,9 +21,9 @@ namespace aerial_control
       }
     }
 
-    void validateInputs(const DerivativeFunction &derivative, const StateVector &state, const double dt)
+    void validateInputs(const DerivativeFunction &dynamicsCallback, const StateVector &state, const double dt)
     {
-      if (!derivative)
+      if (!dynamicsCallback)
       {
         throw std::invalid_argument("derivative must be callable");
       }
@@ -34,20 +34,20 @@ namespace aerial_control
       validateState(state, "state");
     }
 
-    StateVector evaluateDerivative(const DerivativeFunction &derivative, const double t, const StateVector &state)
+    StateVector evaluateDerivative(const DerivativeFunction &dynamicsCallback, const double t, const StateVector &state)
     {
       validateState(state, "evaluation state");
-      StateVector value = derivative(t, state);
+      StateVector stateDerivative = dynamicsCallback(t, state);
 
-      if (value.size() != state.size())
+      if (stateDerivative.size() != state.size())
       {
         throw std::invalid_argument("derivative must return the same dimension as state");
       }
-      if (!value.allFinite())
+      if (!stateDerivative.allFinite())
       {
         throw std::invalid_argument("derivative must return only finite values");
       }
-      return value;
+      return stateDerivative;
     }
 
     StateVector validateResult(StateVector result)
@@ -61,23 +61,23 @@ namespace aerial_control
 
   } // namespace
 
-  StateVector eulerStep(const DerivativeFunction &derivative, const double t, const StateVector &state, const double dt)
+  StateVector eulerStep(const DerivativeFunction &dynamicsCallback, const double t, const StateVector &state, const double dt)
   {
-    validateInputs(derivative, state, dt);
+    validateInputs(dynamicsCallback, state, dt);
 
-    const StateVector slope = evaluateDerivative(derivative, t, state);
-    return validateResult(state + dt * slope);
+    const StateVector stateDerivative = evaluateDerivative(dynamicsCallback, t, state);
+    return validateResult(state + dt * stateDerivative);
   }
 
-  StateVector rk4Step(const DerivativeFunction &derivative, const double t, const StateVector &state, const double dt)
+  StateVector rk4Step(const DerivativeFunction &dynamicsCallback, const double t, const StateVector &state, const double dt)
   {
-    validateInputs(derivative, state, dt);
+    validateInputs(dynamicsCallback, state, dt);
 
     const double half_dt = 0.5 * dt;
-    const StateVector k1 = evaluateDerivative(derivative, t, state);
-    const StateVector k2 = evaluateDerivative(derivative, t + half_dt, state + half_dt * k1);
-    const StateVector k3 = evaluateDerivative(derivative, t + half_dt, state + half_dt * k2);
-    const StateVector k4 = evaluateDerivative(derivative, t + dt, state + dt * k3);
+    const StateVector k1 = evaluateDerivative(dynamicsCallback, t, state);
+    const StateVector k2 = evaluateDerivative(dynamicsCallback, t + half_dt, state + half_dt * k1);
+    const StateVector k3 = evaluateDerivative(dynamicsCallback, t + half_dt, state + half_dt * k2);
+    const StateVector k4 = evaluateDerivative(dynamicsCallback, t + dt, state + dt * k3);
 
     return validateResult(state + (dt / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4));
   }

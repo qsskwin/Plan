@@ -12,10 +12,10 @@ TEST(FreeFallDerivativeTest, ReturnsVelocityAndConstantGravity)
   state(0) = 12.0;
   state(1) = -3.5;
 
-  const week2::fri::State derivative = week2::fri::free_fall_derivative(7.0, state);
+  const week2::fri::State stateDerivative = week2::fri::free_fall_derivative(7.0, state);
 
-  EXPECT_DOUBLE_EQ(derivative(0), state(1));
-  EXPECT_DOUBLE_EQ(derivative(1), week2::fri::kGravity);
+  EXPECT_DOUBLE_EQ(stateDerivative(0), state(1));
+  EXPECT_DOUBLE_EQ(stateDerivative(1), week2::fri::kGravity);
 }
 
 TEST(EulerStepTest, AdvancesOneStepFromRest)

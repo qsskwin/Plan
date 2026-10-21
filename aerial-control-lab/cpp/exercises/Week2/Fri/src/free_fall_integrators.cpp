@@ -8,11 +8,11 @@ namespace week2::fri
   State free_fall_derivative(double t, const State &state)
   {
     static_cast<void>(t);
-    State derivative;
-    derivative(0) = state(1);
-    derivative(1) = kGravity;
+    State stateDerivative;
+    stateDerivative(0) = state(1);
+    stateDerivative(1) = kGravity;
 
-    return derivative;
+    return stateDerivative;
   }
 
   State euler_step(double t, const State &state, double dt)

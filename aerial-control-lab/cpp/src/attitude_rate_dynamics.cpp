@@ -20,16 +20,16 @@ namespace aerial_control
     StateVector quaternionDerivative = attitudeKinematicsDerivative(timeS, quaternionWxyz, angularRateBodyRadps);
     StateVector angularAccelerationBodyRadps2 = angularRateDerivative(timeS, angularRateBodyRadps, parameters, input);
 
-    StateVector derivative(7);
-    derivative.head<4>() = quaternionDerivative;
-    derivative.tail<3>() = angularAccelerationBodyRadps2;
+    StateVector stateDerivative(7);
+    stateDerivative.head<4>() = quaternionDerivative;
+    stateDerivative.tail<3>() = angularAccelerationBodyRadps2;
 
-    if (!derivative.allFinite())
+    if (!stateDerivative.allFinite())
     {
       throw std::invalid_argument("attitude rate derivative must be finite");
     }
 
-    return derivative;
+    return stateDerivative;
   }
 
 } // namespace aerial_control

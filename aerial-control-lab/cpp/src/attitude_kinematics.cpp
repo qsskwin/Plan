@@ -31,9 +31,9 @@ namespace aerial_control
     const double wDot = -0.5 * qv.dot(angularRateBodyRadps);
     const Eigen::Vector3d qvDot = 0.5 * (w * angularRateBodyRadps + qv.cross(angularRateBodyRadps));
 
-    StateVector derivative(4);
-    derivative << wDot, qvDot(0), qvDot(1), qvDot(2);
-    return derivative;
+    StateVector stateDerivative(4);
+    stateDerivative << wDot, qvDot(0), qvDot(1), qvDot(2);
+    return stateDerivative;
   }
 
 } // namespace aerial_control

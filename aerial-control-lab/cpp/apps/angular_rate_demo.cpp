@@ -48,13 +48,13 @@ namespace aerial_control
     const RotationalInput input = angularRateCase.input;
 
     // 固定参数与力矩按值捕获，每次使用 RK4 提供的求值状态。
-    const DerivativeFunction derivative = [parameters, input](double timeS, const StateVector &evaluationState) -> StateVector
+    const DerivativeFunction dynamicsCallback = [parameters, input](double timeS, const StateVector &evaluationState) -> StateVector
     {
       return angularRateDerivative(timeS, evaluationState, parameters, input);
     };
 
     // 复用正式导数的输入检查，零步工况也检查初态、惯量和力矩。
-    static_cast<void>(derivative(0.0, state));
+    static_cast<void>(dynamicsCallback(0.0, state));
 
     std::vector<AngularRateSample> samples;
     if (angularRateCase.numIntegrationSteps >= samples.max_size())
@@ -67,7 +67,7 @@ namespace aerial_control
     for (std::size_t i = 0; i < angularRateCase.numIntegrationSteps; ++i)
     {
       const double timeS = static_cast<double>(i) * angularRateCase.dtS;
-      state = rk4Step(derivative, timeS, state, angularRateCase.dtS);
+      state = rk4Step(dynamicsCallback, timeS, state, angularRateCase.dtS);
 
       // 更新后的角速度按值保存，并标注本步终点时间。
       const double nextTimeS = static_cast<double>(i + 1U) * angularRateCase.dtS;

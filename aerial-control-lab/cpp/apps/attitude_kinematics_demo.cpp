@@ -46,7 +46,7 @@ namespace aerial_control
     StateVector state = attitudeCase.initialQuaternionWxyz;
     const Eigen::Vector3d angularRateBodyRadps = attitudeCase.angularRateBodyRadps;
 
-    const DerivativeFunction derivative = [angularRateBodyRadps](double timeS, const StateVector &evaluationState) -> StateVector 
+    const DerivativeFunction dynamicsCallback = [angularRateBodyRadps](double timeS, const StateVector &evaluationState) -> StateVector
                                           { return attitudeKinematicsDerivative(timeS, evaluationState, angularRateBodyRadps); };
 
     std::vector<AttitudeSample> samples;
@@ -56,7 +56,7 @@ namespace aerial_control
     for (std::size_t i = 0; i < attitudeCase.numIntegrationSteps; ++i)
     {
       const double timeS = static_cast<double>(i) * attitudeCase.dtS;
-      const StateVector rawNextState = rk4Step(derivative, timeS, state, attitudeCase.dtS); 
+      const StateVector rawNextState = rk4Step(dynamicsCallback, timeS, state, attitudeCase.dtS);
       const double rawNormError = std::abs(rawNextState.norm() - 1.0);
 
       const Eigen::Quaterniond rawQuaternion{rawNextState(0), rawNextState(1), rawNextState(2), rawNextState(3)};  //四元数转换

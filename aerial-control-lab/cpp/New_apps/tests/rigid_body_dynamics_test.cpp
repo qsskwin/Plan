@@ -42,10 +42,10 @@ namespace aerial_control
       StateVector expected(13);
       expected << 1.0, 2.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.5, 1.0, 1.5, -3.0, 2.0, -0.5;
 
-      const StateVector derivative = rigidBodyDerivative(0.0, makeMixedState(), parameters, input);
+      const StateVector stateDerivative = rigidBodyDerivative(0.0, makeMixedState(), parameters, input);
 
-      ASSERT_EQ(derivative.size(), 13);
-      EXPECT_LE((derivative - expected).cwiseAbs().maxCoeff(), 1e-12);
+      ASSERT_EQ(stateDerivative.size(), 13);
+      EXPECT_LE((stateDerivative - expected).cwiseAbs().maxCoeff(), 1e-12);
     }
 
     TEST(RigidBodyDynamicsTest, ZeroThrustGivesGravityAndLevelThrustBalancesIt)
@@ -126,9 +126,9 @@ namespace aerial_control
       state.segment<4>(6) *= 2.0;
       expected.segment<4>(6) *= 2.0;
 
-      const StateVector derivative = rigidBodyDerivative(0.0, state, parameters, input);
+      const StateVector stateDerivative = rigidBodyDerivative(0.0, state, parameters, input);
 
-      EXPECT_LE((derivative - expected).cwiseAbs().maxCoeff(), 1e-12);
+      EXPECT_LE((stateDerivative - expected).cwiseAbs().maxCoeff(), 1e-12);
     }
 
     TEST(RigidBodyDynamicsTest, DoesNotModifyStateParametersOrInput)

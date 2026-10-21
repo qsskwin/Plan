@@ -36,12 +36,12 @@ namespace
     StateVector state(6);
     state << 1.0, 2.0, 3.0, 4.0, 5.0, 6.0; // Position (1,2,3), Velocity (4,5,6)
     PointMassParameters parameters{1.0};   // Mass = 1 kg
-    const StateVector derivative = pointMassDerivative(0.0, state, parameters, PointMassInput{0.0, Eigen::Quaterniond::Identity()});
+    const StateVector stateDerivative = pointMassDerivative(0.0, state, parameters, PointMassInput{0.0, Eigen::Quaterniond::Identity()});
 
-    ASSERT_EQ(derivative.size(), 6);
-    EXPECT_DOUBLE_EQ(derivative(0), state(3));
-    EXPECT_DOUBLE_EQ(derivative(1), state(4));
-    EXPECT_DOUBLE_EQ(derivative(2), state(5));
+    ASSERT_EQ(stateDerivative.size(), 6);
+    EXPECT_DOUBLE_EQ(stateDerivative(0), state(3));
+    EXPECT_DOUBLE_EQ(stateDerivative(1), state(4));
+    EXPECT_DOUBLE_EQ(stateDerivative(2), state(5));
   }
 
   TEST(PointMassDerivativeTest, ZeroThrustProducesNedGravity)
@@ -49,12 +49,12 @@ namespace
     StateVector state(6);
     state << 0.0, 0.0, 0.0, 0.0, 0.0, 0.0; // Position (0,0,0), Velocity (0,0,0)
     PointMassParameters parameters{1.5};   // Mass = 1.5 kg
-    const StateVector derivative = pointMassDerivative(0.0, state, parameters, PointMassInput{0.0, Eigen::Quaterniond::Identity()});
+    const StateVector stateDerivative = pointMassDerivative(0.0, state, parameters, PointMassInput{0.0, Eigen::Quaterniond::Identity()});
 
-    ASSERT_EQ(derivative.size(), 6);
-    EXPECT_DOUBLE_EQ(derivative(3), 0.0);
-    EXPECT_DOUBLE_EQ(derivative(4), 0.0);
-    EXPECT_DOUBLE_EQ(derivative(5), aerial_control::kStandardGravityMps2);
+    ASSERT_EQ(stateDerivative.size(), 6);
+    EXPECT_DOUBLE_EQ(stateDerivative(3), 0.0);
+    EXPECT_DOUBLE_EQ(stateDerivative(4), 0.0);
+    EXPECT_DOUBLE_EQ(stateDerivative(5), aerial_control::kStandardGravityMps2);
   }
 
   TEST(PointMassDerivativeTest, HoverThrustCancelsNedGravity)
@@ -63,12 +63,12 @@ namespace
     state << 0.0, 0.0, 0.0, 0.0, 0.0, 0.0; // Position (0,0,0), Velocity (0,0,0)
     PointMassParameters parameters{1.5};   // Mass = 1.5 kg
     const double hover_thrust_n = parameters.massKg * aerial_control::kStandardGravityMps2;
-    const StateVector derivative = pointMassDerivative(0.0, state, parameters, PointMassInput{hover_thrust_n, Eigen::Quaterniond::Identity()});
+    const StateVector stateDerivative = pointMassDerivative(0.0, state, parameters, PointMassInput{hover_thrust_n, Eigen::Quaterniond::Identity()});
 
-    ASSERT_EQ(derivative.size(), 6);
-    EXPECT_NEAR(derivative(3), 0.0, 1e-12);
-    EXPECT_NEAR(derivative(4), 0.0, 1e-12);
-    EXPECT_NEAR(derivative(5), 0.0, 1e-12);
+    ASSERT_EQ(stateDerivative.size(), 6);
+    EXPECT_NEAR(stateDerivative(3), 0.0, 1e-12);
+    EXPECT_NEAR(stateDerivative(4), 0.0, 1e-12);
+    EXPECT_NEAR(stateDerivative(5), 0.0, 1e-12);
   }
 
   TEST(PointMassDerivativeTest, PositiveRollProducesExpectedEastAcceleration)
@@ -85,12 +85,12 @@ namespace
         0.0,
         0.0,
     };
-    const StateVector derivative = pointMassDerivative(0.0, state, parameters, PointMassInput{compensated_thrust_n, q_nb});
+    const StateVector stateDerivative = pointMassDerivative(0.0, state, parameters, PointMassInput{compensated_thrust_n, q_nb});
 
-    ASSERT_EQ(derivative.size(), 6);
-    EXPECT_NEAR(derivative(3), 0.0, 1e-12);
-    EXPECT_NEAR(derivative(4), std::tan(phi_rad) * aerial_control::kStandardGravityMps2, 1e-12);
-    EXPECT_NEAR(derivative(5), 0.0, 1e-12);
+    ASSERT_EQ(stateDerivative.size(), 6);
+    EXPECT_NEAR(stateDerivative(3), 0.0, 1e-12);
+    EXPECT_NEAR(stateDerivative(4), std::tan(phi_rad) * aerial_control::kStandardGravityMps2, 1e-12);
+    EXPECT_NEAR(stateDerivative(5), 0.0, 1e-12);
   }
 
   TEST(PointMassDerivativeTest, ZeroMassIsRejected)
@@ -271,7 +271,7 @@ namespace
         0.0,
         Eigen::Quaterniond::Identity(),
     };
-    const DerivativeFunction dynamics = [&parameters, &input](const double t, const StateVector &state) { return pointMassDerivative(t, state, parameters, input); };
+    const DerivativeFunction dynamicsCallback = [&parameters, &input](const double t, const StateVector &state) { return pointMassDerivative(t, state, parameters, input); };
     constexpr double dt = 0.01;
     constexpr int step_count = 200;
     StateVector state = StateVector::Zero(6);
@@ -291,7 +291,7 @@ namespace
 
       if (step < step_count)
       {
-        state = rk4Step(dynamics, t, state, dt);
+        state = rk4Step(dynamicsCallback, t, state, dt);
       }
     }
 
@@ -306,7 +306,7 @@ namespace
         hover_thrust_n,
         Eigen::Quaterniond::Identity(),
     };
-    const DerivativeFunction dynamics = [&parameters, &input](const double t, const StateVector &state) { return pointMassDerivative(t, state, parameters, input); };
+    const DerivativeFunction dynamicsCallback = [&parameters, &input](const double t, const StateVector &state) { return pointMassDerivative(t, state, parameters, input); };
     constexpr double dt = 0.01;
     constexpr int step_count = 1000;
     const StateVector expected = StateVector::Zero(6);
@@ -324,7 +324,7 @@ namespace
 
       if (step < step_count)
       {
-        state = rk4Step(dynamics, t, state, dt);
+        state = rk4Step(dynamicsCallback, t, state, dt);
       }
     }
 
@@ -346,7 +346,7 @@ namespace
         compensated_thrust_n,
         q_nb,
     };
-    const DerivativeFunction dynamics = [&parameters, &input](const double t, const StateVector &state) { return pointMassDerivative(t, state, parameters, input); };
+    const DerivativeFunction dynamicsCallback = [&parameters, &input](const double t, const StateVector &state) { return pointMassDerivative(t, state, parameters, input); };
     const double east_acceleration = aerial_control::kStandardGravityMps2 * std::tan(phi_rad);
     constexpr double dt = 0.01;
     constexpr int step_count = 200;
@@ -367,7 +367,7 @@ namespace
 
       if (step < step_count)
       {
-        state = rk4Step(dynamics, t, state, dt);
+        state = rk4Step(dynamicsCallback, t, state, dt);
       }
     }
 

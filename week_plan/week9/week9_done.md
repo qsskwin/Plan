@@ -144,3 +144,141 @@ flowchart TD
 - 周一任务 A、B、C 及第 94 题复习已完成；周二任务 A、B、C 及第 104 题复习已完成。各项 I/H/G 来源、本人理解证据及测试范围仍以前述记录为准。
 - 本人提醒每天可能包含 LeetCode 小任务，不能漏掉。后续每天收尾同时核对 A/B/C 与当天算法任务；未完成项明确保留，再确定下一天入口。周报继续在完整任务完成后统一整理。
 - 下一主线入口为周三任务 A：组织十三维仿真循环；周三另有第 226 题“翻转二叉树”新题，执行时一并核对。本轮仅更新周报，未修改源码或运行测试，未提交 Git。
+
+## 2026-10-20 追加：周三任务 A 十三维循环实现与运行核对完成
+
+- 本节在整个任务 A 完成后统一整理。2026-10-20 收到本人提供的运行输出；此前的实现、讲解和静态核对在前序会话中完成，不把接收输出的日期推定为全部代码的编写日期。
+- 本人根据 Codex 分步给出的示例，在 `cpp/New_apps/apps/rigid_body_demo.cpp` 写入整数步循环：以 `step * dtS` 计算当前时间，调用 `rk4Step(dynamicsCallback, timeS, state, dtS)`，在完整步后记录原始四元数范数误差，回写完整十三维状态，仅归一化 `state.segment<4>(6)`，再按值保存步末样本，最后返回样本容器。本人按提示写入和衔接记 H；示例代码与具体写法本身来源 G，不据此记录为独立编写 I。
+- 回调学习与命名：本人追问完整函数调用链、lambda 与 `std::bind` 的关系，并指出积分器通过统一调用形式使用不同模型。Codex 区分 `DerivativeFunction` 类型、回调对象和导数结果，给出 lambda/`std::bind` 对照，讲解来源 G。实际代码保留 lambda，按值保存本次开环工况的固定参数和输入。
+- 应本人要求，Codex 此前在 19 个 C++ 文件中统一了模糊命名：通用回调变量改为 `dynamicsCallback`，通用导数结果改为 `stateDerivative`；具体动力学函数名、`k1`—`k4`、`quaternionDerivative` 等明确名称保留。这项修改记 G；当时静态核对确认仅有 119 处获准的标识符替换及相关注释/空白调整，没有改变计算公式或捕获方式。历史周报中的旧变量名保留为当时记录。
+- Codex 负责结构体与容器准备、初态与步长检查、有限时长及样本容量检查、异常四元数范数保护、归一化后有限性检查、三个工况初始化、样本与时间网格检查、运行入口及 CMake/CTest 接入，均记 G。没有用外围自动检查替代本人的独立能力证据。
+
+### 本人提供的运行结果
+
+此前按本人偏好给出 CMake 插件配置、构建和运行指导；本人本次提供以下输出，未附完整配置/构建日志：
+
+```text
+[PASS] free_fall steps=200 samples=201 t_end_s=2 max_raw_q_norm_error=0 max_q_norm_error=0
+[PASS] level_hover steps=200 samples=201 t_end_s=2 max_raw_q_norm_error=0 max_q_norm_error=0
+[PASS] constant_roll_thrust steps=200 samples=201 t_end_s=2 max_raw_q_norm_error=2.22044604925e-16 max_q_norm_error=1.11022302463e-16
+Loop checks passed for 3 cases; analytical trajectory validation is pending.
+```
+
+- 三个工况均为 200 次积分、201 个样本，终点为 2 s。结合当前 `checkLoopSamples` 的实现，本次通过项包括：初态快照、样本数、完整时间网格及其递增性、十三维保存状态的有限性、原始范数误差的有效性、完整步后四元数单位范数检查。
+- 持续滚转工况的最大归一化前范数误差为 `2.22044604925e-16`，最大归一化后误差为 `1.11022302463e-16`；后者满足本周 `1e-12` 的范数误差要求。这些是四元数范数误差，不是姿态角、位置或速度轨迹误差。
+
+### 核对范围与接续点
+
+- Codex 只读核对当前 `build/windows-mingw-gcc-debug/rigid_body_demo.exe` 及对应对象文件均存在，生成的 `CTestTestfile.cmake` 已注册 `rigid_body_demo.loop_validation`。这支持新目标已经接入并产生构建产物；Codex 本轮没有重新编译或执行程序。
+- 本轮运行证据为本人提供的三个循环检查通过输出，不是 Codex 独立重跑，不是本轮 GTest 或项目全量 CTest 结果。测试注册也不等于该 CTest 已实际执行；未据此沿用此前的 86/86 或更早的 133/133 作为本轮回归结果，未补写警告统计。
+- 当前演示尚未接入解析轨迹比较。四元数范数正确不保证其方向正确，也不能据此宣称平动/旋转耦合的轨迹精度通过。自由落体、水平平衡与持续滚转的解析验收分别保留到任务 B、C。
+- 当前进度：周三任务 A 的最小十三维循环实现与本次运行核对完成，来源 H/G 混合，不记为全部独立掌握。下一小步为周三任务 B：先明确自由落体与水平平衡的解析参考，再由 Codex 接入全轨迹误差检查并按 CMake 插件流程核对实际结果。
+- 周三第 226 题“翻转二叉树”本人评级尚未提供，算法项仍待完成；不将周三整日记为结束。实际有效投入与健康情况未提供。
+- 核对时 Git 为 `main...origin/main [ahead 7]`，最近提交为 `c7620f1`；本周已有未提交源码及 CMake 修改，新 demo 仍未跟踪。保留所有现有改动，本轮只追加周报，未提交 Git。
+
+## 2026-10-20 追加：周三任务 B 自由落体与水平平衡全轨迹验收完成
+
+本节在任务 B 的解析参考、检查接入和本人提供的运行结果全部齐备后统一追加，不逐次记录微步骤；此前任务 A 的历史记录保留。
+
+### 解析参考与来源
+
+- 自由落体：本人在给定恒定重力、零初值后，正确写出 `vd=vd0+vd't` 及位置对速度积分的关系，提示后回答记 H。本人随后明确要求 Codex 直接给出完整推导和结果；Codex 从 $\dot v_d=g$ 积分得到 $v_d(t)=v_d(0)+gt$、$p_d(t)=p_d(0)+v_d(0)t+\tfrac12gt^2$，该具体推导与数值来源 G，不据此记录为本人独立完成整套推导。
+- 当前自由落体零初值参考为 $p_N(t)=[0,0,\tfrac12gt^2]^{\mathsf T}$、$v_N(t)=[0,0,gt]^{\mathsf T}$，其中 $g=9.80665\,\mathrm{m/s^2}$。两秒末 $p_d=19.6133\,\mathrm m$、$v_d=19.6133\,\mathrm{m/s}$；两者均为 Down 正方向，数值相同不代表单位或物理量相同。
+- 水平平衡：单位姿态、零角速度、零力矩、$T=mg=14.709975\,\mathrm N$。在 Codex 已给出全程零平动加速度的提示后，本人正确回答 $v_N(t)$、$p_N(t)$ 均为三维零向量，记 H。两个工况的旋转参考均为 $q_{NB}=[1,0,0,0]$、$\omega_B=0$；完整参考整理来源 G。
+
+### 自动检查接入
+
+- Codex 在 `cpp/New_apps/apps/rigid_body_demo.cpp` 增加 `TrajectoryCheckMetrics`、`checkTrajectoryTolerance` 和 `checkConstantAttitudeTrajectory`，均记 G。逐个检查从初态到终点的全部 201 个样本，解析参考不通过调用待检查的动力学函数生成。
+- 全轨迹位置、速度误差分别取三维分量绝对误差的最大值，阈值为 $10^{-10}\,\mathrm m$、$10^{-10}\,\mathrm{m/s}$；四元数采用 $\min(\|q-q_{\mathrm{ref}}\|,\|q+q_{\mathrm{ref}}\|)$，阈值为 $10^{-8}$；角速度最大分量误差阈值为 $10^{-10}\,\mathrm{rad/s}$。误差非有限或超限时，报告工况、样本时间、指标和阈值，并通过异常使程序返回非零。
+- 保留三个工况原有的循环与范数检查。自由落体、水平平衡输出 `validation=loop+analytical` 及轨迹误差和末状态；持续滚转明确输出 `validation=loop_only analytical_trajectory=pending`。入口改为 `runRigidBodyValidation`，根 CMake 中对应测试名由 `rigid_body_demo.loop_validation` 改为 `rigid_body_demo.validation`，输出和构建接入均记 G。
+- 接入后 Codex 完整静态审阅修改后的 demo，执行 `git diff --check`，并单独检查仍未跟踪的 demo 无行末空白。上述静态检查完成时尚未编译或运行，未提前记为运行通过；动力学和 RK4 计算逻辑未在本任务中修改。
+
+### 本人提供的运行结果
+
+按本人偏好，通过 CMake 插件沿用 `windows-mingw-gcc-debug` 的配置、构建和运行流程。本人本次提供以下程序输出，未附完整配置、构建日志：
+
+```text
+[PASS] free_fall steps=200 samples=201 t_end_s=2 max_raw_q_norm_error=0 max_q_norm_error=0 validation=loop+analytical max_position_error_m=2.13162820728e-14 max_velocity_error_mps=3.90798504668e-14 max_q_error_sign_invariant=0 max_angular_rate_error_radps=0 p_d_end_m=19.6133 v_d_end_mps=19.6133
+[PASS] level_hover steps=200 samples=201 t_end_s=2 max_raw_q_norm_error=0 max_q_norm_error=0 validation=loop+analytical max_position_error_m=0 max_velocity_error_mps=0 max_q_error_sign_invariant=0 max_angular_rate_error_radps=0 p_d_end_m=0 v_d_end_mps=0
+[PASS] constant_roll_thrust steps=200 samples=201 t_end_s=2 max_raw_q_norm_error=2.22044604925e-16 max_q_norm_error=1.11022302463e-16 validation=loop_only analytical_trajectory=pending
+Loop checks passed for 3 cases; analytical trajectory checks passed for free_fall and level_hover.
+Constant-roll analytical trajectory validation is pending.
+```
+
+- 自由落体的位置、速度全轨迹最大分量误差分别为 `2.13162820728e-14 m`、`3.90798504668e-14 m/s`，均小于各自的 `1e-10` 阈值；两秒末状态与解析参考一致到当前显示精度。水平平衡对应误差均输出为零；两个工况的符号不敏感四元数误差、角速度误差也均输出为零。结合当前逐点检查代码，记录自由落体、水平平衡的全轨迹解析验收通过，旧平动结论在本组十三维联合仿真中保持成立。
+- 本轮未出现需要定位的失败，不编造异常诊断证据。通过结果针对本组理想短时工况，不等于扰动恢复、完整模型覆盖或真实飞行精度验证。
+
+### 核对范围与接续点
+
+- Codex 只读核对当前 `rigid_body_demo.exe` 及对应对象文件已更新，生成的 `CTestTestfile.cmake` 已注册 `rigid_body_demo.validation`。本轮没有由 Codex 重新配置、编译或执行程序；运行证据归属于本人提供的上述输出，测试注册不等于该 CTest 已执行。
+- `Testing/Temporary/LastTest.log` 仍为 2026-10-17 的历史记录，本轮未收到全量 CTest 或 GTest 运行结果，不沿用此前 86/86、133/133 作为本次回归证据，也不补写构建警告统计。
+- 当前进度：周三任务 A、B 已完成，任务 B 来源为 H/G 混合；持续滚转仍只通过循环检查，其解析轨迹验收保留到任务 C。下一小步为从 $a_e(t)=g\sin(\Omega t)$、$v_e(0)=0$ 开始推导 East 速度参考，其中 $\Omega=0.5\,\mathrm{rad/s}$。
+- 周三 LeetCode 226 本人评级仍未提供，不将周三整日记为结束。实际有效投入与健康情况未提供。Git 仍为 `main...origin/main [ahead 7]`、最近提交 `c7620f1`；已有未提交修改和未跟踪 demo 全部保留，本轮未提交 Git。
+
+## 2026-10-21 追加：周三任务 C 持续滚转全轨迹解析验收完成
+
+本节在任务 C 的解析参考、检查接入与本人提供的实际结果齐备后统一追加。解析讲解在前序对话中进行，本次于 2026-10-21 收到运行输出，不据此推定全部理论与实现环节均发生在本日。
+
+### 解析学习与来源
+
+- 对 $a_e(t)=g\sin(\Omega t)$ 的积分，本人最初写成 `gΩcos(Ωt)`。Codex 指出该式是加速度的时间导数，并给出反向求导提示；本人随后说明自己把积分算错，表示会计算并要求直接给出答案。具体积分推导、初值处理和数值由 Codex 给出，记 G；不因一次笔误推断本人不具备积分能力，也不补写纠正后独立完成推导的证据。
+- East 位置、Down 速度与位置的常规积分由 Codex 直接整理，均记 G。本次全部参考仍针对单位初始姿态、零初始位置与线速度、$T=mg$、零力矩和恒定 $\Omega=0.5\,\mathrm{rad/s}$ 的纯主轴滚转：
+
+| 状态量 | 全轨迹解析参考 |
+|---|---|
+| East 速度 | $v_e(t)=\dfrac{g}{\Omega}[1-\cos(\Omega t)]$ |
+| East 位置 | $p_e(t)=\dfrac{gt}{\Omega}-\dfrac{g\sin(\Omega t)}{\Omega^2}$ |
+| Down 速度 | $v_d(t)=g[t-\sin(\Omega t)/\Omega]$ |
+| Down 位置 | $p_d(t)=g[t^2/2+(\cos(\Omega t)-1)/\Omega^2]$ |
+| 四元数 | $q_{NB}(t)=[\cos(\Omega t/2),\sin(\Omega t/2),0,0]$ |
+| 机体系角速度 | $\omega_B(t)=[\Omega,0,0]^{\mathsf T}$ |
+
+- North 位置与速度保持零。Codex 说明 Down 正方向表示向下，固定推力 $mg$ 在滚转后向上分量不足，故不能保持高度；这些整理与解释来源 G，沿用此前本人关于推力倾斜的 H 预测，不将其改写为新的独立解释证据。
+- 本人进一步提出：若角速度随积分时间变化，是否直接写入积分即可。Codex 说明（G）：纯滚转时先求累计转角 $\phi(t)=\phi(0)+\int_0^t\omega_x(s)\,\mathrm ds$，再用 $a_e=g\sin\phi$ 积分速度与位置；不能用 $\omega_x(t)t$ 代替一般的累计转角。以 $\omega_x(t)=\alpha t$、零初始转角为例，转角为 $\alpha t^2/2$。当前固定主惯量、零力矩的纯主轴工况保持恒定角速度；一般三轴运动仍需四元数方程。本人随后表示“好的”，记录为理解自述；本次没有新增变角速度工况。
+
+### 自动检查接入与静态核对
+
+- Codex 将 demo 中的 `checkConstantAttitudeTrajectory` 扩展为 `checkOpenLoopTrajectory`，为持续滚转加入上述完整十三维解析参考，并复用已有逐样本比较和异常报告，记 G。参考角速度固定为工况约定的 `0.5 rad/s`，不从待检查的数值轨迹反推解析转角。
+- 持续滚转全部 201 个样本的位置、速度最大分量误差阈值分别为 $10^{-8}\,\mathrm m$、$10^{-8}\,\mathrm{m/s}$；符号不敏感四元数误差阈值为 $10^{-8}$，角速度最大分量误差阈值为 $10^{-10}\,\mathrm{rad/s}$。自由落体和水平平衡继续使用此前更严格的平动阈值，三个工况均保留循环、有限性和四元数范数检查。
+- Codex 统一三个工况的 `validation=loop+analytical` 输出，增加 East/Down 末状态，以及持续滚转的末滚转角、末滚转角速度；更新 CMake 注释，仍使用 `rigid_body_demo.validation`，均记 G。动力学、lambda 回调及 RK4 循环在本任务中保持既有实现。接入后完成静态审阅、`git diff --check` 和未跟踪 demo 的行末空白检查，未提前宣称编译或运行通过。
+
+### 本人提供的实际运行结果
+
+此前按本人偏好给出 CMake 插件构建、运行指导，沿用 `windows-mingw-gcc-debug`。本人本次提供以下完整程序输出，未附完整构建日志：
+
+```text
+[PASS] free_fall steps=200 samples=201 t_end_s=2 max_raw_q_norm_error=0 max_q_norm_error=0 validation=loop+analytical max_position_error_m=2.13162820728e-14 max_velocity_error_mps=3.90798504668e-14 max_q_error_sign_invariant=0 max_angular_rate_error_radps=0 p_e_end_m=0 p_d_end_m=19.6133 v_e_end_mps=0 v_d_end_mps=19.6133
+[PASS] level_hover steps=200 samples=201 t_end_s=2 max_raw_q_norm_error=0 max_q_norm_error=0 validation=loop+analytical max_position_error_m=0 max_velocity_error_mps=0 max_q_error_sign_invariant=0 max_angular_rate_error_radps=0 p_e_end_m=0 p_d_end_m=0 v_e_end_mps=0 v_d_end_mps=0
+[PASS] constant_roll_thrust steps=200 samples=201 t_end_s=2 max_raw_q_norm_error=2.22044604925e-16 max_q_norm_error=1.11022302463e-16 validation=loop+analytical max_position_error_m=7.07958136559e-11 max_velocity_error_mps=2.33626451518e-11 max_q_error_sign_invariant=1.62613159698e-13 max_angular_rate_error_radps=0 p_e_end_m=6.21855426741 p_d_end_m=1.58092243138 v_e_end_mps=9.01618878433 v_d_end_mps=3.10927713364 roll_angle_end_rad=1 omega_x_end_radps=0.5
+Loop and analytical trajectory checks passed for 3 open-loop cases.
+```
+
+| 持续滚转全轨迹指标 | 本人提供的最大误差 | 验收阈值 | 结论 |
+|---|---:|---:|---|
+| 位置最大分量误差 | `7.07958136559e-11 m` | `1e-8 m` | 通过 |
+| 速度最大分量误差 | `2.33626451518e-11 m/s` | `1e-8 m/s` | 通过 |
+| 符号不敏感四元数误差 | `1.62613159698e-13` | `1e-8` | 通过 |
+| 角速度最大分量误差 | `0 rad/s` | `1e-10 rad/s` | 通过 |
+
+- 两秒末 East/Down 位置、速度与解析参考相符；末滚转角输出为 `1 rad`，末滚转角速度为 `0.5 rad/s`。最大归一化前、后四元数范数误差仍为 `2.22044604925e-16`、`1.11022302463e-16`，后者满足 `1e-12` 阈值。轨迹误差和范数误差分别验收，没有相互替代。
+- 三个工况均为 200 次积分、201 个样本、终点 2 s。本次输出也包含自由落体与水平平衡的解析检查通过结果；这属于同一 demo 的三个工况运行结果，不是项目全量回归。
+
+### 当前姿态依赖、证据范围与接续点
+
+- Codex 只读核对：`rigidBodyDerivative` 每次从当前求值状态构造平动四元数，`pointMassDerivative` 据此旋转机体系推力，RK4 各阶段沿用该调用链。源码依赖与持续滚转全轨迹结果共同支持本组工况中的“当前姿态变化 → 推力方向变化 → 平动轨迹变化”连接正确；不只依据单独模块或四元数范数通过来判断。
+- 若平动推力错误地始终使用初始单位姿态，在零初始平动状态、$T=mg$ 下会得到全程零位置与零速度，与本次非零解析参考明显不符并触发检查。这是解析反例及当前检查逻辑的结论；本轮未注入冻结姿态故障，没有编造故障运行或本人异常定位证据。
+- 当前 `rigid_body_demo.exe` 及对象文件已更新，生成的 CTest 文件注册 `rigid_body_demo.validation`。以上由 Codex 只读核对；Codex 没有重新配置、编译或执行程序。本次运行结果明确归属于本人提供的输出，不据此推断本人独立实现了 G 部分。
+- `Testing/Temporary/LastTest.log` 仍为 2026-10-17 的历史记录。本轮尚无 GTest 或全量 CTest 通过证据，未沿用旧测试数，也未补写构建警告统计；本次只完成理想模型与给定短时工况的软件验证。
+- 当前进度：周三任务 A、B、C 主线均已完成；任务 C 的具体解析推导、检查代码和结果整理以 G 为主，个人理解自述与已有 H 证据分别保留。周三 LeetCode 226“翻转二叉树”本人评级仍未提供，下一小步先核对该算法项，不将周三整日记为结束，不追加代码、用时或 AC 证明要求。
+- 原有未提交修改与未跟踪 demo 全部保留，Git 仍为 `main...origin/main [ahead 7]`，最近提交 `c7620f1`；本次仅追加周报，未提交 Git。实际有效投入与健康情况未提供。
+
+## 2026-10-21 追加：第 226 题本人评级与周三收尾
+
+| 原任务日期 | 实际记录日 | 题号与内容 | 新题或复习 | 本人评级 |
+|---|---|---|---|---|
+| 10-07（周三） | 2026-10-21 | 226：翻转二叉树 | 新题 | B |
+
+- 本人明确提供本次评级 B，按原样记录，不由 Codex 升降级，不追加代码、用时或 AC 证明要求。
+- 周三任务 A、B、C 及第 226 题均已完成，周三收尾完成。各项 I/H/G 来源、本人提供的运行输出、Codex 静态核对范围及本轮尚无全量 CTest 证据等边界，继续以前述记录为准。
+- 下一接续点为周四任务 A：从单轴动力学 $J_x\dot\omega_x=M_x$ 出发，推导滚转角速度 P 反馈、误差变化与采样保持递推，不重做已完成的三个开环工况。
+- 本次只追加学习记录，未修改源码或运行测试，未提交 Git；保留全部现有未提交工作。实际有效投入与健康情况未提供。

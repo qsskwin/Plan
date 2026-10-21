@@ -22,18 +22,18 @@ constexpr double kEndTime = kInitialTime + kTimeStep * kStepCount;
 // 第一层：具体动力学。输入状态 [q, v]，返回状态导数 [v, -q]。
 aerial_control::StateVector oscillatorDerivative(double /*t*/, const aerial_control::StateVector &state)
 {
-  aerial_control::StateVector result(2);
-  result << state(1), -state(0);
-  return result;
+  aerial_control::StateVector stateDerivative(2);
+  stateDerivative << state(1), -state(0);
+  return stateDerivative;
 }
 
-// 第二层：通用 RK4 单步。它通过 derivative 获取动力学，不了解简谐振子细节。
-aerial_control::StateVector rk4StepIndependent(const aerial_control::DerivativeFunction &derivative, double t, const aerial_control::StateVector &state, double dt)
+// 第二层：通用 RK4 单步。它通过 dynamicsCallback 获取动力学，不了解简谐振子细节。
+aerial_control::StateVector rk4StepIndependent(const aerial_control::DerivativeFunction &dynamicsCallback, double t, const aerial_control::StateVector &state, double dt)
 {
-  const aerial_control::StateVector k1 = derivative(t, state);
-  const aerial_control::StateVector k2 = derivative(t + dt / 2, state + dt / 2 * k1);
-  const aerial_control::StateVector k3 = derivative(t + dt / 2, state + dt / 2 * k2);
-  const aerial_control::StateVector k4 = derivative(t + dt, state + dt * k3);
+  const aerial_control::StateVector k1 = dynamicsCallback(t, state);
+  const aerial_control::StateVector k2 = dynamicsCallback(t + dt / 2, state + dt / 2 * k1);
+  const aerial_control::StateVector k3 = dynamicsCallback(t + dt / 2, state + dt / 2 * k2);
+  const aerial_control::StateVector k4 = dynamicsCallback(t + dt, state + dt * k3);
 
   return state + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
 }

@@ -5,11 +5,11 @@
 
 aerial_control::StateVector oscillatorDerivative(double /*t*/, const aerial_control::StateVector &state)
 {
-  aerial_control::StateVector derivative(2);
+  aerial_control::StateVector stateDerivative(2);
 
-  derivative << state[1], -state[0];
+  stateDerivative << state[1], -state[0];
 
-  return derivative;
+  return stateDerivative;
 }
 
 aerial_control::StateVector simulateOscillator(double dt)
