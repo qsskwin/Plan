@@ -1,0 +1,39 @@
+{
+  "source": "第09周计划及2026-10-22对话中用户提供的两个运行末值",
+  "curve_data_origin": "analytical_reference",
+  "full_cpp_trajectory_loaded": false,
+  "cpp_executable_invoked": false,
+  "full_ctest_evidence": false,
+  "samples_per_reference_case": 201,
+  "total_reference_rows": 402,
+  "inertia_x_kg_m2": 0.04,
+  "reference_rate_radps": 0.5,
+  "control_period_s": 0.02,
+  "duration_s": 2.0,
+  "cases": [
+    {
+      "gain_nm_per_radps": 0.08,
+      "continuous_time_constant_s": 0.5,
+      "sampled_error_multiplier": 0.96,
+      "initial_moment_nm": 0.04,
+      "continuous_final_rate_radps": 0.4908421805556329,
+      "sample_hold_final_rate_radps": 0.4915648403205752,
+      "user_reported_final_rate_radps": 0.491564840321,
+      "tracking_error_from_displayed_endpoint_radps": 0.008435159678999993,
+      "reported_endpoint_difference_from_reference_radps": 4.2482684037281615e-13,
+      "runtime_evidence": "user_pasted_pass_line"
+    },
+    {
+      "gain_nm_per_radps": 0.16,
+      "continuous_time_constant_s": 0.25,
+      "sampled_error_multiplier": 0.92,
+      "initial_moment_nm": 0.08,
+      "continuous_final_rate_radps": 0.49983226868604874,
+      "sample_hold_final_rate_radps": 0.4998803940626715,
+      "user_reported_final_rate_radps": 0.499880394063,
+      "tracking_error_from_displayed_endpoint_radps": 0.00011960593700000022,
+      "reported_endpoint_difference_from_reference_radps": 3.285149929865838e-13,
+      "runtime_evidence": "user_pasted_endpoint_and_confirmed_pass"
+    }
+  ]
+}

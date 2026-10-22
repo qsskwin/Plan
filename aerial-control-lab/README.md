@@ -455,6 +455,85 @@ $\lVert H_N(k)-H_N(0)\rVert_2/\lVert H_N(0)\rVert_2$，不以两个模长之差�
 `3.7141279875149193e-09`，并输出 `validation=PASS`。加入 CSV 模式测试后的 C++ 全量
 CTest 为 133/133 通过。
 
+## 第九周十三维刚体与滚转角速度闭环
+
+新模块和演示位于 [`cpp/New_apps`](cpp/New_apps/README.md)：联合导数复用已有平动、
+四元数和角速度模块，同一次 RK4 整体推进
+`[p_n,p_e,p_d,v_n,v_e,v_d,q_w,q_x,q_y,q_z,omega_x,omega_y,omega_z]`。
+NED/FRD、B→N 和 `[w,x,y,z]` 顺序继续沿用；只在完整积分步后处理四元数下标 6—9。
+
+固定工况为自由落体、水平平衡、持续滚转推力、滚转角速度 P 基准和增益加倍对照。
+均使用 `dt=0.01 s`、200 次积分、201 个样本，终点为 `2 s`。质量为 `1.5 kg`；
+三个开环惯量为 `[0.02,0.03,0.04] kg·m²`，两个闭环为 `[0.04,0.03,0.04] kg·m²`。
+闭环参考为 `0.5 rad/s`，增益为 `0.08`、`0.16`，滚转力矩限幅为 `±0.1 N·m`，
+总推力固定 `mg`。控制在 `0,0.02,…,1.98 s` 更新，共 100 次；终点只记录。
+回调引用读取保持输入，每个 RK4 步内的四次求导均不更新控制器。
+
+| 接口 | 行为 |
+|---|---|
+| `rigid_body_demo` 默认模式 | 输出五工况参数、误差、计数与通过状态；失败返回非零 |
+| `--trajectory-csv` | 同样执行五工况验收，标准输出仅包含 CSV 表头及 1005 行数据 |
+| 未知参数 | 输出用法并返回 2 |
+
+CSV 包含时间、十三维状态、归一化前范数误差、参考、推力、raw/applied 命令、
+保持力矩、更新标记及累计计数、控制开关和参数。全部 28 列按固定顺序输出，
+以最大可往返精度保存 double；字段清单见
+[`analyze_rigid_body_trajectory.py`](python/analyze_rigid_body_trajectory.py) 的 `FIELDS`。
+控制时刻的行记录新算出的命令；终点保留上一命令并标记未更新。开环参考、控制参数和计数记零。
+
+十三维专用分析器不会修改旧七维分析脚本。它检查字段、工况顺序、每组 201 行、
+时间网格、有限性、四元数范数、保持输入、100 次控制更新与终点；三个开环核对完整
+状态解析参考，两个闭环核对采样保持角速度及命令参考。闭环位置/高度不设置收敛阈值。
+连续指数只用于解释：闭环实际验收的每控制周期误差倍率为 `0.96`、`0.92`。
+
+CSV 分析只依赖标准库；`--plots` 才加载现有绘图库。两种数据来源显式区分：
+
+- `--input <CSV路径>`：只读取已经导出的数据，不运行 C++。
+- `--binary <程序路径>`：由用户或 CTest 显式执行时调用程序导出，再保存和验收 CSV。
+
+输出 `rigid_body_analysis.json` 保存源 CSV 路径、SHA256、五工况指标和验证范围；
+绘图模式还生成 `rigid_body_translation.png/.svg` 与 `rigid_body_roll_rate.png/.svg`，
+前者显示 N/E/D 位置和速度，后者区分运行角速度、离散参考、连续解释及 raw/applied 力矩。
+这些图必须由实际导出的 CSV 生成，不使用解析参考数据冒充运行轨迹。
+
+按本项目当前协作方式，新增 CTest 条目由本人按
+[接入说明](docs/week9_cmake_integration.md) 修改，之后通过 CMake 插件使用
+`windows-mingw-gcc-debug` 配置、构建并运行全量 CTest。新增 CSV 测试自动将运行数据保存到
+`build/windows-mingw-gcc-debug/rigid_body_analysis/`。数据分析与绘图可由 Codex 按 G 处理。
+
+2026-10-22，本人按上述说明保存 CMake 条目，经读取核对后，通过插件配置、构建并运行测试，
+回复“全部成功”。本轮全量 CTest 按本人自述通过记录；未提供本轮测试总数，不沿用第八周
+`133/133`。Codex 未执行 C++ 构建、程序或 CTest。
+
+Codex 读取本轮实际导出的 CSV，保存原始字节到
+[运行数据](docs/rigid_body/rigid_body_trajectory.csv)，再以 `--input --plots` 完成辅助复核和绘图（G）。
+五工况合计 1005 行数据、28 列；每工况 201 个样本、200 次积分、终点 2 s，全部通过对应参考检查。
+源文件 SHA256 为 `84c621c7097290a7912c05a2c191a53235cd396c9d1814c2d5b6297b5c01d870`；
+完整指标和范围见[分析摘要](docs/rigid_body/rigid_body_analysis.json)。
+
+| 闭环结果 | 基准增益 0.08 | 对照增益 0.16 |
+|---|---:|---:|
+| 两秒末角速度（rad/s） | 0.4915648403205751 | 0.4998803940626714 |
+| 末跟踪误差（rad/s） | 0.008435159679424875 | 0.0001196059373285707 |
+| 全样本角速度离散参考最大误差（rad/s） | 2.7755575615628914e-16 | 2.7755575615628914e-16 |
+| 控制更新次数 | 100 | 100 |
+| 饱和更新次数 | 0 | 0 |
+
+两个闭环均在 `0—1.98 s` 更新，终点无额外更新。下图曲线来自保存的实际运行 CSV；
+参考标记及连续解释单独标示，不将参考曲线当作运行样本。
+
+![五工况位置与线速度](docs/rigid_body/rigid_body_translation.png)
+
+![滚转角速度与 raw/applied 力矩](docs/rigid_body/rigid_body_roll_rate.png)
+
+图形同时保留 SVG：[平动图](docs/rigid_body/rigid_body_translation.svg)、
+[角速度与力矩图](docs/rigid_body/rigid_body_roll_rate.svg)。具体帮助来源、历史状态和后续接续点见
+[第九周记录](../week_plan/week9/week9_done.md)。
+
+本模型采用固定质量、主惯量和理想总推力/力矩，忽略气动阻力、执行器、传感器和地面
+接触；当前只控制机体滚转角速度，没有姿态、位置或高度反馈。通过本组理想短时软件
+验收不构成实机或飞行验证。
+
 ## 目录结构
 
 ```text
@@ -462,6 +541,7 @@ cpp/include/core/  C++ 公共头文件
 cpp/src/           aerial_core 实现
 cpp/apps/          可执行程序
 cpp/tests/         CTest 测试程序
+cpp/New_apps/      第九周起的新模块、演示及测试
 cpp/exercises/     按 WeekN/Day/task_X 分层的每日练习
 python/            Python 包与测试
 configs/           配置文件

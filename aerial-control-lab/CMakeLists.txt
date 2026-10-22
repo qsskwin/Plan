@@ -297,7 +297,14 @@ if(BUILD_TESTING)
 
     # 自由落体、水平平衡和持续滚转均检查循环结构及全轨迹解析误差。
     add_test(NAME rigid_body_demo.validation COMMAND rigid_body_demo)
-
+    # 验收 CSV 导出、字段、1005 行数据及五个工况的参考结果。
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    add_test(NAME rigid_body_demo.trajectory_csv
+        COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/python/analyze_rigid_body_trajectory.py"
+                --binary "$<TARGET_FILE:rigid_body_demo>"
+                --output-dir "${CMAKE_CURRENT_BINARY_DIR}/rigid_body_analysis"
+    )
     # GoogleTest 使用独立 target，不替换上面的最小 CTest 兜底。若依赖
     # 获取受阻，可配置 -DAERIAL_ENABLE_GOOGLETEST=OFF，继续运行 smoke test。
     if(AERIAL_ENABLE_GOOGLETEST)
