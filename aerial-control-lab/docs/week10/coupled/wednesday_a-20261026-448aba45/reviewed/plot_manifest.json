@@ -1,0 +1,127 @@
+{
+  "provenance": {
+    "cpp": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\coupled\\task_c-20261026-336225c8\\coupled_actual_run\\cpp_coupled_trajectory.csv",
+    "reference": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\coupled\\task_c-20261026-336225c8\\coupled_actual_run\\independent_reference_18state.csv",
+    "cpp_sha256": "7c70fa0ec83c939a26fe5bfa9abefedb18e133f4ef1528b9141938ef532f7477",
+    "reference_sha256": "2a7664b36cc12b29773b651e19df464750d0e5cbff701f46fd21056cdab30781",
+    "script_sha256": "077b629d94406307ed75cbeff92f597f8fdde3520a984f5fc4fe572e3f7d919b"
+  },
+  "reference_regenerated": false,
+  "cpp_rerun": false,
+  "source_kind": "archived_actual_cpp_and_separately_labeled_reference",
+  "figures": [
+    "baseline_state_comparison.png",
+    "baseline_state_comparison.svg",
+    "full_trajectory_errors.png",
+    "full_trajectory_errors.svg"
+  ],
+  "maxima": [
+    {
+      "case": "coupled_dt_0p01",
+      "metric": "position_m",
+      "maximum_error": 2.4999619707699594e-08,
+      "time_s": 2.0,
+      "limit": 1e-06,
+      "passed": true
+    },
+    {
+      "case": "coupled_dt_0p01",
+      "metric": "velocity_mps",
+      "maximum_error": 2.5063496167376798e-08,
+      "time_s": 2.0,
+      "limit": 1e-06,
+      "passed": true
+    },
+    {
+      "case": "coupled_dt_0p01",
+      "metric": "rotation_frobenius",
+      "maximum_error": 1.1971417156383962e-08,
+      "time_s": 2.0,
+      "limit": 1e-07,
+      "passed": true
+    },
+    {
+      "case": "coupled_dt_0p01",
+      "metric": "angular_rate_radps",
+      "maximum_error": 5.182912932166772e-09,
+      "time_s": 2.0,
+      "limit": 1e-07,
+      "passed": true
+    },
+    {
+      "case": "coupled_dt_0p005",
+      "metric": "position_m",
+      "maximum_error": 1.5490093652203996e-09,
+      "time_s": 2.0,
+      "limit": 1e-06,
+      "passed": true
+    },
+    {
+      "case": "coupled_dt_0p005",
+      "metric": "velocity_mps",
+      "maximum_error": 1.5547341192245767e-09,
+      "time_s": 2.0,
+      "limit": 1e-06,
+      "passed": true
+    },
+    {
+      "case": "coupled_dt_0p005",
+      "metric": "rotation_frobenius",
+      "maximum_error": 7.45750406289593e-10,
+      "time_s": 2.0,
+      "limit": 1e-07,
+      "passed": true
+    },
+    {
+      "case": "coupled_dt_0p005",
+      "metric": "angular_rate_radps",
+      "maximum_error": 3.240561707862355e-10,
+      "time_s": 2.0,
+      "limit": 1e-07,
+      "passed": true
+    },
+    {
+      "case": "coupled_dt_0p0025",
+      "metric": "position_m",
+      "maximum_error": 9.638423392743789e-11,
+      "time_s": 2.0,
+      "limit": 1e-06,
+      "passed": true
+    },
+    {
+      "case": "coupled_dt_0p0025",
+      "metric": "velocity_mps",
+      "maximum_error": 9.67870228407719e-11,
+      "time_s": 2.0,
+      "limit": 1e-06,
+      "passed": true
+    },
+    {
+      "case": "coupled_dt_0p0025",
+      "metric": "rotation_frobenius",
+      "maximum_error": 4.6539519755954464e-11,
+      "time_s": 2.0,
+      "limit": 1e-07,
+      "passed": true
+    },
+    {
+      "case": "coupled_dt_0p0025",
+      "metric": "angular_rate_radps",
+      "maximum_error": 2.0266455180717458e-11,
+      "time_s": 2.0,
+      "limit": 1e-07,
+      "passed": true
+    }
+  ],
+  "checks": {
+    "actual_and_reference_times_identical": true,
+    "maxima_match_archived_results": true,
+    "text_bounding_boxes_inside_canvas": true,
+    "visual_review": {
+      "normal_size_png": "passed; both figures inspected; legend overlap corrected",
+      "svg": "exported; no separate rendered inspection",
+      "baseline_png_same_as_inspected_initial_render": true
+    },
+    "current_script_hash_matches": true
+  }
+}

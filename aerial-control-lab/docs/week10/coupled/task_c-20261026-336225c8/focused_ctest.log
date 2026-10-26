@@ -1,0 +1,39 @@
+UpdateCTestConfiguration  from :D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/DartConfiguration.tcl
+Test project D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/build/windows-mingw-gcc-debug
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 99
+    Start  99: rigid_body_demo.validation
+
+99: Test command: D:\Qss\Qss\HNU\Private\Plan\aerial-control-lab\build\windows-mingw-gcc-debug\rigid_body_demo.exe
+99: Working Directory: D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/build/windows-mingw-gcc-debug
+99: Test timeout computed to be: 10000000
+99: [PASS] free_fall mass_kg=1.5 inertia_x_kg_m2=0.02 inertia_y_kg_m2=0.03 inertia_z_kg_m2=0.04 total_thrust_n=0 integration_step_s=0.01 steps=200 samples=201 t_end_s=2 max_raw_q_norm_error=0 max_q_norm_error=0 validation=loop+analytical max_position_error_m=2.13162820728e-14 max_velocity_error_mps=3.90798504668e-14 max_q_error_sign_invariant=0 max_angular_rate_error_radps=0 p_e_end_m=0 p_d_end_m=19.6133 v_e_end_mps=0 v_d_end_mps=19.6133
+99: [PASS] level_hover mass_kg=1.5 inertia_x_kg_m2=0.02 inertia_y_kg_m2=0.03 inertia_z_kg_m2=0.04 total_thrust_n=14.709975 integration_step_s=0.01 steps=200 samples=201 t_end_s=2 max_raw_q_norm_error=0 max_q_norm_error=0 validation=loop+analytical max_position_error_m=0 max_velocity_error_mps=0 max_q_error_sign_invariant=0 max_angular_rate_error_radps=0 p_e_end_m=0 p_d_end_m=0 v_e_end_mps=0 v_d_end_mps=0
+99: [PASS] constant_roll_thrust mass_kg=1.5 inertia_x_kg_m2=0.02 inertia_y_kg_m2=0.03 inertia_z_kg_m2=0.04 total_thrust_n=14.709975 integration_step_s=0.01 steps=200 samples=201 t_end_s=2 max_raw_q_norm_error=2.22044604925e-16 max_q_norm_error=1.11022302463e-16 validation=loop+analytical max_position_error_m=7.07958136559e-11 max_velocity_error_mps=2.33626451518e-11 max_q_error_sign_invariant=1.62613159698e-13 max_angular_rate_error_radps=0 p_e_end_m=6.21855426741 p_d_end_m=1.58092243138 v_e_end_mps=9.01618878433 v_d_end_mps=3.10927713364 roll_angle_end_rad=1 omega_x_end_radps=0.5
+99: Loop and analytical trajectory checks passed for 3 open-loop cases.
+99: [PASS] roll_rate_p_baseline mass_kg=1.5 inertia_x_kg_m2=0.04 inertia_y_kg_m2=0.03 inertia_z_kg_m2=0.04 total_thrust_n=14.709975 integration_step_s=0.01 moment_limit_nm=0.1 steps=200 samples=201 t_end_s=2 max_raw_q_norm_error=2.22044604925e-16 max_q_norm_error=1.11022302463e-16 validation=loop+sample_hold+discrete_reference gain_nm_per_radps=0.08 reference_rate_radps=0.5 control_period_s=0.02 control_updates=100 first_control_t_s=0 last_control_t_s=1.98 terminal_control_updated=0 error_multiplier=0.96 max_sampled_rate_error_radps=2.77555756156e-16 max_trajectory_rate_error_radps=2.77555756156e-16 initial_raw_moment_nm=0.04 initial_applied_moment_nm=0.04 max_abs_raw_moment_nm=0.04 max_abs_applied_moment_nm=0.04 saturated_updates=0 omega_x_reference_end_radps=0.491564840321 omega_x_end_radps=0.491564840321 final_tracking_error_radps=0.00843515967942 p_e_end_m=3.42998676488 p_d_end_m=0.607443671677
+99: [PASS] roll_rate_p_double_gain mass_kg=1.5 inertia_x_kg_m2=0.04 inertia_y_kg_m2=0.03 inertia_z_kg_m2=0.04 total_thrust_n=14.709975 integration_step_s=0.01 moment_limit_nm=0.1 steps=200 samples=201 t_end_s=2 max_raw_q_norm_error=2.22044604925e-16 max_q_norm_error=1.11022302463e-16 validation=loop+sample_hold+discrete_reference gain_nm_per_radps=0.16 reference_rate_radps=0.5 control_period_s=0.02 control_updates=100 first_control_t_s=0 last_control_t_s=1.98 terminal_control_updated=0 error_multiplier=0.92 max_sampled_rate_error_radps=2.77555756156e-16 max_trajectory_rate_error_radps=2.77555756156e-16 initial_raw_moment_nm=0.08 initial_applied_moment_nm=0.08 max_abs_raw_moment_nm=0.08 max_abs_applied_moment_nm=0.08 saturated_updates=0 omega_x_reference_end_radps=0.499880394063 omega_x_end_radps=0.499880394063 final_tracking_error_radps=0.000119605937329 p_e_end_m=4.50997251833 p_d_end_m=0.973802192295
+99: Loop, sample-hold and discrete-reference checks passed for 2 closed-loop case(s).
+1/2 Test  #99: rigid_body_demo.validation ...............   Passed    0.34 sec
+test 101
+    Start 101: rigid_body_demo.coupled_trajectory_csv
+
+101: Test command: D:\anaconda\python.exe "D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/python/analyze_coupled_rigid_body_trajectory.py" "--binary" "D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/build/windows-mingw-gcc-debug/rigid_body_demo.exe" "--output-dir" "D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/build/windows-mingw-gcc-debug/week10_coupled_analysis"
+101: Working Directory: D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/build/windows-mingw-gcc-debug
+101: Test timeout computed to be: 10000000
+101: [PASS] CSV_NUMERICAL_CHECKS_PASS
+101: D:\Qss\Qss\HNU\Private\Plan\aerial-control-lab\build\windows-mingw-gcc-debug\week10_coupled_analysis\trajectory_analysis-20261026T042720Z-d363250f\analysis.json
+2/2 Test #101: rigid_body_demo.coupled_trajectory_csv ...   Passed    0.92 sec
+
+The following tests passed:
+	rigid_body_demo.validation
+	rigid_body_demo.coupled_trajectory_csv
+
+100% tests passed out of 2
+
+Total Test time (real) =   1.30 sec

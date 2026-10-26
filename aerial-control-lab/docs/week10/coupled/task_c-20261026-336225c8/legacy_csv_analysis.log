@@ -1,0 +1,7 @@
+[PASS] free_fall samples=201 control_updates=0 max_rate_error_radps=0
+[PASS] level_hover samples=201 control_updates=0 max_rate_error_radps=0
+[PASS] constant_roll_thrust samples=201 control_updates=0 max_rate_error_radps=0
+[PASS] roll_rate_p_baseline samples=201 control_updates=100 max_rate_error_radps=2.77555756156e-16
+[PASS] roll_rate_p_double_gain samples=201 control_updates=100 max_rate_error_radps=2.77555756156e-16
+CSV analysis passed: cases=5 samples=1005; full CTest result is separate.
+D:\Qss\Qss\HNU\Private\Plan\aerial-control-lab\docs\week10\coupled\task_c-20261026-336225c8\legacy_analysis\rigid_body_analysis.json

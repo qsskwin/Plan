@@ -1,0 +1,4 @@
+[ 83%] Built target aerial_core
+[ 91%] Building CXX object CMakeFiles/rigid_body_demo.dir/cpp/New_apps/apps/rigid_body_demo.cpp.obj
+[100%] Linking CXX executable rigid_body_demo.exe
+[100%] Built target rigid_body_demo

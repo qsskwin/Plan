@@ -305,6 +305,15 @@ if(BUILD_TESTING)
                 --binary "$<TARGET_FILE:rigid_body_demo>"
                 --output-dir "${CMAKE_CURRENT_BINARY_DIR}/rigid_body_analysis"
     )
+
+    # 一般三轴轨迹与独立参考验收。
+    add_test(NAME rigid_body_demo.coupled_trajectory_csv
+        COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/python/analyze_coupled_rigid_body_trajectory.py"
+                --binary "$<TARGET_FILE:rigid_body_demo>"
+                --output-dir "${CMAKE_CURRENT_BINARY_DIR}/week10_coupled_analysis"
+    )
+
     # GoogleTest 使用独立 target，不替换上面的最小 CTest 兜底。若依赖
     # 获取受阻，可配置 -DAERIAL_ENABLE_GOOGLETEST=OFF，继续运行 smoke test。
     if(AERIAL_ENABLE_GOOGLETEST)
