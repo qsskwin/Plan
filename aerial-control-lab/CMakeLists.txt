@@ -168,7 +168,8 @@ add_library(aerial_core
     cpp/src/rotational_dynamics.cpp
     cpp/src/attitude_rate_dynamics.cpp
     cpp/New_apps/src/rigid_body_dynamics.cpp
-    cpp/New_apps/src/roll_rate_p.cpp
+    cpp/New_apps/src/roll_rate_p.cpp    
+    cpp/New_apps/src/motor_lag.cpp
 )
 
 # 设置 aerial_core 的公共头文件搜索路径。
@@ -255,6 +256,14 @@ target_link_libraries(rigid_body_demo PRIVATE aerial_core)
 target_compile_features(rigid_body_demo PRIVATE cxx_std_17)
 
 aerial_enable_warnings(rigid_body_demo)
+
+add_executable(actuator_basics_demo
+    cpp/New_apps/apps/actuator_basics_demo.cpp
+)
+
+target_link_libraries(actuator_basics_demo PRIVATE aerial_core)
+target_compile_features(actuator_basics_demo PRIVATE cxx_std_17)
+aerial_enable_warnings(actuator_basics_demo)
 
 # 练习目录按 WeekN/Day/task_X 分层。每个练习使用包含周、日、任务名的
 # 唯一 target 名称，避免后续新增 Week2、Mon 或 task_B 时发生重名。
@@ -349,6 +358,7 @@ if(BUILD_TESTING)
             cpp/tests/attitude_rate_dynamics_test.cpp
             cpp/New_apps/tests/rigid_body_dynamics_test.cpp
             cpp/New_apps/tests/roll_rate_p_test.cpp
+            cpp/New_apps/tests/motor_lag_test.cpp
         )
 
         # PRIVATE aerial_core：测试可以调用正式核心库，但该依赖无需继续传播。

@@ -1,0 +1,165 @@
+{
+  "validation": "PASS",
+  "source": {
+    "kind": "existing_cpp_csv_path_supplied_by_user",
+    "csv_path": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\actuator\\run-1793087018705447000-0\\motor_trajectory.csv",
+    "csv_sha256": "73a2d81692a1612060c71ca7fc41c74eaece645585704cb907808459dfb4696c",
+    "cpp_execution_in_this_verification": false,
+    "binary_artifact_path": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\actuator_basics_demo.exe",
+    "binary_artifact_sha256": "f28261398516adb6c123165f55ee5776204abb514b00c29618dd1033dbf98c40"
+  },
+  "verification_method": "Python stdlib closed-form evaluation at every saved timestamp; no project dynamics or RK4 calls",
+  "verifier_sha256": "bd9877c55246101082a38d59cd22f8b9c04a4f52b133ca7421fff242754d47d3",
+  "columns": [
+    "time_constant_s",
+    "time_s",
+    "integration_step_s",
+    "thrust_coefficient_n_per_radps_squared",
+    "command_1_radps",
+    "command_2_radps",
+    "command_3_radps",
+    "command_4_radps",
+    "rotor_speed_1_radps",
+    "rotor_speed_2_radps",
+    "rotor_speed_3_radps",
+    "rotor_speed_4_radps",
+    "thrust_1_n",
+    "thrust_2_n",
+    "thrust_3_n",
+    "thrust_4_n"
+  ],
+  "total_samples": 602,
+  "cases": [
+    {
+      "time_constant_s": 0.05,
+      "samples": 301,
+      "time_start_s": 0.0,
+      "time_end_s": 0.3,
+      "max_speed_error_radps": {
+        "value": 2.9925081435067113e-07,
+        "time_s": 0.05,
+        "rotor": 1
+      },
+      "speed_error_limit_radps": 1e-06,
+      "max_thrust_mapping_error_n": {
+        "value": 0.0,
+        "time_s": 0.0,
+        "rotor": 1
+      },
+      "max_thrust_reference_error_n": {
+        "value": 2.5412965065640947e-09,
+        "time_s": 0.07200000000000001,
+        "rotor": 1
+      },
+      "final_rotor_speed_radps": [
+        598.512748681902,
+        598.512748681902,
+        598.512748681902,
+        598.512748681902
+      ],
+      "final_actual_thrust_n": [
+        3.5821751033476565,
+        3.5821751033476565,
+        3.5821751033476565,
+        3.5821751033476565
+      ],
+      "at_time_constant": {
+        "time_s": 0.05,
+        "rotor_speed_radps": [
+          379.2723349978838,
+          379.2723349978838,
+          379.2723349978838,
+          379.2723349978838
+        ],
+        "actual_thrust_n": [
+          1.4384750409474698,
+          1.4384750409474698,
+          1.4384750409474698,
+          1.4384750409474698
+        ],
+        "speed_ratio": [
+          0.6321205583298063,
+          0.6321205583298063,
+          0.6321205583298063,
+          0.6321205583298063
+        ],
+        "thrust_ratio": [
+          0.399576400263186,
+          0.399576400263186,
+          0.399576400263186,
+          0.399576400263186
+        ]
+      },
+      "passed": true
+    },
+    {
+      "time_constant_s": 0.1,
+      "samples": 301,
+      "time_start_s": 0.0,
+      "time_end_s": 0.3,
+      "max_speed_error_radps": {
+        "value": 1.8547893887443934e-08,
+        "time_s": 0.1,
+        "rotor": 1
+      },
+      "speed_error_limit_radps": 1e-06,
+      "max_thrust_mapping_error_n": {
+        "value": 0.0,
+        "time_s": 0.0,
+        "rotor": 1
+      },
+      "max_thrust_reference_error_n": {
+        "value": 1.575148900201384e-10,
+        "time_s": 0.145,
+        "rotor": 1
+      },
+      "final_rotor_speed_radps": [
+        570.1277589717516,
+        570.1277589717516,
+        570.1277589717516,
+        570.1277589717516
+      ],
+      "final_actual_thrust_n": [
+        3.250456615501517,
+        3.250456615501517,
+        3.250456615501517,
+        3.250456615501517
+      ],
+      "at_time_constant": {
+        "time_s": 0.1,
+        "rotor_speed_radps": [
+          379.2723352785867,
+          379.2723352785867,
+          379.2723352785867,
+          379.2723352785867
+        ],
+        "actual_thrust_n": [
+          1.438475043076727,
+          1.438475043076727,
+          1.438475043076727,
+          1.438475043076727
+        ],
+        "speed_ratio": [
+          0.6321205587976445,
+          0.6321205587976445,
+          0.6321205587976445,
+          0.6321205587976445
+        ],
+        "thrust_ratio": [
+          0.3995764008546464,
+          0.3995764008546464,
+          0.3995764008546464,
+          0.3995764008546464
+        ]
+      },
+      "passed": true
+    }
+  ],
+  "expected_at_time_constant": {
+    "speed_ratio": 0.6321205588285577,
+    "thrust_ratio": 0.39957640089372803,
+    "steady_speed_radps": 600.0,
+    "steady_thrust_n_per_rotor": 3.6
+  },
+  "scope": "固定教学模型、两组阶跃、0 至 0.3 s 的实际保存样本；不表示实测标定、完整回归或飞行验证"
+}
