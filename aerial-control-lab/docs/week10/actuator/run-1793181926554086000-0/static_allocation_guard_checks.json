@@ -1,0 +1,48 @@
+{
+  "validation": "PASS",
+  "kind": "in_memory_synthetic_mutations",
+  "cpp_execution": false,
+  "guard_count": 8,
+  "checks": [
+    {
+      "name": "wrong_column",
+      "rejected": true,
+      "reason": "unexpected CSV columns or column order"
+    },
+    {
+      "name": "missing_case",
+      "rejected": true,
+      "reason": "expected exactly five fixed cases"
+    },
+    {
+      "name": "nonfinite_value",
+      "rejected": true,
+      "reason": "non-finite CSV value"
+    },
+    {
+      "name": "wrong_raw_thrust",
+      "rejected": true,
+      "reason": "roll: independent raw thrust: difference 0.49928294529663697 exceeds 1e-10"
+    },
+    {
+      "name": "out_of_bounds_limited_thrust",
+      "rejected": true,
+      "reason": "hover: limited thrust outside bounds"
+    },
+    {
+      "name": "wrong_command_speed",
+      "rejected": true,
+      "reason": "hover: command speed: difference 93.57657119797886 exceeds 1e-09"
+    },
+    {
+      "name": "wrong_residual_sign",
+      "rejected": true,
+      "reason": "infeasible_roll: independent residual: difference 3.0710678118654755 exceeds 1e-10"
+    },
+    {
+      "name": "wrong_feasibility_flag",
+      "rejected": true,
+      "reason": "infeasible_roll: flag disagrees with componentwise residuals"
+    }
+  ]
+}

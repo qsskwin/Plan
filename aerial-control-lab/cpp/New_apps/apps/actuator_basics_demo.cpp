@@ -1,4 +1,5 @@
 #include "core/motor_lag.hpp"
+#include "core/quadrotor_actuator.hpp"
 
 #include <array>
 #include <chrono>
@@ -95,6 +96,98 @@ namespace
       }
       output << '\n';
     }
+  }
+  // 以下固定工况组织、输出与 CSV 由 Codex 提供（G），复用已有分配器。
+  void writeStaticWrenchCsvFields(std::ostream &output, const aerial_control::RigidBodyInput &wrench)
+  {
+    output << ',' << wrench.totalThrustN;
+    for (Eigen::Index axis = 0; axis < 3; ++axis)
+    {
+      output << ',' << wrench.momentBodyNm(axis);
+    }
+  }
+
+  void writeStaticRotorCsvFields(std::ostream &output, const Eigen::Vector4d &values)
+  {
+    for (Eigen::Index rotor = 0; rotor < 4; ++rotor)
+    {
+      output << ',' << values(rotor);
+    }
+  }
+
+  void runStaticAllocationDemo(const std::filesystem::path &runDirectory)
+  {
+    using namespace aerial_control;
+    struct StaticAllocationCase
+    {
+      const char *name;
+      RigidBodyInput requestedWrench;
+    };
+
+    // 与电机响应实验独立，不读取实际电机状态，也不推进刚体。
+    const QuadrotorActuatorParameters parameters{0.2, 1e-5, 2e-7, 1000.0};
+    const std::array<StaticAllocationCase, 5> cases{{
+        {"hover", {14.709975, Eigen::Vector3d::Zero()}},
+        {"roll", {14.709975, Eigen::Vector3d{0.1, 0.0, 0.0}}},
+        {"pitch", {14.709975, Eigen::Vector3d{0.0, 0.1, 0.0}}},
+        {"yaw", {14.709975, Eigen::Vector3d{0.0, 0.0, 0.02}}},
+        {"infeasible_roll", {4.0, Eigen::Vector3d{1.0, 0.0, 0.0}}}}};
+
+    const std::filesystem::path partialCsvPath = runDirectory / "static_allocation.partial.csv";
+    const std::filesystem::path finalCsvPath = runDirectory / "static_allocation.csv";
+    std::ofstream allocationCsv(partialCsvPath);
+    allocationCsv.exceptions(std::ios::failbit | std::ios::badbit);
+    allocationCsv.imbue(std::locale::classic());
+    allocationCsv << std::setprecision(std::numeric_limits<double>::max_digits10);
+    allocationCsv << "case_name,arm_length_m,thrust_coefficient_n_per_radps_squared,"
+                     "torque_coefficient_nm_per_radps_squared,max_rotor_speed_radps,"
+                     "requested_thrust_n,requested_moment_x_nm,requested_moment_y_nm,requested_moment_z_nm,"
+                     "raw_thrust_1_n,raw_thrust_2_n,raw_thrust_3_n,raw_thrust_4_n,"
+                     "limited_thrust_1_n,limited_thrust_2_n,limited_thrust_3_n,limited_thrust_4_n,"
+                     "command_1_radps,command_2_radps,command_3_radps,command_4_radps,"
+                     "reconstructed_thrust_n,reconstructed_moment_x_nm,reconstructed_moment_y_nm,reconstructed_moment_z_nm,"
+                     "thrust_residual_n,moment_residual_x_nm,moment_residual_y_nm,moment_residual_z_nm,is_feasible\n";
+
+    for (const StaticAllocationCase &caseDefinition : cases)
+    {
+      const StaticAllocationResult result = allocateStaticWrench(caseDefinition.requestedWrench, parameters);
+
+      allocationCsv << caseDefinition.name << ',' << parameters.armLengthM
+                    << ',' << parameters.thrustCoefficientNPerRadpsSquared
+                    << ',' << parameters.torqueCoefficientNmPerRadpsSquared
+                    << ',' << parameters.maxRotorSpeedRadps;
+      writeStaticWrenchCsvFields(allocationCsv, result.requestedWrench);
+      writeStaticRotorCsvFields(allocationCsv, result.rawRotorThrustN);
+      writeStaticRotorCsvFields(allocationCsv, result.limitedRotorThrustN);
+      writeStaticRotorCsvFields(allocationCsv, result.commandRotorSpeedRadps);
+      writeStaticWrenchCsvFields(allocationCsv, result.reconstructedWrench);
+      allocationCsv << ',' << result.thrustResidualN;
+      for (Eigen::Index axis = 0; axis < 3; ++axis)
+      {
+        allocationCsv << ',' << result.momentResidualNm(axis);
+      }
+      allocationCsv << ',' << (result.isFeasible ? 1 : 0) << '\n';
+
+      // 清楚标注静态请求、命令和重构量；这里没有即时实际电机输出。
+      std::cout << std::setprecision(12)
+                << "\nstatic_case=" << caseDefinition.name << '\n'
+                << " requested_thrust_n=" << result.requestedWrench.totalThrustN
+                << " requested_moment_body_nm=" << result.requestedWrench.momentBodyNm.transpose() << '\n'
+                << " raw_rotor_thrust_n=" << result.rawRotorThrustN.transpose() << '\n'
+                << " limited_rotor_thrust_n=" << result.limitedRotorThrustN.transpose() << '\n'
+                << " command_rotor_speed_radps=" << result.commandRotorSpeedRadps.transpose() << '\n'
+                << " reconstructed_thrust_n=" << result.reconstructedWrench.totalThrustN
+                << " reconstructed_moment_body_nm=" << result.reconstructedWrench.momentBodyNm.transpose() << '\n'
+                << " thrust_residual_n=" << result.thrustResidualN
+                << " moment_residual_nm=" << result.momentResidualNm.transpose() << '\n'
+                << " is_feasible=" << (result.isFeasible ? "true" : "false") << '\n';
+    }
+
+    // 完整写入并关闭文件后再生成最终文件名，沿用每次独立新建的结果目录。
+    allocationCsv.flush();
+    allocationCsv.close();
+    std::filesystem::rename(partialCsvPath, finalCsvPath);
+    std::cout << "static_allocation_csv=" << finalCsvPath.generic_string() << '\n';
   }
 } // 匿名命名空间
 
@@ -218,6 +311,7 @@ int main()
     trajectoryCsv.close();
     std::filesystem::rename(partialCsvPath, finalCsvPath);
     std::cout << "trajectory_csv=" << finalCsvPath.generic_string() << '\n';
+    runStaticAllocationDemo(runDirectory);
     return 0;
   }
   catch (const std::exception &error)

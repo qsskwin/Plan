@@ -170,6 +170,7 @@ add_library(aerial_core
     cpp/New_apps/src/rigid_body_dynamics.cpp
     cpp/New_apps/src/roll_rate_p.cpp    
     cpp/New_apps/src/motor_lag.cpp
+    cpp/New_apps/src/quadrotor_actuator.cpp
 )
 
 # 设置 aerial_core 的公共头文件搜索路径。
@@ -359,6 +360,7 @@ if(BUILD_TESTING)
             cpp/New_apps/tests/rigid_body_dynamics_test.cpp
             cpp/New_apps/tests/roll_rate_p_test.cpp
             cpp/New_apps/tests/motor_lag_test.cpp
+            cpp/New_apps/tests/quadrotor_actuator_test.cpp
         )
 
         # PRIVATE aerial_core：测试可以调用正式核心库，但该依赖无需继续传播。
