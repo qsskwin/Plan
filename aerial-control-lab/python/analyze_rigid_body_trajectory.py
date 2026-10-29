@@ -2,10 +2,12 @@
 
 --input 只读取已有 CSV；--binary 由用户或 CTest 显式执行时才调用 C++。
 验证器只用标准库，绘图依赖只在 --plots 时加载。不把 CSV 验收当作全量 CTest。
+输出目录作为根目录，每次创建独立子目录，保留旧 CSV、摘要和图片。
 """
 
 import argparse
 import csv
+from datetime import datetime, timezone
 import hashlib
 import io
 import json
@@ -13,6 +15,7 @@ import math
 from pathlib import Path
 import subprocess
 import sys
+from uuid import uuid4
 
 
 FIELDS = (
@@ -283,14 +286,18 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--input", type=Path, help="只读取已有的十三维运行 CSV")
     source.add_argument("--binary", type=Path, help="显式调用该 C++ 程序的 --trajectory-csv，由用户或 CTest 执行")
-    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR,
+                        help="输出根目录；每次创建独立子目录，保留旧结果")
     parser.add_argument("--plots", action="store_true", help="验收通过后绘制运行样本图")
     args = parser.parse_args()
-    summary_path = args.output_dir / "rigid_body_analysis.json"
-    source_path = args.input.resolve() if args.input is not None else args.output_dir / "rigid_body_trajectory.csv"
+    # 输出组织由 Codex 整理（G）；只改变保存位置，不改变模型或验收阈值。
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    output_dir = args.output_dir.resolve() / f"run-{stamp}-{uuid4().hex[:8]}"
+    summary_path = output_dir / "rigid_body_analysis.json"
+    source_path = args.input.resolve() if args.input is not None else output_dir / "rigid_body_trajectory.csv"
     if args.input is not None and source_path == summary_path.resolve():
         parser.error("输入 CSV 与输出摘要不能使用同一路径")
-    args.output_dir.mkdir(parents=True, exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=False)
     try:
         if args.binary is not None:
             result = subprocess.run([str(args.binary.resolve()), "--trajectory-csv"], capture_output=True, check=True)
@@ -301,7 +308,7 @@ def main():
         csv_hash = hashlib.sha256(csv_bytes).hexdigest()
         groups = parse_csv(csv_bytes.decode("utf-8-sig"))
         summaries = validate_groups(groups)
-        plots = create_plots(groups, args.output_dir, f"{source_path.name} / SHA256 {csv_hash[:12]}") if args.plots else []
+        plots = create_plots(groups, output_dir, f"{source_path.name} / SHA256 {csv_hash[:12]}") if args.plots else []
         summary = {
             "validation": "PASS", "evidence_kind": "cpp_trajectory_csv",
             "input_csv": str(source_path), "input_sha256": csv_hash,

@@ -499,7 +499,10 @@ CSV 分析只依赖标准库；`--plots` 才加载现有绘图库。两种数据
 按本项目当前协作方式，新增 CTest 条目由本人按
 [接入说明](docs/week9_cmake_integration.md) 修改，之后通过 CMake 插件使用
 `windows-mingw-gcc-debug` 配置、构建并运行全量 CTest。新增 CSV 测试自动将运行数据保存到
-`build/windows-mingw-gcc-debug/rigid_body_analysis/`。数据分析与绘图可由 Codex 按 G 处理。
+`build/windows-mingw-gcc-debug/rigid_body_analysis/run-<UTC时间>-<随机标记>/`，
+控制台末行给出本次摘要路径；旧根目录及旧子目录中的结果保留，不覆盖。
+`--output-dir` 现在指定输出根目录，CSV、摘要及可选图片都保存到本次新建的子目录。
+数据分析与绘图可由 Codex 按 G 处理。
 
 2026-10-22，本人按上述说明保存 CMake 条目，经读取核对后，通过插件配置、构建并运行测试，
 回复“全部成功”。本轮全量 CTest 按本人自述通过记录；未提供本轮测试总数，不沿用第八周
@@ -585,3 +588,10 @@ ctest --test-dir build/ctest-fallback --output-on-failure
 ```
 
 完全离线时可以使用 `-DAERIAL_FETCH_DEPENDENCIES=OFF`，但本机必须提供完全匹配版本的 Eigen3 和 GoogleTest CMake package。不要把另一台机器的 `_deps/` 或整个构建目录提交到 Git。
+
+
+## Week10 周六工程收口
+
+2026-10-28，本人通过 CMake 插件报告全部目标构建完成、没有警告，全量 CTest `179/179` 通过、0 失败。Codex 读取本轮新生成的五工况/三轴轨迹摘要，并对本人提供的新执行器 CSV 完成独立离线复核；没有代跑 C++、CMake 或 CTest。
+
+本轮数据、图、运行前后证据范围及复现入口见[周六 A 说明](docs/week10/saturday/README.md)。179 项为本人报告的全量测试数量，电机与静态分配的 Python 离线检查另列；未将执行器连接十三维刚体或扩展完整闭环。

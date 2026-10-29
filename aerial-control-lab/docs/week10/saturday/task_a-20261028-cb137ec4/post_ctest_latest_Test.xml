@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Site BuildName="Win32-mingw32-make"
+	BuildStamp="20260812-0550-Experimental"
+	Name="DESKTOP-OFC1U4R"
+	Generator="ctest-4.4.2"
+	CompilerName="D:/Microsoft VS Code/x86_64-15.2.0-release-win32-seh-ucrt-rt_v13-rev0/mingw64/bin/g++.exe"
+	CompilerVersion="15.2.0"
+	OSName="Windows"
+	Hostname="DESKTOP-OFC1U4R"
+	OSRelease="10.0.26200"
+	OSVersion="Windows 10"
+	OSPlatform="AMD64"
+	Is64Bits="1"
+	VendorString="GenuineIntel"
+	VendorID="Intel Corporation"
+	FamilyID="6"
+	ModelID="7"
+	ModelName=""
+	ProcessorCacheSize="-1"
+	NumberOfLogicalCPU="16"
+	NumberOfPhysicalCPU="10"
+	TotalVirtualMemory="2048"
+	TotalPhysicalMemory="32509"
+	LogicalProcessorsPerPhysical="1"
+	ProcessorClockFrequency="3700.000000"
+	>
+	<Testing>
+		<StartDateTime>Oct 28 23:30 [NON-UTF-8-BYTE-0xD6]й[NON-UTF-8-BYTE-0xFA][NON-UTF-8-BYTE-0xB1][NON-UTF-8-BYTE-0xEA]׼ʱ[NON-UTF-8-BYTE-0xBC][NON-UTF-8-BYTE-0xE4]</StartDateTime>
+		<StartTestTime>1793201402</StartTestTime>
+		<TestList>
+			<Test>./StaticAllocationTest.RejectsNonFiniteRequests</Test>
+		</TestList>
+		<Test Status="passed">
+			<Name>StaticAllocationTest.RejectsNonFiniteRequests</Name>
+			<Path>.</Path>
+			<FullName>./StaticAllocationTest.RejectsNonFiniteRequests</FullName>
+			<FullCommandLine>D:\Qss\Qss\HNU\Private\Plan\aerial-control-lab\build\windows-mingw-gcc-debug\aerial_core_gtest.exe "--gtest_filter=StaticAllocationTest.RejectsNonFiniteRequests" "--gtest_also_run_disabled_tests"</FullCommandLine>
+			<StartTestTime>1793201402.273173</StartTestTime>
+			<Results>
+				<NamedMeasurement type="numeric/double" name="Execution Time">
+					<Value>0.008910</Value>
+				</NamedMeasurement>
+				<NamedMeasurement type="numeric/double" name="Processors">
+					<Value>1</Value>
+				</NamedMeasurement>
+				<NamedMeasurement type="text/string" name="Completion Status">
+					<Value>Completed</Value>
+				</NamedMeasurement>
+				<NamedMeasurement type="text/string" name="Command Line">
+					<Value>D:\Qss\Qss\HNU\Private\Plan\aerial-control-lab\build\windows-mingw-gcc-debug\aerial_core_gtest.exe "--gtest_filter=StaticAllocationTest.RejectsNonFiniteRequests" "--gtest_also_run_disabled_tests"</Value>
+				</NamedMeasurement>
+				<NamedMeasurement type="text/string" name="Environment">
+					<Value>#CTEST_RESOURCE_GROUP_COUNT=</Value>
+				</NamedMeasurement>
+				<Measurement>
+					<Value encoding="base64" compression="gzip">eJyVUcFqwzAMvecrdGwPDtu10EOhWweDLEvXUx2K46jBw5E7W2l/f05SSjs2WAUGyXpP1nsuOiJDDbTK0GQKe+9aWM7kewjDeck2MvfmqBhlbhVJhd4oK7Qj9s4KqypZdcbW8mSodqcg2jjtJBqtRY1V18hdjYcgG+cai4yBRfD6qpRD2We7foVU6yRzjDNYDRD4iB3YG8voYQ5rVmz0wlqnY+Ko76YFfqLmkDl6NmQYC/zq4n1ItvNLlFCchT4CDyN7oec8dJGVJltxiRJW1lXKjn2ko/GOWqSIRRbd4Qf4euZvKyZbKDYZDFHeK2KkwdvrvVSYPEAbpvetOpKAHSs7Tf7nCaPyIn4+3Tr+l9PgFaW370SR+WK9flr2/ozYNPkGflXibg==</Value>
+				</Measurement>
+			</Results>
+		</Test>
+		<EndDateTime>Oct 28 23:30 [NON-UTF-8-BYTE-0xD6]й[NON-UTF-8-BYTE-0xFA][NON-UTF-8-BYTE-0xB1][NON-UTF-8-BYTE-0xEA]׼ʱ[NON-UTF-8-BYTE-0xBC][NON-UTF-8-BYTE-0xE4]</EndDateTime>
+		<EndTestTime>1793201402</EndTestTime>
+		<ElapsedMinutes>0</ElapsedMinutes>
+	</Testing>
+</Site>

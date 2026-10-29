@@ -1,0 +1,46 @@
+{
+    "Task":  "Week10 Saturday A",
+    "ActualRecordDate":  "2026-10-28",
+    "Preset":  "windows-mingw-gcc-debug",
+    "UserReportedFullCTest":  {
+                                  "Total":  179,
+                                  "Passed":  179,
+                                  "Failed":  0,
+                                  "Executor":  "user via CMake plugin",
+                                  "EvidenceKind":  "user reported counts",
+                                  "CodexExecutedCTest":  false
+                              },
+    "ReadOnlyObservations":  {
+                                 "LegacyScene":  {
+                                                     "Summary":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\rigid_body_analysis\\run-20261028T152957Z-0aeaada3\\rigid_body_analysis.json",
+                                                     "Validation":  "PASS",
+                                                     "Cases":  5,
+                                                     "Samples":  1005,
+                                                     "CppExecutableInvokedBySceneRunner":  true,
+                                                     "SHA256":  "9DCFC54FF4F8DF9210EB01AA9E35F0EA2DDFDD25C96D48786F6A0E7619A60B57"
+                                                 },
+                                 "CoupledScene":  {
+                                                      "Summary":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\week10_coupled_analysis\\trajectory_analysis-20261028T152956Z-a6e72d3f\\analysis.json",
+                                                      "Validation":  "PASS",
+                                                      "Samples":  1403,
+                                                      "CppValidation":  "CSV_NUMERICAL_CHECKS_PASS",
+                                                      "SHA256":  "F5EE8144AC02FFCDE16A4660603DE2832338724F3328E16498924182B234BA01"
+                                                  },
+                                 "LatestDashboard":  {
+                                                         "Source":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\Testing\\20260812-0550\\Test.xml",
+                                                         "Archive":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\post_ctest_latest_Test.xml",
+                                                         "TestsPresent":  1,
+                                                         "TestNames":  [
+                                                                           "StaticAllocationTest.RejectsNonFiniteRequests"
+                                                                       ],
+                                                         "IsCompleteFullRunLog":  false,
+                                                         "Note":  "The latest dashboard XML contains one test; it does not independently prove all 179 results."
+                                                     },
+                                 "LastTestLog":  {
+                                                     "CurrentRunEvidence":  false,
+                                                     "Note":  "LastTest.log is still the old Oct 26 log."
+                                                 }
+                             },
+    "CodexExecutedCppOrCMakeOrCTest":  false,
+    "ActuatorDemo":  "pending user plugin run"
+}

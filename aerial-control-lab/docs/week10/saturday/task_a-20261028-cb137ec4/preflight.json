@@ -1,0 +1,93 @@
+{
+    "Task":  "Week10 Saturday A",
+    "ActualRecordDate":  "2026-10-28",
+    "Preset":  "windows-mingw-gcc-debug",
+    "Head":  "8cf7ad946985f182764a4a10a0dc04aa1f8b387d",
+    "UserBuildReport":  {
+                            "AllTargetsBuilt":  true,
+                            "FullBuildLogSupplied":  false,
+                            "Warnings":  "user reported no warnings"
+                        },
+    "CodexExecutedCppOrCMakeOrCTest":  false,
+    "RegisteredTestsBeforeRun":  {
+                                     "CoreGoogleTest":  116,
+                                     "SmokeAndScenes":  6,
+                                     "Exercises":  57,
+                                     "Total":  179
+                                 },
+    "CountsAreExecutionResults":  false,
+    "FullCTestResult":  null,
+    "ActuatorDemoResult":  null,
+    "PythonInterpreter":  "D:/anaconda/python.exe",
+    "OldLogArchives":  [
+                           {
+                               "Source":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\Testing\\Temporary\\LastTest.log",
+                               "Archive":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\pre_run_LastTest.log",
+                               "SHA256":  "AFAEBAA59E65948D938021170794B2ED24290422CE15FE444EE931721B2F5AAC",
+                               "IsCurrentRunResult":  false
+                           },
+                           {
+                               "Source":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\Testing\\Temporary\\CTestCostData.txt",
+                               "Archive":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\pre_run_CTestCostData.txt",
+                               "SHA256":  "BC00786A9AF12501CB2FCB6FFA86CBCAC62D815455F0CAD0C6EB8F8AC3C54DC2",
+                               "IsCurrentRunResult":  false
+                           },
+                           {
+                               "Source":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\Testing\\Temporary\\LastTestsFailed.log",
+                               "Archive":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\pre_run_LastTestsFailed.log",
+                               "SHA256":  "935AC12499EED6D870CDF185C7A86DA78BF86CF0DEC5541124D6A4CE25AFA252",
+                               "IsCurrentRunResult":  false
+                           }
+                       ],
+    "BaselineFiles":  [
+                          {
+                              "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\rigid_body_analysis\\rigid_body_trajectory.csv",
+                              "SHA256":  "84C621C7097290A7912C05A2C191A53235CD396C9D1814C2D5B6297B5C01D870"
+                          },
+                          {
+                              "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\rigid_body_analysis\\rigid_body_analysis.json",
+                              "SHA256":  "DF69062E4874C0E778542431BB6E834FB2BBCCA17D7316CD3A18C3387F3A0062"
+                          },
+                          {
+                              "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\actuator\\run-1793181926554086000-0\\motor_trajectory.csv",
+                              "SHA256":  "73A2D81692A1612060C71CA7FC41C74EAECE645585704CB907808459DFB4696C"
+                          },
+                          {
+                              "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\actuator\\run-1793181926554086000-0\\static_allocation.csv",
+                              "SHA256":  "6C610DFA73447573A206E12A43F60EBE96A198E471333EC3645F4E48067EE369"
+                          },
+                          {
+                              "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\cpp\\New_apps\\apps\\actuator_basics_demo.cpp",
+                              "SHA256":  "3CFAC0E8C673E22D19D520DEB96B4D91999E549D7FA15DD73CAF4399002207F3"
+                          },
+                          {
+                              "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\cpp\\New_apps\\src\\quadrotor_actuator.cpp",
+                              "SHA256":  "0EC8AC571E65BE5A4B4365FED021CD0AF49CA925F4482DC328D033AD1F4BBE0F"
+                          },
+                          {
+                              "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\cpp\\New_apps\\include\\core\\quadrotor_actuator.hpp",
+                              "SHA256":  "3D627496FB11CBDF9E66FF40DA818622E4279D545A467CC8AA31E5A939F6224C"
+                          },
+                          {
+                              "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\cpp\\New_apps\\tests\\quadrotor_actuator_test.cpp",
+                              "SHA256":  "9D346E73F20222330A70CBCE50C0E384BBDCF71EF56B16A5183F809703F17E72"
+                          },
+                          {
+                              "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\CMakeLists.txt",
+                              "SHA256":  "C576EB50AA37EB3177B896D786D395B26419C1375216449AF01FEF00976C666B"
+                          },
+                          {
+                              "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\CMakePresets.json",
+                              "SHA256":  "35DC453CA3D9A34B9496DDB816BEF24613A207AAC4BC13A75C276894EB3C48C6"
+                          },
+                          {
+                              "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\python\\analyze_rigid_body_trajectory.py",
+                              "SHA256":  "6B54A887862CDCF5143BFC2A86F742B46E563CA2C1C3A469819BC1EE5C099BBC"
+                          }
+                      ],
+    "LegacyOutputFix":  {
+                            "Summary":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\rigid_body_analysis\\run-20261028T134630Z-6ef45e54\\rigid_body_analysis.json",
+                            "AuxiliaryInputOnlyCheck":  "PASS: five cases, 1005 existing samples; no C++ invocation",
+                            "Change":  "Create a unique child directory under the existing output root; physical checks unchanged"
+                        }
+}

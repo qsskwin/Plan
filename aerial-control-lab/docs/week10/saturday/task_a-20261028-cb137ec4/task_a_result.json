@@ -1,0 +1,339 @@
+{
+    "Task":  "Week10 Saturday A",
+    "Status":  "complete",
+    "ActualRecordDate":  "2026-10-28",
+    "Preset":  "windows-mingw-gcc-debug",
+    "Head":  "8cf7ad946985f182764a4a10a0dc04aa1f8b387d",
+    "EvidenceOwnership":  {
+                              "Build":  "User reported all targets built without warnings; no complete build log supplied",
+                              "FullCTest":  "User reported total=179, passed=179, failed=0 via CMake plugin",
+                              "ActuatorDemo":  "User supplied two paths from the new run; no complete console log or exit code supplied",
+                              "Codex":  "Read-only engineering inspection, offline Python CSV checks, artifact archiving, plotting and documentation (G)",
+                              "CodexExecutedCppOrCMakeOrCTest":  false
+                          },
+    "RegisteredTests":  {
+                            "Total":  179,
+                            "Core":  116,
+                            "Exercises":  57,
+                            "SmokeAndScenes":  6
+                        },
+    "FullCTestUserReport":  {
+                                "Total":  179,
+                                "Passed":  179,
+                                "Failed":  0,
+                                "CodexIndependentlyVerifiedAll179FromLogs":  false,
+                                "LatestXmlTestCount":  1,
+                                "OldLastTestLogIsCurrentEvidence":  false
+                            },
+    "SceneArtifacts":  {
+                           "Legacy":  {
+                                          "Validation":  "PASS",
+                                          "Cases":  5,
+                                          "Samples":  1005
+                                      },
+                           "Coupled":  {
+                                           "Validation":  "PASS",
+                                           "CppValidation":  "CSV_NUMERICAL_CHECKS_PASS",
+                                           "Samples":  1403,
+                                           "CppReturnCode":  0,
+                                           "ReferenceSelfcheckPassed":  true,
+                                           "AnalysisPassed":  true
+                                       },
+                           "Scope":  "Scene tests are subsets of the reported 179, not additional CTest counts."
+                       },
+    "OfflineChecks":  {
+                          "Executor":  "Codex, existing Python input-only verifiers",
+                          "Motor":  {
+                                        "ExitCode":  0,
+                                        "Validation":  "PASS",
+                                        "Samples":  602,
+                                        "Summary":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\actuator\\run-1793202302889817000-0\\motor_verification.json",
+                                        "Cases":  [
+                                                      {
+                                                          "time_constant_s":  0.05,
+                                                          "samples":  301,
+                                                          "time_start_s":  0.0,
+                                                          "time_end_s":  0.3,
+                                                          "max_speed_error_radps":  {
+                                                                                        "value":  2.9925081435067113E-07,
+                                                                                        "time_s":  0.05,
+                                                                                        "rotor":  1
+                                                                                    },
+                                                          "speed_error_limit_radps":  1E-06,
+                                                          "max_thrust_mapping_error_n":  {
+                                                                                             "value":  0.0,
+                                                                                             "time_s":  0.0,
+                                                                                             "rotor":  1
+                                                                                         },
+                                                          "max_thrust_reference_error_n":  {
+                                                                                               "value":  2.5412965065640947E-09,
+                                                                                               "time_s":  0.07200000000000001,
+                                                                                               "rotor":  1
+                                                                                           },
+                                                          "final_rotor_speed_radps":  [
+                                                                                          598.512748681902,
+                                                                                          598.512748681902,
+                                                                                          598.512748681902,
+                                                                                          598.512748681902
+                                                                                      ],
+                                                          "final_actual_thrust_n":  [
+                                                                                        3.5821751033476565,
+                                                                                        3.5821751033476565,
+                                                                                        3.5821751033476565,
+                                                                                        3.5821751033476565
+                                                                                    ],
+                                                          "at_time_constant":  {
+                                                                                   "time_s":  0.05,
+                                                                                   "rotor_speed_radps":  [
+                                                                                                             379.2723349978838,
+                                                                                                             379.2723349978838,
+                                                                                                             379.2723349978838,
+                                                                                                             379.2723349978838
+                                                                                                         ],
+                                                                                   "actual_thrust_n":  [
+                                                                                                           1.4384750409474698,
+                                                                                                           1.4384750409474698,
+                                                                                                           1.4384750409474698,
+                                                                                                           1.4384750409474698
+                                                                                                       ],
+                                                                                   "speed_ratio":  [
+                                                                                                       0.6321205583298063,
+                                                                                                       0.6321205583298063,
+                                                                                                       0.6321205583298063,
+                                                                                                       0.6321205583298063
+                                                                                                   ],
+                                                                                   "thrust_ratio":  [
+                                                                                                        0.399576400263186,
+                                                                                                        0.399576400263186,
+                                                                                                        0.399576400263186,
+                                                                                                        0.399576400263186
+                                                                                                    ]
+                                                                               },
+                                                          "passed":  true
+                                                      },
+                                                      {
+                                                          "time_constant_s":  0.1,
+                                                          "samples":  301,
+                                                          "time_start_s":  0.0,
+                                                          "time_end_s":  0.3,
+                                                          "max_speed_error_radps":  {
+                                                                                        "value":  1.8547893887443934E-08,
+                                                                                        "time_s":  0.1,
+                                                                                        "rotor":  1
+                                                                                    },
+                                                          "speed_error_limit_radps":  1E-06,
+                                                          "max_thrust_mapping_error_n":  {
+                                                                                             "value":  0.0,
+                                                                                             "time_s":  0.0,
+                                                                                             "rotor":  1
+                                                                                         },
+                                                          "max_thrust_reference_error_n":  {
+                                                                                               "value":  1.5751489002013841E-10,
+                                                                                               "time_s":  0.145,
+                                                                                               "rotor":  1
+                                                                                           },
+                                                          "final_rotor_speed_radps":  [
+                                                                                          570.1277589717516,
+                                                                                          570.1277589717516,
+                                                                                          570.1277589717516,
+                                                                                          570.1277589717516
+                                                                                      ],
+                                                          "final_actual_thrust_n":  [
+                                                                                        3.250456615501517,
+                                                                                        3.250456615501517,
+                                                                                        3.250456615501517,
+                                                                                        3.250456615501517
+                                                                                    ],
+                                                          "at_time_constant":  {
+                                                                                   "time_s":  0.1,
+                                                                                   "rotor_speed_radps":  [
+                                                                                                             379.2723352785867,
+                                                                                                             379.2723352785867,
+                                                                                                             379.2723352785867,
+                                                                                                             379.2723352785867
+                                                                                                         ],
+                                                                                   "actual_thrust_n":  [
+                                                                                                           1.438475043076727,
+                                                                                                           1.438475043076727,
+                                                                                                           1.438475043076727,
+                                                                                                           1.438475043076727
+                                                                                                       ],
+                                                                                   "speed_ratio":  [
+                                                                                                       0.6321205587976445,
+                                                                                                       0.6321205587976445,
+                                                                                                       0.6321205587976445,
+                                                                                                       0.6321205587976445
+                                                                                                   ],
+                                                                                   "thrust_ratio":  [
+                                                                                                        0.3995764008546464,
+                                                                                                        0.3995764008546464,
+                                                                                                        0.3995764008546464,
+                                                                                                        0.3995764008546464
+                                                                                                    ]
+                                                                               },
+                                                          "passed":  true
+                                                      }
+                                                  ]
+                                    },
+                          "Static":  {
+                                         "ExitCode":  0,
+                                         "Validation":  "PASS",
+                                         "Cases":  5,
+                                         "Summary":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\actuator\\run-1793202302889817000-0\\static_allocation_verification.json",
+                                         "MaxFeasibleMomentResidualNm":  1.1102230246251565E-16
+                                     },
+                          "GuardsRerun":  false,
+                          "BinaryArtifactHashOnly":  true,
+                          "Scope":  "Fixed teaching inputs and actual saved timestamps; not C++ or CTest execution by Codex."
+                      },
+    "SourcePreservation":  [
+                               {
+                                   "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\rigid_body_analysis\\rigid_body_trajectory.csv",
+                                   "SHA256":  "84C621C7097290A7912C05A2C191A53235CD396C9D1814C2D5B6297B5C01D870",
+                                   "Unchanged":  true
+                               },
+                               {
+                                   "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\rigid_body_analysis\\rigid_body_analysis.json",
+                                   "SHA256":  "DF69062E4874C0E778542431BB6E834FB2BBCCA17D7316CD3A18C3387F3A0062",
+                                   "Unchanged":  true
+                               },
+                               {
+                                   "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\actuator\\run-1793181926554086000-0\\motor_trajectory.csv",
+                                   "SHA256":  "73A2D81692A1612060C71CA7FC41C74EAECE645585704CB907808459DFB4696C",
+                                   "Unchanged":  true
+                               },
+                               {
+                                   "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\actuator\\run-1793181926554086000-0\\static_allocation.csv",
+                                   "SHA256":  "6C610DFA73447573A206E12A43F60EBE96A198E471333EC3645F4E48067EE369",
+                                   "Unchanged":  true
+                               },
+                               {
+                                   "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\cpp\\New_apps\\apps\\actuator_basics_demo.cpp",
+                                   "SHA256":  "3CFAC0E8C673E22D19D520DEB96B4D91999E549D7FA15DD73CAF4399002207F3",
+                                   "Unchanged":  true
+                               },
+                               {
+                                   "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\cpp\\New_apps\\src\\quadrotor_actuator.cpp",
+                                   "SHA256":  "0EC8AC571E65BE5A4B4365FED021CD0AF49CA925F4482DC328D033AD1F4BBE0F",
+                                   "Unchanged":  true
+                               },
+                               {
+                                   "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\cpp\\New_apps\\include\\core\\quadrotor_actuator.hpp",
+                                   "SHA256":  "3D627496FB11CBDF9E66FF40DA818622E4279D545A467CC8AA31E5A939F6224C",
+                                   "Unchanged":  true
+                               },
+                               {
+                                   "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\cpp\\New_apps\\tests\\quadrotor_actuator_test.cpp",
+                                   "SHA256":  "9D346E73F20222330A70CBCE50C0E384BBDCF71EF56B16A5183F809703F17E72",
+                                   "Unchanged":  true
+                               },
+                               {
+                                   "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\CMakeLists.txt",
+                                   "SHA256":  "C576EB50AA37EB3177B896D786D395B26419C1375216449AF01FEF00976C666B",
+                                   "Unchanged":  true
+                               },
+                               {
+                                   "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\CMakePresets.json",
+                                   "SHA256":  "35DC453CA3D9A34B9496DDB816BEF24613A207AAC4BC13A75C276894EB3C48C6",
+                                   "Unchanged":  true
+                               },
+                               {
+                                   "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\python\\analyze_rigid_body_trajectory.py",
+                                   "SHA256":  "6B54A887862CDCF5143BFC2A86F742B46E563CA2C1C3A469819BC1EE5C099BBC",
+                                   "Unchanged":  true
+                               }
+                           ],
+    "ReportHistory":  {
+                          "OriginalLines":  909,
+                          "OriginalBytes":  116210,
+                          "OriginalPrefixSHA256":  "80ABFA256B142A4B8F3D168D6E15A45EC4E7FF09D16FA6083ADEEB7C349D7F6C",
+                          "OriginalPrefixPreserved":  true,
+                          "CurrentLines":  954
+                      },
+    "Plot":  {
+                 "Source":  "The two user-supplied CSVs from run-1793202302889817000-0",
+                 "PngViewed":  true,
+                 "CountsAsTest":  false,
+                 "MotorAndStaticExperimentsConnected":  false
+             },
+    "ArtifactSHA256":  [
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\actuator_review.png",
+                               "SHA256":  "700188A2BEEC9EFC49AE97E0527B2CD5C3427C1A69B3C9B4F2D4053AC2AF1958"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\actuator_review.svg",
+                               "SHA256":  "91B7B258382D57116B4871B77121C10CB93F2BF429425558B0BFDB02166F351C"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\ctest_result.json",
+                               "SHA256":  "0B216139F152659B49B2F4E5A6A46019485A2A986D1C0DCA791F726A858A29C5"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\plot_actuator_review.py",
+                               "SHA256":  "E03C9003052C151A2AC108CDF6ACEFFFA39B22B620BE5FD6BB1E261E62402ECD"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\post_ctest_latest_Test.xml",
+                               "SHA256":  "CF8BD61390140DAC43952173BC9AC2325E7EDE48D06F129ADD52B7DCADCC2ABA"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\preflight.json",
+                               "SHA256":  "87CE71C525426EE4C81AAFAA70BFEE38486E151E4A54F23EC5569A36B44AD53A"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\pre_run_CTestCostData.txt",
+                               "SHA256":  "BC00786A9AF12501CB2FCB6FFA86CBCAC62D815455F0CAD0C6EB8F8AC3C54DC2"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\pre_run_LastTest.log",
+                               "SHA256":  "AFAEBAA59E65948D938021170794B2ED24290422CE15FE444EE931721B2F5AAC"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\pre_run_LastTestsFailed.log",
+                               "SHA256":  "935AC12499EED6D870CDF185C7A86DA78BF86CF0DEC5541124D6A4CE25AFA252"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\coupled_scene\\analysis.json",
+                               "SHA256":  "F5EE8144AC02FFCDE16A4660603DE2832338724F3328E16498924182B234BA01"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\coupled_scene\\cpp_coupled_trajectory.csv",
+                               "SHA256":  "7C70FA0EC83C939A26FE5BFA9ABEFEDB18E133F4EF1528B9141938EF532F7477"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\coupled_scene\\cpp_process_stderr.txt",
+                               "SHA256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\coupled_scene\\independent_reference_18state.csv",
+                               "SHA256":  "2A7664B36CC12B29773B651E19DF464750D0E5CBFF701F46FD21056CDAB30781"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\legacy_scene\\rigid_body_analysis.json",
+                               "SHA256":  "9DCFC54FF4F8DF9210EB01AA9E35F0EA2DDFDD25C96D48786F6A0E7619A60B57"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\saturday\\task_a-20261028-cb137ec4\\legacy_scene\\rigid_body_trajectory.csv",
+                               "SHA256":  "84C621C7097290A7912C05A2C191A53235CD396C9D1814C2D5B6297B5C01D870"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\actuator\\run-1793202302889817000-0\\motor_verification.json",
+                               "SHA256":  "2813A3622C00F7B47A2CBB616C550C53DE69A36487DF4FB0817D1B135B3D0CAC"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\actuator\\run-1793202302889817000-0\\static_allocation_verification.json",
+                               "SHA256":  "730785A515D15AE8A5FAF4B6FD51B6AC0C3E2C4C4578205E12BBFD85BC3D196F"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\actuator\\run-1793202302889817000-0\\motor_trajectory.csv",
+                               "SHA256":  "73A2D81692A1612060C71CA7FC41C74EAECE645585704CB907808459DFB4696C"
+                           },
+                           {
+                               "Path":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\actuator\\run-1793202302889817000-0\\static_allocation.csv",
+                               "SHA256":  "6C610DFA73447573A206E12A43F60EBE96A198E471333EC3645F4E48067EE369"
+                           }
+                       ],
+    "NextTask":  "Saturday B: explain future full chain only; no motor-to-rigid-body integration or full closed loop this week.",
+    "CommitCreatedByCodex":  false
+}

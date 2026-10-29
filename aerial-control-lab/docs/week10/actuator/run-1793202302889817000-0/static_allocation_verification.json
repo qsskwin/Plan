@@ -1,0 +1,329 @@
+{
+  "validation": "PASS",
+  "columns": [
+    "case_name",
+    "arm_length_m",
+    "thrust_coefficient_n_per_radps_squared",
+    "torque_coefficient_nm_per_radps_squared",
+    "max_rotor_speed_radps",
+    "requested_thrust_n",
+    "requested_moment_x_nm",
+    "requested_moment_y_nm",
+    "requested_moment_z_nm",
+    "raw_thrust_1_n",
+    "raw_thrust_2_n",
+    "raw_thrust_3_n",
+    "raw_thrust_4_n",
+    "limited_thrust_1_n",
+    "limited_thrust_2_n",
+    "limited_thrust_3_n",
+    "limited_thrust_4_n",
+    "command_1_radps",
+    "command_2_radps",
+    "command_3_radps",
+    "command_4_radps",
+    "reconstructed_thrust_n",
+    "reconstructed_moment_x_nm",
+    "reconstructed_moment_y_nm",
+    "reconstructed_moment_z_nm",
+    "thrust_residual_n",
+    "moment_residual_x_nm",
+    "moment_residual_y_nm",
+    "moment_residual_z_nm",
+    "is_feasible"
+  ],
+  "total_cases": 5,
+  "tolerances": {
+    "thrust_n": 1e-10,
+    "moment_per_axis_nm": 1e-10,
+    "auxiliary_command_speed_radps": 1e-09
+  },
+  "cases": [
+    {
+      "case_name": "hover",
+      "requested_wrench": {
+        "thrust_n": 14.709975,
+        "moment_body_nm": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "raw_rotor_thrust_n": [
+        3.67749375,
+        3.67749375,
+        3.67749375,
+        3.67749375
+      ],
+      "limited_rotor_thrust_n": [
+        3.67749375,
+        3.67749375,
+        3.67749375,
+        3.67749375
+      ],
+      "command_rotor_speed_radps": [
+        606.4234288020211,
+        606.4234288020211,
+        606.4234288020211,
+        606.4234288020211
+      ],
+      "clipped_rotors": [],
+      "reconstructed_wrench": {
+        "thrust_n": 14.709975,
+        "moment_body_nm": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "thrust_residual_n": 0.0,
+      "moment_residual_nm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "is_feasible": true,
+      "max_raw_thrust_error_n": 0.0,
+      "max_limited_thrust_error_n": 0.0,
+      "max_command_speed_error_radps": 0.0,
+      "max_command_thrust_relation_error_n": 4.440892098500626e-16,
+      "reconstruction_thrust_error_n": 0.0,
+      "max_reconstruction_moment_error_nm": 0.0,
+      "residual_thrust_error_n": 0.0,
+      "max_residual_moment_error_nm": 0.0,
+      "passed": true
+    },
+    {
+      "case_name": "roll",
+      "requested_wrench": {
+        "thrust_n": 14.709975,
+        "moment_body_nm": [
+          0.1,
+          0.0,
+          0.0
+        ]
+      },
+      "raw_rotor_thrust_n": [
+        3.500717054703364,
+        3.500717054703363,
+        3.854270445296637,
+        3.854270445296637
+      ],
+      "limited_rotor_thrust_n": [
+        3.500717054703364,
+        3.500717054703363,
+        3.854270445296637,
+        3.854270445296637
+      ],
+      "command_rotor_speed_radps": [
+        591.6685773896872,
+        591.6685773896871,
+        620.827709215418,
+        620.827709215418
+      ],
+      "clipped_rotors": [],
+      "reconstructed_wrench": {
+        "thrust_n": 14.709975,
+        "moment_body_nm": [
+          0.09999999999999998,
+          1.1102230246251565e-16,
+          1.3877787807814457e-17
+        ]
+      },
+      "thrust_residual_n": 0.0,
+      "moment_residual_nm": [
+        2.7755575615628914e-17,
+        -1.1102230246251565e-16,
+        -1.3877787807814457e-17
+      ],
+      "is_feasible": true,
+      "max_raw_thrust_error_n": 8.881784197001252e-16,
+      "max_limited_thrust_error_n": 8.881784197001252e-16,
+      "max_command_speed_error_radps": 1.1368683772161603e-13,
+      "max_command_thrust_relation_error_n": 8.881784197001252e-16,
+      "reconstruction_thrust_error_n": 0.0,
+      "max_reconstruction_moment_error_nm": 1.1102230246251565e-16,
+      "residual_thrust_error_n": 0.0,
+      "max_residual_moment_error_nm": 1.1102230246251565e-16,
+      "passed": true
+    },
+    {
+      "case_name": "pitch",
+      "requested_wrench": {
+        "thrust_n": 14.709975,
+        "moment_body_nm": [
+          0.0,
+          0.1,
+          0.0
+        ]
+      },
+      "raw_rotor_thrust_n": [
+        3.854270445296637,
+        3.500717054703363,
+        3.500717054703363,
+        3.854270445296637
+      ],
+      "limited_rotor_thrust_n": [
+        3.854270445296637,
+        3.500717054703363,
+        3.500717054703363,
+        3.854270445296637
+      ],
+      "command_rotor_speed_radps": [
+        620.827709215418,
+        591.6685773896871,
+        591.6685773896871,
+        620.827709215418
+      ],
+      "clipped_rotors": [],
+      "reconstructed_wrench": {
+        "thrust_n": 14.709975,
+        "moment_body_nm": [
+          0.0,
+          0.10000000000000009,
+          0.0
+        ]
+      },
+      "thrust_residual_n": 0.0,
+      "moment_residual_nm": [
+        0.0,
+        -8.326672684688674e-17,
+        0.0
+      ],
+      "is_feasible": true,
+      "max_raw_thrust_error_n": 0.0,
+      "max_limited_thrust_error_n": 0.0,
+      "max_command_speed_error_radps": 0.0,
+      "max_command_thrust_relation_error_n": 8.881784197001252e-16,
+      "reconstruction_thrust_error_n": 0.0,
+      "max_reconstruction_moment_error_nm": 0.0,
+      "residual_thrust_error_n": 0.0,
+      "max_residual_moment_error_nm": 0.0,
+      "passed": true
+    },
+    {
+      "case_name": "yaw",
+      "requested_wrench": {
+        "thrust_n": 14.709975,
+        "moment_body_nm": [
+          0.0,
+          0.0,
+          0.02
+        ]
+      },
+      "raw_rotor_thrust_n": [
+        3.9274937500000004,
+        3.4274937499999996,
+        3.9274937500000004,
+        3.4274937499999996
+      ],
+      "limited_rotor_thrust_n": [
+        3.9274937500000004,
+        3.4274937499999996,
+        3.9274937500000004,
+        3.4274937499999996
+      ],
+      "command_rotor_speed_radps": [
+        626.6971956216175,
+        585.448012209453,
+        626.6971956216175,
+        585.448012209453
+      ],
+      "clipped_rotors": [],
+      "reconstructed_wrench": {
+        "thrust_n": 14.709975,
+        "moment_body_nm": [
+          0.0,
+          0.0,
+          0.020000000000000018
+        ]
+      },
+      "thrust_residual_n": 0.0,
+      "moment_residual_nm": [
+        0.0,
+        0.0,
+        -1.734723475976807e-17
+      ],
+      "is_feasible": true,
+      "max_raw_thrust_error_n": 4.440892098500626e-16,
+      "max_limited_thrust_error_n": 4.440892098500626e-16,
+      "max_command_speed_error_radps": 1.1368683772161603e-13,
+      "max_command_thrust_relation_error_n": 8.881784197001252e-16,
+      "reconstruction_thrust_error_n": 0.0,
+      "max_reconstruction_moment_error_nm": 2.7755575615628914e-17,
+      "residual_thrust_error_n": 0.0,
+      "max_residual_moment_error_nm": 2.7755575615628914e-17,
+      "passed": true
+    },
+    {
+      "case_name": "infeasible_roll",
+      "requested_wrench": {
+        "thrust_n": 4.0,
+        "moment_body_nm": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "raw_rotor_thrust_n": [
+        -0.7677669529663689,
+        -0.7677669529663689,
+        2.767766952966369,
+        2.767766952966369
+      ],
+      "limited_rotor_thrust_n": [
+        0.0,
+        0.0,
+        2.767766952966369,
+        2.767766952966369
+      ],
+      "command_rotor_speed_radps": [
+        0.0,
+        0.0,
+        526.0957092551097,
+        526.0957092551097
+      ],
+      "clipped_rotors": [
+        1,
+        2
+      ],
+      "reconstructed_wrench": {
+        "thrust_n": 5.535533905932738,
+        "moment_body_nm": [
+          0.782842712474619,
+          0.0,
+          0.0
+        ]
+      },
+      "thrust_residual_n": -1.5355339059327378,
+      "moment_residual_nm": [
+        0.217157287525381,
+        0.0,
+        0.0
+      ],
+      "is_feasible": false,
+      "max_raw_thrust_error_n": 0.0,
+      "max_limited_thrust_error_n": 0.0,
+      "max_command_speed_error_radps": 0.0,
+      "max_command_thrust_relation_error_n": 4.440892098500626e-16,
+      "reconstruction_thrust_error_n": 0.0,
+      "max_reconstruction_moment_error_nm": 0.0,
+      "residual_thrust_error_n": 0.0,
+      "max_residual_moment_error_nm": 0.0,
+      "passed": true
+    }
+  ],
+  "max_feasible_abs_thrust_residual_n": 0.0,
+  "max_feasible_abs_moment_residual_nm": 1.1102230246251565e-16,
+  "verification_method": "fixed independent symmetry references and position/force geometry; Python stdlib only",
+  "scope": "Five fixed static requests; no motor integration, C++ execution, full CTest, or flight evidence",
+  "source": {
+    "kind": "existing_cpp_csv_path_supplied_by_user",
+    "csv_path": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week10\\actuator\\run-1793202302889817000-0\\static_allocation.csv",
+    "csv_sha256": "6c610dfa73447573a206e12a43f60ebe96a198e471333ec3645f4e48067ee369",
+    "cpp_execution_in_this_verification": false,
+    "binary_artifact_path": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\actuator_basics_demo.exe",
+    "binary_artifact_sha256": "eb2c2d42cf7d93b59313a53ff29714586063388d223705abb272e96f68627850"
+  },
+  "verifier_sha256": "cf1d1968cb8963912ff05b187d49aab335f3779a0bea98f5ded7376d2c3bd1b5"
+}

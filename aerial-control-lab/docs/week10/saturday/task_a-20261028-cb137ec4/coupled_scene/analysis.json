@@ -1,0 +1,500 @@
+{
+  "mode": "trajectory_analysis",
+  "validation": "PASS",
+  "cpp_validation": "CSV_NUMERICAL_CHECKS_PASS",
+  "full_ctest_result": "not_collected_by_this_script",
+  "created_utc": "2026-10-28T15:29:56.303146+00:00",
+  "environment": {
+    "python_executable": "D:\\anaconda\\python.exe",
+    "python": "3.12.4 | packaged by Anaconda, Inc. | (main, Jun 18 2024, 15:03:56) [MSC v.1929 64 bit (AMD64)]",
+    "numpy": "1.26.4",
+    "scipy": "1.13.1"
+  },
+  "script_sha256": "44624e80e6fbc339af02ee15ad0522732fcf53af2b1249dbc064b96e14088b29",
+  "model": {
+    "frames": "NED/FRD; R_NB maps B to N; column vectors; SI units",
+    "mass_kg": 1.5,
+    "inertia_kg_m2": [
+      0.02,
+      0.03,
+      0.04
+    ],
+    "gravity_mps2": 9.80665,
+    "total_thrust_n": 11.767980000000001,
+    "moment_body_nm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "initial_reference_state": [
+      1.0,
+      -2.0,
+      0.5,
+      0.4,
+      -0.3,
+      0.2,
+      0.8365163037378079,
+      -0.5465080282662533,
+      -0.03961626713065606,
+      0.4829629131445341,
+      0.7695370178986853,
+      -0.4178033061268708,
+      0.25881904510252074,
+      0.33036608954935215,
+      0.9076733711903687,
+      1.0,
+      2.0,
+      3.0
+    ],
+    "duration_s": 2.0,
+    "scope": "ideal rigid body; thrust at center of mass; no drag or actuator dynamics"
+  },
+  "trajectory_limits": {
+    "position_m": 1e-06,
+    "velocity_mps": 1e-06,
+    "rotation_frobenius": 1e-07,
+    "angular_rate_radps": 1e-07
+  },
+  "source": {
+    "kind": "cpp_process_stdout",
+    "command": [
+      "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\rigid_body_demo.exe",
+      "--coupled-trajectory-csv"
+    ],
+    "binary_sha256": "3ae01abb822f70969b21879f0a07b2b866018bf8410f9185daafc7d124b7e11f",
+    "returncode": 0,
+    "input_sha256": "7c70fa0ec83c939a26fe5bfa9abefedb18e133f4ef1528b9141938ef532f7477",
+    "fields": [
+      "case",
+      "time_s",
+      "integration_step_s",
+      "integration_steps",
+      "mass_kg",
+      "inertia_x_kg_m2",
+      "inertia_y_kg_m2",
+      "inertia_z_kg_m2",
+      "p_n_m",
+      "p_e_m",
+      "p_d_m",
+      "v_n_mps",
+      "v_e_mps",
+      "v_d_mps",
+      "q_w",
+      "q_x",
+      "q_y",
+      "q_z",
+      "omega_x_radps",
+      "omega_y_radps",
+      "omega_z_radps",
+      "total_thrust_n",
+      "held_moment_x_nm",
+      "held_moment_y_nm",
+      "held_moment_z_nm",
+      "raw_quaternion_norm_error"
+    ]
+  },
+  "reference_selfcheck": {
+    "method": "DOP853",
+    "state_dimension": 18,
+    "matrix_storage": "row_major",
+    "monitor_samples": 4488,
+    "baseline_vs_strict": {
+      "position_m": {
+        "value": 8.881784197001252e-15,
+        "time_s": 1.9855,
+        "component_index": [
+          0
+        ],
+        "limit": 1e-09,
+        "passed": true
+      },
+      "velocity_mps": {
+        "value": 9.769962616701378e-15,
+        "time_s": 1.967,
+        "component_index": [
+          0
+        ],
+        "limit": 1e-09,
+        "passed": true
+      },
+      "rotation_frobenius": {
+        "value": 6.285302227743182e-15,
+        "time_s": 1.2935,
+        "limit": 1e-10,
+        "passed": true
+      },
+      "angular_rate_radps": {
+        "value": 2.6645352591003757e-15,
+        "time_s": 1.6535,
+        "component_index": [
+          2
+        ],
+        "limit": 1e-10,
+        "passed": true
+      }
+    },
+    "solutions": {
+      "baseline": {
+        "settings": {
+          "rtol": 1e-11,
+          "atol": 1e-13,
+          "max_step": 0.02
+        },
+        "nfev": 1517,
+        "accepted_steps": 101,
+        "checks": {
+          "orthogonality_frobenius": {
+            "value": 1.111126619023093e-14,
+            "time_s": 1.2335,
+            "limit": 1e-10,
+            "passed": true
+          },
+          "determinant_error": {
+            "value": 7.66053886991358e-15,
+            "time_s": 1.2335,
+            "limit": 1e-10,
+            "passed": true
+          },
+          "rotational_energy_relative_drift": {
+            "value": 8.881784197001252e-16,
+            "time_s": 0.5690000000000001,
+            "limit": 1e-10,
+            "passed": true
+          },
+          "inertial_angular_momentum_vector_relative_drift": {
+            "value": 1.1745990083450278e-15,
+            "time_s": 0.9335,
+            "limit": 1e-10,
+            "passed": true
+          }
+        },
+        "passed": true
+      },
+      "strict": {
+        "settings": {
+          "rtol": 1e-13,
+          "atol": 1e-15,
+          "max_step": 0.005
+        },
+        "nfev": 6017,
+        "accepted_steps": 401,
+        "checks": {
+          "orthogonality_frobenius": {
+            "value": 1.965076367524928e-15,
+            "time_s": 0.722,
+            "limit": 1e-10,
+            "passed": true
+          },
+          "determinant_error": {
+            "value": 8.881784197001252e-16,
+            "time_s": 1.7915,
+            "limit": 1e-10,
+            "passed": true
+          },
+          "rotational_energy_relative_drift": {
+            "value": 1.3322676295501878e-15,
+            "time_s": 0.595,
+            "limit": 1e-10,
+            "passed": true
+          },
+          "inertial_angular_momentum_vector_relative_drift": {
+            "value": 1.304181435686697e-15,
+            "time_s": 0.747,
+            "limit": 1e-10,
+            "passed": true
+          }
+        },
+        "passed": true
+      }
+    },
+    "passed": true,
+    "orthogonalization_applied": false
+  },
+  "analysis": {
+    "cases": {
+      "coupled_dt_0p01": {
+        "samples": 201,
+        "integration_step_s": 0.01,
+        "trajectory_errors": {
+          "position_m": {
+            "value": 2.4999619707699594e-08,
+            "time_s": 2.0,
+            "component_index": [
+              1
+            ],
+            "limit": 1e-06,
+            "passed": true
+          },
+          "velocity_mps": {
+            "value": 2.5063496167376798e-08,
+            "time_s": 2.0,
+            "component_index": [
+              1
+            ],
+            "limit": 1e-06,
+            "passed": true
+          },
+          "rotation_frobenius": {
+            "value": 1.1971416973678677e-08,
+            "time_s": 2.0,
+            "limit": 1e-07,
+            "passed": true
+          },
+          "angular_rate_radps": {
+            "value": 5.182912932166772e-09,
+            "time_s": 2.0,
+            "component_index": [
+              0
+            ],
+            "limit": 1e-07,
+            "passed": true
+          }
+        },
+        "conservation": {
+          "rotational_energy_relative_drift": {
+            "value": 2.5123125801940205e-10,
+            "time_s": 1.19,
+            "limit": 1e-06,
+            "passed": true
+          },
+          "inertial_angular_momentum_vector_relative_drift": {
+            "value": 3.7141283765788286e-09,
+            "time_s": 1.6300000000000001,
+            "limit": 1e-06,
+            "passed": true
+          }
+        },
+        "saved_quaternion_norm_error": {
+          "value": 2.220446049250313e-16,
+          "time_s": 0.09,
+          "limit": 1e-12,
+          "passed": true
+        },
+        "raw_quaternion_norm_error_before_normalization": {
+          "value": 3.721911667753375e-12,
+          "time_s": 0.78
+        },
+        "passed": true
+      },
+      "coupled_dt_0p005": {
+        "samples": 401,
+        "integration_step_s": 0.005,
+        "trajectory_errors": {
+          "position_m": {
+            "value": 1.5490093652203996e-09,
+            "time_s": 2.0,
+            "component_index": [
+              1
+            ],
+            "limit": 1e-06,
+            "passed": true
+          },
+          "velocity_mps": {
+            "value": 1.5547341192245767e-09,
+            "time_s": 2.0,
+            "component_index": [
+              1
+            ],
+            "limit": 1e-06,
+            "passed": true
+          },
+          "rotation_frobenius": {
+            "value": 7.457500134845865e-10,
+            "time_s": 2.0,
+            "limit": 1e-07,
+            "passed": true
+          },
+          "angular_rate_radps": {
+            "value": 3.240561707862355e-10,
+            "time_s": 2.0,
+            "component_index": [
+              0
+            ],
+            "limit": 1e-07,
+            "passed": true
+          }
+        },
+        "conservation": {
+          "rotational_energy_relative_drift": {
+            "value": 1.6141976644235e-11,
+            "time_s": 1.19,
+            "limit": 1e-06,
+            "passed": true
+          },
+          "inertial_angular_momentum_vector_relative_drift": {
+            "value": 2.3080973757121094e-10,
+            "time_s": 1.6300000000000001,
+            "limit": 1e-06,
+            "passed": true
+          }
+        },
+        "saved_quaternion_norm_error": {
+          "value": 2.220446049250313e-16,
+          "time_s": 0.005,
+          "limit": 1e-12,
+          "passed": true
+        },
+        "raw_quaternion_norm_error_before_normalization": {
+          "value": 1.1124434706744069e-13,
+          "time_s": 0.76
+        },
+        "passed": true
+      },
+      "coupled_dt_0p0025": {
+        "samples": 801,
+        "integration_step_s": 0.0025,
+        "trajectory_errors": {
+          "position_m": {
+            "value": 9.638423392743789e-11,
+            "time_s": 2.0,
+            "component_index": [
+              1
+            ],
+            "limit": 1e-06,
+            "passed": true
+          },
+          "velocity_mps": {
+            "value": 9.67870228407719e-11,
+            "time_s": 2.0,
+            "component_index": [
+              1
+            ],
+            "limit": 1e-06,
+            "passed": true
+          },
+          "rotation_frobenius": {
+            "value": 4.6539519755954464e-11,
+            "time_s": 2.0,
+            "limit": 1e-07,
+            "passed": true
+          },
+          "angular_rate_radps": {
+            "value": 2.0266455180717458e-11,
+            "time_s": 2.0,
+            "component_index": [
+              0
+            ],
+            "limit": 1e-07,
+            "passed": true
+          }
+        },
+        "conservation": {
+          "rotational_energy_relative_drift": {
+            "value": 1.0196288258157438e-12,
+            "time_s": 1.185,
+            "limit": 1e-06,
+            "passed": true
+          },
+          "inertial_angular_momentum_vector_relative_drift": {
+            "value": 1.4381719067648821e-11,
+            "time_s": 1.6325,
+            "limit": 1e-06,
+            "passed": true
+          }
+        },
+        "saved_quaternion_norm_error": {
+          "value": 2.220446049250313e-16,
+          "time_s": 0.0025,
+          "limit": 1e-12,
+          "passed": true
+        },
+        "raw_quaternion_norm_error_before_normalization": {
+          "value": 3.4416913763379853e-15,
+          "time_s": 0.72
+        },
+        "passed": true
+      }
+    },
+    "convergence": {
+      "common_samples": 201,
+      "time_matching_tolerance_s": 1e-12,
+      "metrics": {
+        "position_m": {
+          "dt_0p01_vs_0p005": {
+            "value": 2.3450610342479195e-08,
+            "time_s": 2.0,
+            "component_index": [
+              1
+            ]
+          },
+          "dt_0p005_vs_0p0025": {
+            "value": 1.4526251312929617e-09,
+            "time_s": 2.0,
+            "component_index": [
+              1
+            ]
+          },
+          "difference_ratio": 16.14360776039041,
+          "observed_order": 4.012891121854198,
+          "numerical_floor": 1e-12,
+          "trend": "decreasing",
+          "passed": true,
+          "fourth_order_interpretation": "pending_review_of_observed_order_and_error_floor"
+        },
+        "velocity_mps": {
+          "dt_0p01_vs_0p005": {
+            "value": 2.350876204815222e-08,
+            "time_s": 2.0,
+            "component_index": [
+              1
+            ]
+          },
+          "dt_0p005_vs_0p0025": {
+            "value": 1.4579470963838048e-09,
+            "time_s": 2.0,
+            "component_index": [
+              1
+            ]
+          },
+          "difference_ratio": 16.12456453767204,
+          "observed_order": 4.011188294317882,
+          "numerical_floor": 1e-12,
+          "trend": "decreasing",
+          "passed": true,
+          "fourth_order_interpretation": "pending_review_of_observed_order_and_error_floor"
+        },
+        "rotation_frobenius": {
+          "dt_0p01_vs_0p005": {
+            "value": 1.1225669370853298e-08,
+            "time_s": 2.0
+          },
+          "dt_0p005_vs_0p0025": {
+            "value": 6.99210540645822e-10,
+            "time_s": 2.0
+          },
+          "difference_ratio": 16.054777092583258,
+          "observed_order": 4.00493072945231,
+          "numerical_floor": 1e-12,
+          "trend": "decreasing",
+          "passed": true,
+          "fourth_order_interpretation": "pending_review_of_observed_order_and_error_floor"
+        },
+        "angular_rate_radps": {
+          "dt_0p01_vs_0p005": {
+            "value": 4.858856761380537e-09,
+            "time_s": 2.0,
+            "component_index": [
+              0
+            ]
+          },
+          "dt_0p005_vs_0p0025": {
+            "value": 3.0378971560551804e-10,
+            "time_s": 2.0,
+            "component_index": [
+              0
+            ]
+          },
+          "difference_ratio": 15.994145001570555,
+          "observed_order": 3.9994719673057397,
+          "numerical_floor": 1e-12,
+          "trend": "decreasing",
+          "passed": true,
+          "fourth_order_interpretation": "pending_review_of_observed_order_and_error_floor"
+        }
+      },
+      "trend_passed": true
+    },
+    "passed": true
+  },
+  "total_samples": 1403
+}
