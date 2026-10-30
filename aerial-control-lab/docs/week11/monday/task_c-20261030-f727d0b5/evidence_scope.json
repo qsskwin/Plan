@@ -1,0 +1,29 @@
+{
+    "actualDate":  "2026-10-30",
+    "task":  "Week11 original Monday Task C",
+    "preset":  "windows-mingw-gcc-debug",
+    "executionBy":  "user via CMake plugin",
+    "codexCppExecution":  false,
+    "userReport":  "全部完成，没错误",
+    "reportedScope":  "configure, build aerial_core_gtest, run 8 ActuatedRigidBodyDynamicsTest cases",
+    "reportedResult":  "8/8 passed according to user completion report",
+    "warnings":  "not explicitly reported",
+    "evidenceLimit":  "Cost data contains eight run entries; detailed log and XML may retain only the final test. Not a complete eight-test transcript or full CTest result.",
+    "files":  [
+                  {
+                      "file":  "CTestCostData.txt",
+                      "originalPath":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\Testing\\Temporary\\CTestCostData.txt",
+                      "sha256":  "9f28f8d9c2aa1a5b1f628f044c731d2ed913f336b4932f21b29f2584dc3c767e"
+                  },
+                  {
+                      "file":  "last_targeted_test.log",
+                      "originalPath":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\Testing\\Temporary\\LastTest_20260812-0550.log",
+                      "sha256":  "fac7b512d70d346d6c1651719f3163d3c5d575a4ddc76f541e43d3f872c6df0c"
+                  },
+                  {
+                      "file":  "Test.xml",
+                      "originalPath":  "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\Testing\\20260812-0550\\Test.xml",
+                      "sha256":  "69c1db74204390cafddb5757072772b742d565fe9384b780d5628d53c6a99440"
+                  }
+              ]
+}

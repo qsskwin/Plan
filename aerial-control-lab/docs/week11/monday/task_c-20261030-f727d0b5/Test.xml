@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Site BuildName="Win32-mingw32-make"
+	BuildStamp="20260812-0550-Experimental"
+	Name="DESKTOP-OFC1U4R"
+	Generator="ctest-4.4.2"
+	CompilerName="D:/Microsoft VS Code/x86_64-15.2.0-release-win32-seh-ucrt-rt_v13-rev0/mingw64/bin/g++.exe"
+	CompilerVersion="15.2.0"
+	OSName="Windows"
+	Hostname="DESKTOP-OFC1U4R"
+	OSRelease="10.0.26200"
+	OSVersion="Windows 10"
+	OSPlatform="AMD64"
+	Is64Bits="1"
+	VendorString="GenuineIntel"
+	VendorID="Intel Corporation"
+	FamilyID="6"
+	ModelID="7"
+	ModelName=""
+	ProcessorCacheSize="-1"
+	NumberOfLogicalCPU="16"
+	NumberOfPhysicalCPU="10"
+	TotalVirtualMemory="2048"
+	TotalPhysicalMemory="32509"
+	LogicalProcessorsPerPhysical="1"
+	ProcessorClockFrequency="3700.000000"
+	>
+	<Testing>
+		<StartDateTime>Oct 30 13:09 [NON-UTF-8-BYTE-0xD6]й[NON-UTF-8-BYTE-0xFA][NON-UTF-8-BYTE-0xB1][NON-UTF-8-BYTE-0xEA]׼ʱ[NON-UTF-8-BYTE-0xBC][NON-UTF-8-BYTE-0xE4]</StartDateTime>
+		<StartTestTime>1793336940</StartTestTime>
+		<TestList>
+			<Test>./ActuatedRigidBodyDynamicsTest.RejectsWrongDimensionsAndNonfiniteInputs</Test>
+		</TestList>
+		<Test Status="passed">
+			<Name>ActuatedRigidBodyDynamicsTest.RejectsWrongDimensionsAndNonfiniteInputs</Name>
+			<Path>.</Path>
+			<FullName>./ActuatedRigidBodyDynamicsTest.RejectsWrongDimensionsAndNonfiniteInputs</FullName>
+			<FullCommandLine>D:\Qss\Qss\HNU\Private\Plan\aerial-control-lab\build\windows-mingw-gcc-debug\aerial_core_gtest.exe "--gtest_filter=ActuatedRigidBodyDynamicsTest.RejectsWrongDimensionsAndNonfiniteInputs" "--gtest_also_run_disabled_tests"</FullCommandLine>
+			<StartTestTime>1793336940.519788</StartTestTime>
+			<Results>
+				<NamedMeasurement type="numeric/double" name="Execution Time">
+					<Value>0.010188</Value>
+				</NamedMeasurement>
+				<NamedMeasurement type="numeric/double" name="Processors">
+					<Value>1</Value>
+				</NamedMeasurement>
+				<NamedMeasurement type="text/string" name="Completion Status">
+					<Value>Completed</Value>
+				</NamedMeasurement>
+				<NamedMeasurement type="text/string" name="Command Line">
+					<Value>D:\Qss\Qss\HNU\Private\Plan\aerial-control-lab\build\windows-mingw-gcc-debug\aerial_core_gtest.exe "--gtest_filter=ActuatedRigidBodyDynamicsTest.RejectsWrongDimensionsAndNonfiniteInputs" "--gtest_also_run_disabled_tests"</Value>
+				</NamedMeasurement>
+				<NamedMeasurement type="text/string" name="Environment">
+					<Value>#CTEST_RESOURCE_GROUP_COUNT=</Value>
+				</NamedMeasurement>
+				<Measurement>
+					<Value encoding="base64" compression="gzip">eJytUsFqwzAMvecrdGwPDtu10ENHRjcGWZeu7FCH4thu8HDkYist/fs5SSntYGOMCgwSenqSnly0iAZraITB0Ri23jWQTfhbCP17yld84c1ekOYLK5AL7Y2wTDok7yyzouJVa6ziB4PKHQJrItuB1VIypau25huld4HXztVWkw7EgpcXIe/Dztt0I6RSJrkjPYF5D4H3mIGtsaQ9TGEmqY2jqMLURj04dcyOKBojQwdLC/2pJYUP77DOTKMxGIdhhip3uDVoSD/jrqWQrKdnK6E4KXAP1PfqFDj5oY01abJmZythbl0l7JDXuDexWewUsZpYu/sGvuT8dfZkDcUqh97Km6058MHry804YXQHTRj/c8uhGsiRsOPkb7qSFp7Fn4XXV/vpWuAFptd9ogyL2XL5mHXSDtg0+QLInwc3====</Value>
+				</Measurement>
+			</Results>
+		</Test>
+		<EndDateTime>Oct 30 13:09 [NON-UTF-8-BYTE-0xD6]й[NON-UTF-8-BYTE-0xFA][NON-UTF-8-BYTE-0xB1][NON-UTF-8-BYTE-0xEA]׼ʱ[NON-UTF-8-BYTE-0xBC][NON-UTF-8-BYTE-0xE4]</EndDateTime>
+		<EndTestTime>1793336940</EndTestTime>
+		<ElapsedMinutes>0</ElapsedMinutes>
+	</Testing>
+</Site>
