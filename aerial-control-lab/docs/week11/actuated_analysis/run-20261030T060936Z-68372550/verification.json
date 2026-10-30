@@ -1,0 +1,569 @@
+{
+  "executor": "Codex Python offline analysis (G)",
+  "cpp_execution": "user-supplied run; no C++/CMake/CTest executed by this analyzer",
+  "scope": "two symmetric open-loop cases only; analytic full-trajectory checks",
+  "not_covered": "general 22-state DOP853 reference, roll step, closed loop, full CTest, real hardware",
+  "source_csv": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week11\\actuated\\run-1793339744370746000-0\\trajectory.csv",
+  "source_bytes": 2529716,
+  "source_sha256": "1fcfc9d9032b1f8ccbb0931b682f700c7501b005199cfac06092886b47169b2a",
+  "analyzer_sha256": "15eaaf1df017aa0c18420dd5360712d52b5ed60c2e080b3356a2796efc035234",
+  "columns": 70,
+  "total_samples": 4002,
+  "reference_precision_check": {
+    "method": "closed forms vs Decimal precision=50 at all 2001 saved timestamps",
+    "fields": [
+      "rotor_speed_radps",
+      "thrust_n",
+      "down_velocity_mps",
+      "down_position_m"
+    ],
+    "max_abs_errors": [
+      1.1368683772161603e-13,
+      3.552713678800501e-15,
+      2.220446049250313e-16,
+      4.440892098500626e-16
+    ],
+    "limits": [
+      1e-08,
+      1e-09,
+      1e-08,
+      1e-08
+    ],
+    "pass": true
+  },
+  "analyzer_guard_checks": {
+    "purpose": "check analyzer sensitivity and q/-q invariance; not C++ tests",
+    "checks": [
+      {
+        "in_memory_mutation": "wrong_actual_speed",
+        "rejected": true
+      },
+      {
+        "in_memory_mutation": "static_thrust_used_as_actual_at_start",
+        "rejected": true
+      },
+      {
+        "in_memory_mutation": "wrong_down_velocity_sign",
+        "rejected": true
+      },
+      {
+        "in_memory_mutation": "shifted_timestamp",
+        "rejected": true
+      },
+      {
+        "in_memory_mutation": "wrong_held_command",
+        "rejected": true
+      },
+      {
+        "in_memory_mutation": "q_sign_flip_same_orientation",
+        "accepted": true
+      }
+    ],
+    "pass": true
+  },
+  "pass": true,
+  "checks": [
+    {
+      "case": "hover_hold",
+      "check": "actual_rotor_speed_vs_analytic",
+      "max_error": 0.0,
+      "limit": 1e-06,
+      "unit": "rad/s",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "position_vs_analytic",
+      "max_error": 3.5527136788004047e-15,
+      "limit": 1e-06,
+      "unit": "m",
+      "row_index": 2000,
+      "component_index": 2,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "velocity_vs_analytic",
+      "max_error": 3.5527136788003065e-15,
+      "limit": 1e-06,
+      "unit": "m/s",
+      "row_index": 2000,
+      "component_index": 2,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "body_rate_vs_analytic",
+      "max_error": 0.0,
+      "limit": 1e-07,
+      "unit": "rad/s",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "rotation_vs_identity",
+      "max_error": 0.0,
+      "limit": 1e-07,
+      "unit": "Frobenius",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "quaternion_norm",
+      "max_error": 0.0,
+      "limit": 1e-12,
+      "unit": "1",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "logged_quaternion_norm_error",
+      "max_error": 0.0,
+      "limit": 1e-14,
+      "unit": "1",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "held_command_vs_planned_hover",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "rad/s",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "actual_thrust_vs_analytic",
+      "max_error": 1.7763568394002505e-15,
+      "limit": 1e-07,
+      "unit": "N",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "actual_moment_vs_zero",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N m",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "request_thrust_vs_planned",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "request_moments_vs_zero",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N m",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "static_thrust_vs_planned",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "static_moments_vs_zero",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N m",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "raw_rotor_thrust_vs_symmetric_allocation",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "limited_rotor_thrust_vs_symmetric_allocation",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "actual_thrust_mapping",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "actual_moment_mapping",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N m",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "allocation_thrust_residual",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "allocation_moment_residual",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N m",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "lag_thrust_residual",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "lag_moment_residual",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N m",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "hover_position_drift",
+      "max_error": 3.5527136788004047e-15,
+      "limit": 1e-10,
+      "unit": "m",
+      "row_index": 2000,
+      "component_index": 2,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "hover_velocity",
+      "max_error": 3.5527136788003065e-15,
+      "limit": 1e-10,
+      "unit": "m/s",
+      "row_index": 2000,
+      "component_index": 2,
+      "pass": true
+    },
+    {
+      "case": "hover_hold",
+      "check": "force_derived_down_acceleration_vs_analytic",
+      "max_error": 1.7763568394002505e-15,
+      "limit": 1e-07,
+      "unit": "m/s^2",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "actual_rotor_speed_vs_analytic",
+      "max_error": 3.02454623124504e-07,
+      "limit": 1e-06,
+      "unit": "rad/s",
+      "row_index": 50,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "position_vs_analytic",
+      "max_error": 1.6766033006376801e-09,
+      "limit": 1e-06,
+      "unit": "m",
+      "row_index": 2000,
+      "component_index": 2,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "velocity_vs_analytic",
+      "max_error": 1.1822832712837794e-09,
+      "limit": 1e-06,
+      "unit": "m/s",
+      "row_index": 75,
+      "component_index": 2,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "body_rate_vs_analytic",
+      "max_error": 0.0,
+      "limit": 1e-07,
+      "unit": "rad/s",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "rotation_vs_identity",
+      "max_error": 0.0,
+      "limit": 1e-07,
+      "unit": "Frobenius",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "quaternion_norm",
+      "max_error": 0.0,
+      "limit": 1e-12,
+      "unit": "1",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "logged_quaternion_norm_error",
+      "max_error": 0.0,
+      "limit": 1e-14,
+      "unit": "1",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "held_command_vs_planned_hover",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "rad/s",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "actual_thrust_vs_analytic",
+      "max_error": 1.0383997661733702e-08,
+      "limit": 1e-07,
+      "unit": "N",
+      "row_index": 72,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "actual_moment_vs_zero",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N m",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "request_thrust_vs_planned",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "request_moments_vs_zero",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N m",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "static_thrust_vs_planned",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "static_moments_vs_zero",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N m",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "raw_rotor_thrust_vs_symmetric_allocation",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "limited_rotor_thrust_vs_symmetric_allocation",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "actual_thrust_mapping",
+      "max_error": 1.7763568394002505e-15,
+      "limit": 1e-10,
+      "unit": "N",
+      "row_index": 171,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "actual_moment_mapping",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N m",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "allocation_thrust_residual",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "allocation_moment_residual",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N m",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "lag_thrust_residual",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N",
+      "row_index": 0,
+      "component_index": null,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "lag_moment_residual",
+      "max_error": 0.0,
+      "limit": 1e-10,
+      "unit": "N m",
+      "row_index": 0,
+      "component_index": 0,
+      "pass": true
+    },
+    {
+      "case": "zero_speed_startup",
+      "check": "force_derived_down_acceleration_vs_analytic",
+      "max_error": 6.922665107822468e-09,
+      "limit": 1e-07,
+      "unit": "m/s^2",
+      "row_index": 72,
+      "component_index": null,
+      "pass": true
+    }
+  ],
+  "cases": {
+    "hover_hold": {
+      "samples": 2001,
+      "final_time_s": 2.0,
+      "final_down_position_m": -3.5527136788004047e-15,
+      "analytic_final_down_position_m": 0.0,
+      "final_down_velocity_mps": -3.5527136788003065e-15,
+      "analytic_final_down_velocity_mps": 0.0,
+      "initial_force_derived_down_acceleration_mps2": -1.7763568394002505e-15,
+      "final_actual_thrust_n": 14.709975000000002
+    },
+    "zero_speed_startup": {
+      "samples": 2001,
+      "final_time_s": 2.0,
+      "final_down_position_m": 1.4280934045733968,
+      "analytic_final_down_position_m": 1.4280934062500001,
+      "final_down_velocity_mps": 0.7354987491718584,
+      "analytic_final_down_velocity_mps": 0.73549875,
+      "initial_force_derived_down_acceleration_mps2": 9.80665,
+      "final_actual_thrust_n": 14.709974999999863
+    }
+  }
+}
