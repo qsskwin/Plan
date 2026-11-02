@@ -1,0 +1,666 @@
+{
+  "pass": true,
+  "executor": "Codex Python offline reference/analysis (G)",
+  "scope": "baseline 2001-sample independent trajectory plus byte-identical prior 6003-sample acceptance",
+  "not_covered": "tau=0.10 comparison, arbitrary three-axis scenarios, full CTest, real motors/flight, user mastery",
+  "cpp_execution": "user-supplied run; this analyzer never executes C++, CMake or CTest",
+  "source_csv": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week11\\actuated\\run-1793602657818409000-0\\trajectory.csv",
+  "source_sha256": "6ef7887aba615588886e659ac83495e0806cd90e44400e300287972ebd19a7c4",
+  "source_bytes": 6727673,
+  "columns": 70,
+  "total_samples": 8004,
+  "numpy_version": "1.26.4",
+  "scipy_version": "1.13.1",
+  "analyzer_snapshots": {
+    "analyze_actuated_closed_loop_trajectory.py": "46df9c0e561ef40f5f1a4a3df2ea806cbfea94252bf03934b25a495691b64468",
+    "analyze_actuated_roll_trajectory.py": "c847cec091d261365a3cc05a46ff4d6cfe1748d694be2b912324136920783ce3",
+    "analyze_actuated_open_loop_trajectory.py": "d8cdd780b1f1a555ead87d816a50a06894460c695241e97d3674e3c5e8aae056"
+  },
+  "reused_open_loop_evidence": {
+    "pass": true,
+    "method": "byte-identical CSV prefix; reuse prior acceptance, no rerun",
+    "samples": 6003,
+    "cases": [
+      "hover_hold",
+      "zero_speed_startup",
+      "open_loop_roll"
+    ],
+    "prior_report": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week11\\actuated_roll_analysis\\run-20261030T074458Z-dbfd71f5\\verification.json",
+    "prior_report_sha256": "adfae1fb4fce2aac79e72b6d15a821858acfe15ecf60d8fe2d62685e03fe595f",
+    "accepted_csv_sha256": "6c4f8e1b7cd6a2f3e9197da457044cbb3ce506f051f5915ee2b41168b05e2104",
+    "prefix_bytes": 4365480
+  },
+  "reference_precision_check": {
+    "pass": true,
+    "checks": [
+      {
+        "check": "base_vs_strict_position",
+        "max_error": 4.75175454539567e-14,
+        "limit": 1e-07,
+        "unit": "m",
+        "row_index": 1997,
+        "time_s": 1.997,
+        "component_index": [
+          1
+        ],
+        "pass": true
+      },
+      {
+        "check": "base_vs_strict_velocity",
+        "max_error": 6.750155989720952e-14,
+        "limit": 1e-07,
+        "unit": "m/s",
+        "row_index": 1995,
+        "time_s": 1.995,
+        "component_index": [
+          1
+        ],
+        "pass": true
+      },
+      {
+        "check": "base_vs_strict_body_rate",
+        "max_error": 7.271960811294775e-15,
+        "limit": 1e-08,
+        "unit": "rad/s",
+        "row_index": 496,
+        "time_s": 0.496,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "check": "base_vs_strict_rotor_speed",
+        "max_error": 6.821210263296962e-13,
+        "limit": 1e-07,
+        "unit": "rad/s",
+        "row_index": 1834,
+        "time_s": 1.834,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "check": "base_vs_strict_rotation",
+        "max_error": 9.739636741317752e-15,
+        "limit": 1e-08,
+        "unit": "Frobenius",
+        "row_index": 2000,
+        "time_s": 2.0,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "check": "base_vs_strict_command",
+        "max_error": 1.1368683772161603e-13,
+        "limit": 1e-09,
+        "unit": "rad/s",
+        "row_index": 140,
+        "time_s": 0.14,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "check": "base_orthogonality",
+        "max_error": 2.512307361327777e-15,
+        "limit": 1e-10,
+        "unit": "Frobenius",
+        "row_index": 1081,
+        "time_s": 1.081,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "check": "base_determinant",
+        "max_error": 1.7763568394002505e-15,
+        "limit": 1e-10,
+        "unit": "1",
+        "row_index": 541,
+        "time_s": 0.541,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "check": "strict_orthogonality",
+        "max_error": 9.10655638944193e-15,
+        "limit": 1e-10,
+        "unit": "Frobenius",
+        "row_index": 1890,
+        "time_s": 1.8900000000000001,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "check": "strict_determinant",
+        "max_error": 6.439293542825908e-15,
+        "limit": 1e-10,
+        "unit": "1",
+        "row_index": 1890,
+        "time_s": 1.8900000000000001,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "check": "motor_vs_exact_segments",
+        "max_error": 4.547473508864641e-13,
+        "limit": 1e-07,
+        "unit": "rad/s",
+        "row_index": 323,
+        "time_s": 0.323,
+        "component_index": [
+          2
+        ],
+        "pass": true
+      },
+      {
+        "check": "roll_rate_vs_exact_segments",
+        "max_error": 4.107825191113079e-15,
+        "limit": 1e-08,
+        "unit": "rad/s",
+        "row_index": 1373,
+        "time_s": 1.373,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "check": "rotation_vs_exact_segments",
+        "max_error": 5.777428238599253e-15,
+        "limit": 1e-08,
+        "unit": "Frobenius",
+        "row_index": 1992,
+        "time_s": 1.992,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "check": "command_vs_exact_segments",
+        "max_error": 1.1368683772161603e-13,
+        "limit": 1e-09,
+        "unit": "rad/s",
+        "row_index": 120,
+        "time_s": 0.12,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      }
+    ],
+    "base_settings": {
+      "rtol": 1e-11,
+      "atol": 1e-13,
+      "max_step": 0.002
+    },
+    "strict_settings": {
+      "rtol": 1e-12,
+      "atol": 1e-14,
+      "max_step": 0.001
+    },
+    "control_segments": 100,
+    "rotation_projection": false,
+    "method": "piecewise 22-element DOP853 base/strict plus exact motor/roll-rate/roll-angle segments"
+  },
+  "checker_self_check": {
+    "scope": "independent synthetic fixtures only, not C++ tests or user mastery",
+    "checks": [
+      {
+        "fixture": "independent_reference_only",
+        "accepted": true
+      },
+      {
+        "mutation": "wrong_command",
+        "rejected": true
+      },
+      {
+        "mutation": "command_changed_during_hold",
+        "rejected": true
+      },
+      {
+        "mutation": "static_moment_used_as_actual",
+        "rejected": true
+      },
+      {
+        "mutation": "wrong_actual_speed",
+        "rejected": true
+      },
+      {
+        "mutation": "wrong_feedback_rate",
+        "rejected": true
+      },
+      {
+        "mutation": "wrong_down_velocity",
+        "rejected": true
+      },
+      {
+        "mutation": "shifted_time",
+        "rejected": true
+      },
+      {
+        "mutation": "missing_initial_update",
+        "rejected": true
+      },
+      {
+        "mutation": "extra_terminal_update",
+        "rejected": true
+      },
+      {
+        "mutation": "wrong_update_count",
+        "rejected": true
+      },
+      {
+        "mutation": "wrong_held_request",
+        "rejected": true
+      },
+      {
+        "mutation": "q_sign_flip_same_orientation",
+        "accepted": true
+      }
+    ],
+    "pass": true
+  },
+  "baseline_checks": {
+    "pass": true,
+    "checks": [
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "initial_position",
+        "max_error": 0.0,
+        "limit": 1e-10,
+        "unit": "m",
+        "row_index": 0,
+        "time_s": 0.0,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "initial_velocity",
+        "max_error": 0.0,
+        "limit": 1e-10,
+        "unit": "m/s",
+        "row_index": 0,
+        "time_s": 0.0,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "initial_body_rate",
+        "max_error": 0.0,
+        "limit": 1e-10,
+        "unit": "rad/s",
+        "row_index": 0,
+        "time_s": 0.0,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "initial_rotor_speed",
+        "max_error": 0.0,
+        "limit": 1e-10,
+        "unit": "rad/s",
+        "row_index": 0,
+        "time_s": 0.0,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "held_command_vs_independent_feedback_allocation",
+        "max_error": 2.8398972062859684e-10,
+        "limit": 1e-08,
+        "unit": "rad/s",
+        "row_index": 40,
+        "time_s": 0.04,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "raw_moment_vs_independent_feedback",
+        "max_error": 1.928610049439783e-12,
+        "limit": 1e-10,
+        "unit": "N m",
+        "row_index": 40,
+        "time_s": 0.04,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "raw_target_thrust",
+        "max_error": 3.411493310068181e-12,
+        "limit": 1e-09,
+        "unit": "N",
+        "row_index": 40,
+        "time_s": 0.04,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "limited_moment_vs_independent_feedback",
+        "max_error": 1.928610049439783e-12,
+        "limit": 1e-10,
+        "unit": "N m",
+        "row_index": 40,
+        "time_s": 0.04,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "limited_target_thrust",
+        "max_error": 3.411493310068181e-12,
+        "limit": 1e-09,
+        "unit": "N",
+        "row_index": 40,
+        "time_s": 0.04,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "raw_controller_from_observed_feedback",
+        "max_error": 0.0,
+        "limit": 1e-12,
+        "unit": "N m",
+        "row_index": 0,
+        "time_s": 0.0,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "controller_clamp",
+        "max_error": 0.0,
+        "limit": 1e-12,
+        "unit": "N m",
+        "row_index": 0,
+        "time_s": 0.0,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "request_thrust",
+        "max_error": 0.0,
+        "limit": 1e-10,
+        "unit": "N",
+        "row_index": 0,
+        "time_s": 0.0,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "request_moments",
+        "max_error": 1.928610049439783e-12,
+        "limit": 1e-10,
+        "unit": "N m",
+        "row_index": 40,
+        "time_s": 0.04,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "static_thrust",
+        "max_error": 3.552713678800501e-15,
+        "limit": 1e-10,
+        "unit": "N",
+        "row_index": 120,
+        "time_s": 0.12,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "static_moments",
+        "max_error": 1.929345572193597e-12,
+        "limit": 1e-10,
+        "unit": "N m",
+        "row_index": 40,
+        "time_s": 0.04,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "actual_thrust_mapping",
+        "max_error": 5.329070518200751e-15,
+        "limit": 1e-10,
+        "unit": "N",
+        "row_index": 273,
+        "time_s": 0.273,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "actual_moment_mapping",
+        "max_error": 2.220446049250313e-16,
+        "limit": 1e-10,
+        "unit": "N m",
+        "row_index": 240,
+        "time_s": 0.24,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "allocation_thrust_residual",
+        "max_error": 0.0,
+        "limit": 1e-10,
+        "unit": "N",
+        "row_index": 0,
+        "time_s": 0.0,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "allocation_moment_residual",
+        "max_error": 0.0,
+        "limit": 1e-10,
+        "unit": "N m",
+        "row_index": 0,
+        "time_s": 0.0,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "lag_thrust_residual",
+        "max_error": 0.0,
+        "limit": 1e-10,
+        "unit": "N",
+        "row_index": 0,
+        "time_s": 0.0,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "lag_moment_residual",
+        "max_error": 0.0,
+        "limit": 1e-10,
+        "unit": "N m",
+        "row_index": 0,
+        "time_s": 0.0,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "position_vs_reference",
+        "max_error": 1.5980994305664353e-11,
+        "limit": 1e-06,
+        "unit": "m",
+        "row_index": 2000,
+        "time_s": 2.0,
+        "component_index": [
+          1
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "velocity_vs_reference",
+        "max_error": 1.4429346606448235e-11,
+        "limit": 1e-06,
+        "unit": "m/s",
+        "row_index": 2000,
+        "time_s": 2.0,
+        "component_index": [
+          1
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "body_rate_vs_reference",
+        "max_error": 2.4361103412307017e-11,
+        "limit": 1e-07,
+        "unit": "rad/s",
+        "row_index": 46,
+        "time_s": 0.046,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "rotor_speed_vs_reference",
+        "max_error": 2.9903048925916664e-09,
+        "limit": 1e-06,
+        "unit": "rad/s",
+        "row_index": 51,
+        "time_s": 0.051000000000000004,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "initial_orientation",
+        "max_error": 0.0,
+        "limit": 1e-10,
+        "unit": "Frobenius",
+        "row_index": 0,
+        "time_s": 0.0,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "rotation_vs_reference",
+        "max_error": 1.7764060005077726e-12,
+        "limit": 1e-07,
+        "unit": "Frobenius",
+        "row_index": 680,
+        "time_s": 0.68,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "quaternion_norm",
+        "max_error": 1.1102230246251565e-16,
+        "limit": 1e-12,
+        "unit": "1",
+        "row_index": 109,
+        "time_s": 0.109,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "logged_quaternion_norm_error",
+        "max_error": 0.0,
+        "limit": 1e-14,
+        "unit": "1",
+        "row_index": 0,
+        "time_s": 0.0,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "actual_thrust_vs_reference",
+        "max_error": 3.3573144264664734e-13,
+        "limit": 1e-07,
+        "unit": "N",
+        "row_index": 96,
+        "time_s": 0.096,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "actual_moments_vs_reference",
+        "max_error": 2.0413226664572903e-11,
+        "limit": 1e-08,
+        "unit": "N m",
+        "row_index": 51,
+        "time_s": 0.051000000000000004,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "case": "roll_rate_p_baseline",
+        "check": "terminal_tracking_error",
+        "max_error": 0.005634541668215698,
+        "limit": 0.01,
+        "unit": "rad/s",
+        "row_index": 0,
+        "time_s": 2.0,
+        "component_index": [],
+        "pass": true
+      }
+    ],
+    "summary": {
+      "samples": 2001,
+      "control_updates": 100,
+      "controller_limited_updates": 0,
+      "allocation_clipped_updates": 0,
+      "initial_actual_mx_nm": 0.0,
+      "final_omega_x_radps": 0.4943654583317843,
+      "reference_final_omega_x_radps": 0.49436545833147755,
+      "final_rate_error_radps": 0.005634541668215698,
+      "final_down_position_m": 0.5867335122314307,
+      "final_down_velocity_mps": 1.4389541077630925
+    }
+  }
+}

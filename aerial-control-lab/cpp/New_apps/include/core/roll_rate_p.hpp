@@ -12,7 +12,7 @@ namespace aerial_control
   struct RollMomentCommand
   {
     double rawMomentNm;     // 限幅前的力矩，单位 N·m。
-    double appliedMomentNm; // 限幅后实际施加的力矩，单位 N·m。
+    double appliedMomentNm; // 限幅后的力矩请求（N·m）；含执行器时仍须经过分配与电机动态。
   };
 
   class RollRatePController

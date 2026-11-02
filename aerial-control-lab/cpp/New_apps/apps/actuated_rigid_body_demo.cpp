@@ -1,5 +1,6 @@
 #include "core/actuated_rigid_body_dynamics.hpp"
 #include "core/integrators.hpp"
+#include "core/roll_rate_p.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -29,6 +30,7 @@ namespace aerial_control
     RigidBodyInput requestedWrench;
     double dtS;
     std::size_t numIntegrationSteps;
+    bool enableRollRateControl = false; // 工况开关由 Codex 补充（G），原三个开环默认关闭。
   };
 
   struct ActuatedRigidBodySample
@@ -46,22 +48,32 @@ namespace aerial_control
   };
 
   // 样本按值保存；记录时重新从该样本的实际转速计算实际输入。
-  ActuatedRigidBodySample makeActuatedRigidBodySample(double timeS, const StateVector &state, double rawQuaternionNormError, const StaticAllocationResult &allocation, const ActuatedRigidBodyParameters &parameters)
+  ActuatedRigidBodySample makeActuatedRigidBodySample(
+      double timeS, const StateVector &state, double rawQuaternionNormError,
+      const StaticAllocationResult &allocation, const ActuatedRigidBodyParameters &parameters,
+      const RollMomentCommand &heldRollMomentCommand, double referenceRateRadps,
+      bool controlUpdated, std::size_t numControlUpdates)
   {
-    if (!std::isfinite(timeS) || state.size() != 17 || !state.allFinite() || !std::isfinite(rawQuaternionNormError) || rawQuaternionNormError < 0.0)
+    if (!std::isfinite(timeS) || state.size() != 17 || !state.allFinite() ||
+        !std::isfinite(rawQuaternionNormError) || rawQuaternionNormError < 0.0 ||
+        !std::isfinite(heldRollMomentCommand.rawMomentNm) || !std::isfinite(heldRollMomentCommand.appliedMomentNm) ||
+        !std::isfinite(referenceRateRadps))
     {
-      throw std::invalid_argument("sample requires finite time, 17-state data and quaternion error");
+      throw std::invalid_argument("sample requires finite time, state, quaternion error and control diagnostics");
     }
     const Eigen::Vector4d actualRotorSpeedsRadps = state.tail<4>();
     const RigidBodyInput actualWrench = rotorSpeedsToWrench(actualRotorSpeedsRadps, parameters.actuator);
-    // 当前开环工况没有控制器限幅，原始/限幅后滚转请求均为给定请求。
-    const double rollRequestNm = allocation.requestedWrench.momentBodyNm(0);
+    // 记录保持的原始/限幅后请求与控制标记；实际输入仍由本样本实际转速计算（G）。
     return ActuatedRigidBodySample{timeS, state, rawQuaternionNormError, allocation, actualWrench,
-                                   rollRequestNm, rollRequestNm, 0.0, false, 0U};
+                                   heldRollMomentCommand.rawMomentNm, heldRollMomentCommand.appliedMomentNm,
+                                   referenceRateRadps, controlUpdated, numControlUpdates};
   }
 
   std::vector<ActuatedRigidBodySample> runActuatedRigidBodyCase(const ActuatedRigidBodyCase &caseDefinition)
   {
+    const RollRatePController controller(RollRatePParameters{0.08, 0.1}); // 构造按本人要求由 Codex 修正（G）。
+    const double referenceRateRadps = 0.5;
+    const std::size_t controlEveryNSteps = 20U;
     if (!std::isfinite(caseDefinition.dtS) || caseDefinition.dtS <= 0.0 || caseDefinition.numIntegrationSteps == 0U)
     {
       throw std::invalid_argument("integration requires a positive finite step and a positive step count");
@@ -86,9 +98,16 @@ namespace aerial_control
     state.segment<4>(6) /= initialQuaternionNorm;
 
     const ActuatedRigidBodyParameters parameters = caseDefinition.parameters;
-    // 当前开环工况均只在开始分配一次；命令在整个工况内保持。
-    const StaticAllocationResult allocation = allocateStaticWrench(caseDefinition.requestedWrench, parameters.actuator);
-    const Eigen::Vector4d heldCommandRadps = allocation.commandRotorSpeedRadps;
+    // 开环开始时分配一次；闭环由 step=0 的控制更新产生首条命令，避免额外分配（G）。
+    StaticAllocationResult allocation{};
+    Eigen::Vector4d heldCommandRadps = Eigen::Vector4d::Zero();
+    if (!caseDefinition.enableRollRateControl)
+    {
+      allocation = allocateStaticWrench(caseDefinition.requestedWrench, parameters.actuator);
+      heldCommandRadps = allocation.commandRotorSpeedRadps;
+    }
+    // 保存最近一次控制器输出，供后续采样记录使用；外围准备由 Codex 提供（G）。
+    RollMomentCommand heldRollMomentCommand{caseDefinition.requestedWrench.momentBodyNm(0), caseDefinition.requestedWrench.momentBodyNm(0)};
 
     std::vector<ActuatedRigidBodySample> samples;
     if (caseDefinition.numIntegrationSteps >= samples.max_size())
@@ -98,13 +117,33 @@ namespace aerial_control
     samples.reserve(caseDefinition.numIntegrationSteps + 1U);
 
     // 回调及统一推进核心由本人按提示填写（H），外围与普通检查由 Codex 提供（G）。
-    const DerivativeFunction dynamicsCallback = [parameters, heldCommandRadps](double evaluationTimeS, const StateVector &evaluationState) -> StateVector { return actuatedRigidBodyDerivative(evaluationTimeS, evaluationState, heldCommandRadps, parameters); };
-    // 初态样本记录由 Codex 整理（G），先保存 t=0，再推进状态。
-    samples.push_back(makeActuatedRigidBodySample(0.0, state, initialQuaternionNormError, allocation, parameters));
+    const DerivativeFunction dynamicsCallback = [parameters, &heldCommandRadps](double evaluationTimeS, const StateVector &evaluationState) -> StateVector { return actuatedRigidBodyDerivative(evaluationTimeS, evaluationState, heldCommandRadps, parameters); };
+    // 样本在本时刻控制更新之后记录，包含初态；原始范数误差随整步结果传递（G）。
+    double sampleRawQuaternionNormError = initialQuaternionNormError;
+    const double loggedReferenceRateRadps = caseDefinition.enableRollRateControl ? referenceRateRadps : 0.0;
+    std::size_t numControlUpdates = 0U;
 
     for (std::size_t step = 0; step < caseDefinition.numIntegrationSteps; ++step)
     {
       const double timeS = static_cast<double>(step) * caseDefinition.dtS;
+
+      // 周四 A 核心按本人本次明确要求由 Codex 完成（G）；控制与分配在 RK4 外更新。
+      const bool controlUpdated = caseDefinition.enableRollRateControl && step % controlEveryNSteps == 0U;
+      if (controlUpdated)
+      {
+        const double measuredRateRadps = state(10);
+        heldRollMomentCommand = controller.compute(referenceRateRadps, measuredRateRadps);
+        RigidBodyInput requestedWrench = caseDefinition.requestedWrench;
+        requestedWrench.momentBodyNm(0) = heldRollMomentCommand.appliedMomentNm;
+        allocation = allocateStaticWrench(requestedWrench, parameters.actuator);
+        heldCommandRadps = allocation.commandRotorSpeedRadps;
+        ++numControlUpdates;
+      }
+
+      // 控制时刻记录新命令，实际状态保持连续；非控制时刻沿用上一条命令（G）。
+      samples.push_back(makeActuatedRigidBodySample(
+          timeS, state, sampleRawQuaternionNormError, allocation, parameters,
+          heldRollMomentCommand, loggedReferenceRateRadps, controlUpdated, numControlUpdates));
 
       // 一次调用推进完整十七维状态。
       const StateVector rawNextState = rk4Step(dynamicsCallback, timeS, state, caseDefinition.dtS);
@@ -121,11 +160,13 @@ namespace aerial_control
       state = rawNextState;
       state.segment<4>(6) /= rawQuaternionNorm;
 
-      const double nextTimeS = static_cast<double>(step + 1U) * caseDefinition.dtS;
-
-      samples.push_back(makeActuatedRigidBodySample(nextTimeS, state, rawQuaternionNormError, allocation, parameters));
+      sampleRawQuaternionNormError = rawQuaternionNormError;
     }
 
+    // 终点只记录，不再调用控制器或分配器；实际输入从终点状态重新计算（G）。
+    samples.push_back(makeActuatedRigidBodySample(
+        durationS, state, sampleRawQuaternionNormError, allocation, parameters,
+        heldRollMomentCommand, loggedReferenceRateRadps, false, numControlUpdates));
     return samples;
   }
 
@@ -150,6 +191,17 @@ namespace aerial_control
         ActuatedRigidBodyCase{"open_loop_roll", hoverState, parameters, rollRequestedWrench, 0.001, 2000U}};
   }
 
+  // 基准闭环工况与外围接入由 Codex 提供（G），原三个开环定义继续复用。
+  std::vector<ActuatedRigidBodyCase> makeActuatedCases()
+  {
+    std::vector<ActuatedRigidBodyCase> cases = makeActuatedOpenLoopCases();
+    ActuatedRigidBodyCase baselineClosedLoop = cases.front();
+    baselineClosedLoop.name = "roll_rate_p_baseline";
+    baselineClosedLoop.enableRollRateControl = true;
+    cases.push_back(baselineClosedLoop);
+    return cases;
+  }
+
   // 下列检查、字段整理及导出由 Codex 提供（G），不代替独立数值参考。
   struct ActuatedLoopMetrics
   {
@@ -158,6 +210,9 @@ namespace aerial_control
     double maxQuaternionNormError = 0.0;
     double maxRawQuaternionNormError = 0.0;
     double maxActualMomentNm = 0.0;
+    double maxAbsRollLagMomentNm = 0.0;
+    std::size_t numControllerLimitedUpdates = 0U;
+    std::size_t numAllocationClippedUpdates = 0U;
   };
 
   ActuatedLoopMetrics checkActuatedLoop(
@@ -196,9 +251,15 @@ namespace aerial_control
       {
         throw std::runtime_error(caseDefinition.name + ": invalid recorded command or actual wrench");
       }
-      const std::size_t expectedControlCount = previousControlCount + (sample.controlUpdated ? 1U : 0U);
-      if (sample.numControlUpdates != expectedControlCount ||
-          (index == samples.size() - 1U && sample.controlUpdated))
+      // 根据固定规格独立核对采样标记；终点即使是 20 的倍数也不更新（G）。
+      const bool expectedControlUpdated = caseDefinition.enableRollRateControl &&
+                                          index < caseDefinition.numIntegrationSteps && index % 20U == 0U;
+      const std::size_t expectedControlCount = previousControlCount + (expectedControlUpdated ? 1U : 0U);
+      const double expectedReferenceRateRadps = caseDefinition.enableRollRateControl ? 0.5 : 0.0;
+      if (sample.controlUpdated != expectedControlUpdated || sample.numControlUpdates != expectedControlCount ||
+          sample.referenceRateRadps != expectedReferenceRateRadps ||
+          !std::isfinite(sample.rawRollMomentRequestNm) || !std::isfinite(sample.limitedRollMomentRequestNm) ||
+          sample.limitedRollMomentRequestNm != sample.allocation.requestedWrench.momentBodyNm(0))
       {
         throw std::runtime_error(caseDefinition.name + ": inconsistent control update record");
       }
@@ -208,6 +269,18 @@ namespace aerial_control
         throw std::runtime_error(caseDefinition.name + ": command changed without a control update");
       }
       previousControlCount = sample.numControlUpdates;
+      if (sample.controlUpdated && sample.rawRollMomentRequestNm != sample.limitedRollMomentRequestNm)
+      {
+        ++metrics.numControllerLimitedUpdates;
+      }
+      // 开环只统计初次分配，闭环只统计实际更新时刻，避免把保持样本重复计数（G）。
+      if ((index == 0U || sample.controlUpdated) &&
+          (sample.allocation.rawRotorThrustN.array() != sample.allocation.limitedRotorThrustN.array()).any())
+      {
+        ++metrics.numAllocationClippedUpdates;
+      }
+      const double rollLagMomentNm = sample.allocation.reconstructedWrench.momentBodyNm(0) - sample.actualWrench.momentBodyNm(0);
+      metrics.maxAbsRollLagMomentNm = std::max(metrics.maxAbsRollLagMomentNm, std::abs(rollLagMomentNm));
       metrics.maxPositionChangeM = std::max(metrics.maxPositionChangeM, (sample.state.head<3>() - initialPositionM).cwiseAbs().maxCoeff());
       metrics.maxVelocityMps = std::max(metrics.maxVelocityMps, sample.state.segment<3>(3).cwiseAbs().maxCoeff());
       metrics.maxQuaternionNormError = std::max(metrics.maxQuaternionNormError, quaternionNormError);
@@ -380,7 +453,7 @@ namespace aerial_control
     {
       writeActuatedCsvHeader(std::cout);
     }
-    const std::vector<ActuatedRigidBodyCase> cases = makeActuatedOpenLoopCases();
+    const std::vector<ActuatedRigidBodyCase> cases = makeActuatedCases();
     std::size_t totalSamples = 0U;
     for (const ActuatedRigidBodyCase &caseDefinition : cases)
     {
@@ -414,7 +487,19 @@ namespace aerial_control
                     << " final_actual_mx_nm=" << last.actualWrench.momentBodyNm(0)
                     << " final_omega_x_radps=" << last.state(10)
                     << " max_raw_q_norm_error=" << metrics.maxRawQuaternionNormError << " max_q_norm_error=" << metrics.maxQuaternionNormError
-                    << " loop_validation=PASS numerical_validation=pending\n";
+                    << " roll_rate_control_enabled=" << (caseDefinition.enableRollRateControl ? 1 : 0)
+                    << " reference_rate_radps=" << last.referenceRateRadps
+                    << " control_updates=" << last.numControlUpdates
+                    << " controller_limited_updates=" << metrics.numControllerLimitedUpdates
+                    << " allocation_clipped_updates=" << metrics.numAllocationClippedUpdates
+                    << " initial_raw_roll_moment_request_nm=" << initial.rawRollMomentRequestNm
+                    << " initial_limited_roll_moment_request_nm=" << initial.limitedRollMomentRequestNm
+                    << " max_abs_roll_lag_moment_nm=" << metrics.maxAbsRollLagMomentNm;
+      if (caseDefinition.enableRollRateControl)
+      {
+        summaryOutput << " final_rate_error_radps=" << last.referenceRateRadps - last.state(10);
+      }
+      summaryOutput << " loop_validation=PASS numerical_validation=pending\n";
     }
     csvOutput.flush();
     if (!csvOutput)
