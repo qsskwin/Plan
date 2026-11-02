@@ -1,0 +1,19 @@
+{
+    "executor":  "Codex source/static checks (G)",
+    "cpp_cmake_ctest_execution":  "none",
+    "original_rk4_code_preserved":  true,
+    "case_names":  [
+                       "hover_hold",
+                       "zero_speed_startup",
+                       "open_loop_roll"
+                   ],
+    "planned_samples_per_case":  2001,
+    "planned_total_samples":  6003,
+    "csv_columns":  70,
+    "cmake_unchanged":  true,
+    "combination_derivative_unchanged":  true,
+    "old_symmetric_analyzer_unchanged":  true,
+    "old_input_csv_unchanged":  true,
+    "source_sha256":  "8aa8a1f87cce3e3da97e02d307d61ea53a2b24f0b99c752b37ec454e6314d8a9",
+    "result":  "PASS"
+}

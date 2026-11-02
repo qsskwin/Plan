@@ -15,5 +15,8 @@
     "C_Cpp.clang_format_sortIncludes": true,
     "[cpp]": {
         "editor.defaultFormatter": "ms-vscode.cpptools"
+    },
+    "cmake.debugConfig": {
+        "visualizerFile": "${workspaceFolder}/aerial-control-lab/build/windows-mingw-gcc-debug/_deps/eigen-src/debug/msvc/eigen.natvis"
     }
 }

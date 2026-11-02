@@ -86,7 +86,7 @@ namespace aerial_control
     state.segment<4>(6) /= initialQuaternionNorm;
 
     const ActuatedRigidBodyParameters parameters = caseDefinition.parameters;
-    // 当前两个开环工况只在开始分配一次；命令在整个工况内保持。
+    // 当前开环工况均只在开始分配一次；命令在整个工况内保持。
     const StaticAllocationResult allocation = allocateStaticWrench(caseDefinition.requestedWrench, parameters.actuator);
     const Eigen::Vector4d heldCommandRadps = allocation.commandRotorSpeedRadps;
 
@@ -135,6 +135,7 @@ namespace aerial_control
     const double hoverThrustN = parameters.rigidBody.translation.massKg * kStandardGravityMps2;
     const double hoverSpeedRadps = std::sqrt(hoverThrustN / (4.0 * parameters.actuator.thrustCoefficientNPerRadpsSquared));
     const RigidBodyInput requestedWrench{hoverThrustN, Eigen::Vector3d::Zero()};
+    const RigidBodyInput rollRequestedWrench{hoverThrustN, Eigen::Vector3d{0.04, 0.0, 0.0}};
 
     StateVector hoverState = StateVector::Zero(17);
     hoverState(6) = 1.0;
@@ -142,7 +143,11 @@ namespace aerial_control
     StateVector startupState = hoverState;
     startupState.tail<4>().setZero();
 
-    return {ActuatedRigidBodyCase{"hover_hold", hoverState, parameters, requestedWrench, 0.001, 2000U}, ActuatedRigidBodyCase{"zero_speed_startup", startupState, parameters, requestedWrench, 0.001, 2000U}};
+    // 固定滚转工况按本人明确要求接入（G），初始实际转速仍取悬停值。
+    return {
+        ActuatedRigidBodyCase{"hover_hold", hoverState, parameters, requestedWrench, 0.001, 2000U},
+        ActuatedRigidBodyCase{"zero_speed_startup", startupState, parameters, requestedWrench, 0.001, 2000U},
+        ActuatedRigidBodyCase{"open_loop_roll", hoverState, parameters, rollRequestedWrench, 0.001, 2000U}};
   }
 
   // 下列检查、字段整理及导出由 Codex 提供（G），不代替独立数值参考。
@@ -403,6 +408,11 @@ namespace aerial_control
                     << " final_down_position_m=" << last.state(2) << " final_down_velocity_mps=" << last.state(5)
                     << " max_position_change_m=" << metrics.maxPositionChangeM << " max_velocity_mps=" << metrics.maxVelocityMps
                     << " max_actual_moment_nm=" << metrics.maxActualMomentNm
+                    << " command_speed_3_radps=" << initial.allocation.commandRotorSpeedRadps(2)
+                    << " static_mx_nm=" << initial.allocation.reconstructedWrench.momentBodyNm(0)
+                    << " initial_actual_mx_nm=" << initial.actualWrench.momentBodyNm(0)
+                    << " final_actual_mx_nm=" << last.actualWrench.momentBodyNm(0)
+                    << " final_omega_x_radps=" << last.state(10)
                     << " max_raw_q_norm_error=" << metrics.maxRawQuaternionNormError << " max_q_norm_error=" << metrics.maxQuaternionNormError
                     << " loop_validation=PASS numerical_validation=pending\n";
     }

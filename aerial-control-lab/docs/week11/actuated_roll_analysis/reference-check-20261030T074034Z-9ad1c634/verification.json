@@ -1,0 +1,196 @@
+{
+  "executor": "Codex Python offline reference/analysis (G)",
+  "scope": "reference/checker self-check only",
+  "cpp_execution": "this script never executes C++, CMake or CTest",
+  "not_covered": "closed loops, general three-axis case coverage, full CTest, real motors/flight",
+  "numpy_version": "1.26.4",
+  "scipy_version": "1.13.1",
+  "analyzer_sha256": "c847cec091d261365a3cc05a46ff4d6cfe1748d694be2b912324136920783ce3",
+  "symmetric_analyzer_sha256": "d8cdd780b1f1a555ead87d816a50a06894460c695241e97d3674e3c5e8aae056",
+  "reference_precision_check": {
+    "method": "22-element DOP853 base/strict plus exact pure-roll motor/rate/attitude",
+    "base_settings": {
+      "rtol": 1e-11,
+      "atol": 1e-13,
+      "max_step": 0.002
+    },
+    "strict_settings": {
+      "rtol": 1e-12,
+      "atol": 1e-14,
+      "max_step": 0.001
+    },
+    "rotation_projection": false,
+    "checks": [
+      {
+        "check": "base_vs_strict_position",
+        "max_error": 6.128431095930864e-14,
+        "limit": 1e-07,
+        "unit": "m",
+        "row_index": 1959,
+        "time_s": 1.959,
+        "component_index": [
+          1
+        ],
+        "pass": true
+      },
+      {
+        "check": "base_vs_strict_velocity",
+        "max_error": 1.5543122344752192e-13,
+        "limit": 1e-07,
+        "unit": "m/s",
+        "row_index": 2000,
+        "time_s": 2.0,
+        "component_index": [
+          2
+        ],
+        "pass": true
+      },
+      {
+        "check": "base_vs_strict_angular_rate",
+        "max_error": 1.3078427230084344e-13,
+        "limit": 1e-08,
+        "unit": "rad/s",
+        "row_index": 2000,
+        "time_s": 2.0,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "check": "base_vs_strict_rotor_speed",
+        "max_error": 1.4779288903810084e-12,
+        "limit": 1e-07,
+        "unit": "rad/s",
+        "row_index": 1449,
+        "time_s": 1.449,
+        "component_index": [
+          0
+        ],
+        "pass": true
+      },
+      {
+        "check": "base_vs_strict_rotation",
+        "max_error": 6.808663902218887e-14,
+        "limit": 1e-08,
+        "unit": "Frobenius",
+        "row_index": 2000,
+        "time_s": 2.0,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "check": "base_orthogonality",
+        "max_error": 2.8261665425160164e-15,
+        "limit": 1e-10,
+        "unit": "Frobenius",
+        "row_index": 211,
+        "time_s": 0.211,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "check": "base_determinant",
+        "max_error": 1.9984014443252818e-15,
+        "limit": 1e-10,
+        "unit": "1",
+        "row_index": 194,
+        "time_s": 0.194,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "check": "strict_orthogonality",
+        "max_error": 3.7684188463271914e-15,
+        "limit": 1e-10,
+        "unit": "Frobenius",
+        "row_index": 1583,
+        "time_s": 1.583,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "check": "strict_determinant",
+        "max_error": 2.6645352591003757e-15,
+        "limit": 1e-10,
+        "unit": "1",
+        "row_index": 1426,
+        "time_s": 1.426,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "check": "motor_vs_closed_form",
+        "max_error": 1.3642420526593924e-12,
+        "limit": 1e-07,
+        "unit": "rad/s",
+        "row_index": 1613,
+        "time_s": 1.613,
+        "component_index": [
+          2
+        ],
+        "pass": true
+      },
+      {
+        "check": "roll_rate_vs_closed_form",
+        "max_error": 1.1501910535116622e-13,
+        "limit": 1e-08,
+        "unit": "rad/s",
+        "row_index": 2000,
+        "time_s": 2.0,
+        "component_index": [],
+        "pass": true
+      },
+      {
+        "check": "rotation_vs_closed_form",
+        "max_error": 4.5830834813118826e-14,
+        "limit": 1e-08,
+        "unit": "Frobenius",
+        "row_index": 1998,
+        "time_s": 1.998,
+        "component_index": [],
+        "pass": true
+      }
+    ],
+    "pass": true
+  },
+  "checker_self_check": {
+    "scope": "reference-only synthetic fixtures; no C++ execution or CTest",
+    "checks": [
+      {
+        "fixture": "independent_reference_only",
+        "accepted": true
+      },
+      {
+        "mutation": "wrong_command",
+        "rejected": true
+      },
+      {
+        "mutation": "static_moment_used_as_actual",
+        "rejected": true
+      },
+      {
+        "mutation": "wrong_roll_rate",
+        "rejected": true
+      },
+      {
+        "mutation": "wrong_down_velocity",
+        "rejected": true
+      },
+      {
+        "mutation": "shifted_time",
+        "rejected": true
+      },
+      {
+        "mutation": "extra_control_update",
+        "rejected": true
+      },
+      {
+        "mutation": "q_sign_flip_same_orientation",
+        "accepted": true
+      }
+    ],
+    "pass": true
+  },
+  "pass": true
+}

@@ -1,0 +1,345 @@
+{
+  "client_date": "2026-10-31",
+  "observations_executor": "user operating the plugin debugger (H)",
+  "observation_source": "user messages and the initial wrench screenshot; manually transcribed scalar values",
+  "checker_executor": "Codex offline scalar arithmetic (G)",
+  "cpp_cmake_ctest_execution_by_codex": false,
+  "scope": "first RK4 step of open_loop_roll; roll acceleration/Mx and representative motors 1/3 only",
+  "not_observed": "k3/k4 timeS was not separately reported; not every component of the 17-dimensional derivative was transcribed",
+  "expected_time_source": "current rk4Step source and instructed call sequence; separate from reported time readings",
+  "command_source": "saved, previously validated three-case CSV analysis; not new debugger command readings",
+  "command_radps": [
+    600.5649899787154,
+    600.5649899787154,
+    612.225810311739,
+    612.225810311739
+  ],
+  "tau_m_s": 0.05,
+  "dt_s": 0.001,
+  "inertia_x_kg_m2": 0.04,
+  "stages": [
+    {
+      "stage": "k1",
+      "reported_time_s": 0.0,
+      "expected_time_s": 0.0,
+      "rotor_1_radps": 606.4234288020211,
+      "rotor_3_radps": 606.4234288020211,
+      "actual_mx_nm": 0.0,
+      "roll_acceleration_radps2": 0.0,
+      "motor_1_derivative_radps2": -117.16877646611465,
+      "motor_3_derivative_radps2": 116.04763019435723
+    },
+    {
+      "stage": "k2",
+      "reported_time_s": 0.0005,
+      "expected_time_s": 0.0005,
+      "rotor_1_radps": 606.3648444137881,
+      "rotor_3_radps": 606.4814526171183,
+      "actual_mx_nm": 0.00040001830381286574,
+      "roll_acceleration_radps2": 0.010000457595321643,
+      "motor_1_derivative_radps2": -115.99708870145378,
+      "motor_3_derivative_radps2": 114.88715389241406
+    },
+    {
+      "stage": "k3",
+      "reported_time_s": null,
+      "expected_time_s": 0.0005,
+      "rotor_1_radps": 606.3654302576704,
+      "rotor_3_radps": 606.4808723789673,
+      "actual_mx_nm": 0.00039601812260525726,
+      "roll_acceleration_radps2": 0.009900453065131432,
+      "motor_1_derivative_radps2": -116.00880557909932,
+      "motor_3_derivative_radps2": 114.89875865543354
+    },
+    {
+      "stage": "k4",
+      "reported_time_s": null,
+      "expected_time_s": 0.001,
+      "rotor_1_radps": 606.307419996442,
+      "rotor_3_radps": 606.5383275606765,
+      "actual_mx_nm": 0.0007921158863464228,
+      "roll_acceleration_radps2": 0.01980289715866057,
+      "motor_1_derivative_radps2": -114.84860035453266,
+      "motor_3_derivative_radps2": 113.74965502124951
+    }
+  ],
+  "checks": [
+    {
+      "stage": "k1",
+      "check": "motor_1_law",
+      "observed": -117.16877646611465,
+      "expected": -117.16877646611465,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s^2",
+      "passed": true
+    },
+    {
+      "stage": "k1",
+      "check": "motor_1_rk4_trial_state",
+      "observed": 606.4234288020211,
+      "expected": 606.4234288020211,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s",
+      "passed": true
+    },
+    {
+      "stage": "k1",
+      "check": "motor_3_law",
+      "observed": 116.04763019435723,
+      "expected": 116.04763019435723,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s^2",
+      "passed": true
+    },
+    {
+      "stage": "k1",
+      "check": "motor_3_rk4_trial_state",
+      "observed": 606.4234288020211,
+      "expected": 606.4234288020211,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s",
+      "passed": true
+    },
+    {
+      "stage": "k1",
+      "check": "roll_acceleration_from_actual_moment",
+      "observed": 0.0,
+      "expected": 0.0,
+      "absolute_error": 0.0,
+      "tolerance": 1e-12,
+      "unit": "rad/s^2",
+      "passed": true,
+      "assumption": "pure roll; zero cross-axis angular rates"
+    },
+    {
+      "stage": "k1",
+      "check": "roll_moment_from_representative_speeds",
+      "observed": 0.0,
+      "expected": 0.0,
+      "absolute_error": 0.0,
+      "tolerance": 1e-12,
+      "unit": "N m",
+      "passed": true,
+      "assumption": "symmetric pairs 1=2 and 3=4 from the configured pure-roll model; later stage channels 2/4 were not separately transcribed"
+    },
+    {
+      "stage": "k1",
+      "check": "reported_stage_time",
+      "observed": 0.0,
+      "expected": 0.0,
+      "absolute_error": 0.0,
+      "tolerance": 1e-15,
+      "unit": "s",
+      "passed": true
+    },
+    {
+      "stage": "k2",
+      "check": "motor_1_law",
+      "observed": -115.99708870145378,
+      "expected": -115.99708870145378,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s^2",
+      "passed": true
+    },
+    {
+      "stage": "k2",
+      "check": "motor_1_rk4_trial_state",
+      "observed": 606.3648444137881,
+      "expected": 606.3648444137881,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s",
+      "passed": true
+    },
+    {
+      "stage": "k2",
+      "check": "motor_3_law",
+      "observed": 114.88715389241406,
+      "expected": 114.88715389241406,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s^2",
+      "passed": true
+    },
+    {
+      "stage": "k2",
+      "check": "motor_3_rk4_trial_state",
+      "observed": 606.4814526171183,
+      "expected": 606.4814526171183,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s",
+      "passed": true
+    },
+    {
+      "stage": "k2",
+      "check": "roll_acceleration_from_actual_moment",
+      "observed": 0.010000457595321643,
+      "expected": 0.010000457595321643,
+      "absolute_error": 0.0,
+      "tolerance": 1e-12,
+      "unit": "rad/s^2",
+      "passed": true,
+      "assumption": "pure roll; zero cross-axis angular rates"
+    },
+    {
+      "stage": "k2",
+      "check": "roll_moment_from_representative_speeds",
+      "observed": 0.00040001830381286574,
+      "expected": 0.00040001830381294987,
+      "absolute_error": 8.413408858487514e-17,
+      "tolerance": 1e-12,
+      "unit": "N m",
+      "passed": true,
+      "assumption": "symmetric pairs 1=2 and 3=4 from the configured pure-roll model; later stage channels 2/4 were not separately transcribed"
+    },
+    {
+      "stage": "k2",
+      "check": "reported_stage_time",
+      "observed": 0.0005,
+      "expected": 0.0005,
+      "absolute_error": 0.0,
+      "tolerance": 1e-15,
+      "unit": "s",
+      "passed": true
+    },
+    {
+      "stage": "k3",
+      "check": "motor_1_law",
+      "observed": -116.00880557909932,
+      "expected": -116.00880557909932,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s^2",
+      "passed": true
+    },
+    {
+      "stage": "k3",
+      "check": "motor_1_rk4_trial_state",
+      "observed": 606.3654302576704,
+      "expected": 606.3654302576704,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s",
+      "passed": true
+    },
+    {
+      "stage": "k3",
+      "check": "motor_3_law",
+      "observed": 114.89875865543354,
+      "expected": 114.89875865543354,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s^2",
+      "passed": true
+    },
+    {
+      "stage": "k3",
+      "check": "motor_3_rk4_trial_state",
+      "observed": 606.4808723789673,
+      "expected": 606.4808723789673,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s",
+      "passed": true
+    },
+    {
+      "stage": "k3",
+      "check": "roll_acceleration_from_actual_moment",
+      "observed": 0.009900453065131432,
+      "expected": 0.009900453065131432,
+      "absolute_error": 0.0,
+      "tolerance": 1e-12,
+      "unit": "rad/s^2",
+      "passed": true,
+      "assumption": "pure roll; zero cross-axis angular rates"
+    },
+    {
+      "stage": "k3",
+      "check": "roll_moment_from_representative_speeds",
+      "observed": 0.00039601812260525726,
+      "expected": 0.00039601812260534194,
+      "absolute_error": 8.46761896711179e-17,
+      "tolerance": 1e-12,
+      "unit": "N m",
+      "passed": true,
+      "assumption": "symmetric pairs 1=2 and 3=4 from the configured pure-roll model; later stage channels 2/4 were not separately transcribed"
+    },
+    {
+      "stage": "k4",
+      "check": "motor_1_law",
+      "observed": -114.84860035453266,
+      "expected": -114.84860035453266,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s^2",
+      "passed": true
+    },
+    {
+      "stage": "k4",
+      "check": "motor_1_rk4_trial_state",
+      "observed": 606.307419996442,
+      "expected": 606.307419996442,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s",
+      "passed": true
+    },
+    {
+      "stage": "k4",
+      "check": "motor_3_law",
+      "observed": 113.74965502124951,
+      "expected": 113.74965502124951,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s^2",
+      "passed": true
+    },
+    {
+      "stage": "k4",
+      "check": "motor_3_rk4_trial_state",
+      "observed": 606.5383275606765,
+      "expected": 606.5383275606765,
+      "absolute_error": 0.0,
+      "tolerance": 1e-10,
+      "unit": "rad/s",
+      "passed": true
+    },
+    {
+      "stage": "k4",
+      "check": "roll_acceleration_from_actual_moment",
+      "observed": 0.01980289715866057,
+      "expected": 0.01980289715866057,
+      "absolute_error": 0.0,
+      "tolerance": 1e-12,
+      "unit": "rad/s^2",
+      "passed": true,
+      "assumption": "pure roll; zero cross-axis angular rates"
+    },
+    {
+      "stage": "k4",
+      "check": "roll_moment_from_representative_speeds",
+      "observed": 0.0007921158863464228,
+      "expected": 0.0007921158863464039,
+      "absolute_error": 1.8973538018496328e-17,
+      "tolerance": 1e-12,
+      "unit": "N m",
+      "passed": true,
+      "assumption": "symmetric pairs 1=2 and 3=4 from the configured pure-roll model; later stage channels 2/4 were not separately transcribed"
+    }
+  ],
+  "passed": true,
+  "max_motor_law_error_radps2": 0.0,
+  "max_trial_speed_error_radps": 0.0,
+  "max_moment_mapping_error_nm": 8.46761896711179e-17,
+  "source_snapshot_hashes": {
+    "cpp/src/integrators.cpp": "7c0a22e45a920b8720d65a55a6fe98a133ded9356d647b244f38b7bed65289b9",
+    "cpp/New_apps/src/actuated_rigid_body_dynamics.cpp": "d938dcd468303c8974f361a13ea1900e53cf01799cf96e2a962406237dae42ff",
+    "cpp/New_apps/apps/actuated_rigid_body_demo.cpp": "8aa8a1f87cce3e3da97e02d307d61ea53a2b24f0b99c752b37ec454e6314d8a9"
+  }
+}
