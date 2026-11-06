@@ -1,0 +1,237 @@
+{
+  "documented_on_local_date": "2026-11-05",
+  "provenance": "Codex G: analytic/numerical local-model analysis",
+  "scope": "Declared local linear model, not nonlinear C++/CTest/trajectory/hardware validation",
+  "parameters": {
+    "J_kg_m2": 0.04,
+    "motor_tau_s": 0.05,
+    "Kp_Nm_per_radps": 0.08,
+    "reference_step_radps": 0.5,
+    "control_period_s": 0.02
+  },
+  "continuous": {
+    "closed_loop_poles_per_s": [
+      -17.745966692414832,
+      -2.2540333075851664
+    ],
+    "finite_closed_loop_zeros": [],
+    "relative_degree": 2,
+    "natural_frequency_radps": 6.324555320336759,
+    "damping_ratio": 1.5811388300841898,
+    "motor_corner_radps": 20.0,
+    "gain_crossover_radps": 1.9901709835366892,
+    "gain_crossover_hz": 0.3167455496279232,
+    "phase_margin_deg": 84.31728748228102,
+    "gain_margin": "infinite: no finite -180 degree phase crossover",
+    "additional_pure_delay_margin_s": 0.7394411309832436,
+    "closed_bandwidth_exact_minus3db_radps": 2.2138749457319165,
+    "closed_bandwidth_hz": 0.35234914100053605,
+    "bandwidth_amplitude_ratio": 0.7079457843841379,
+    "maximum_sensitivity": 1.0710963900764512,
+    "maximum_sensitivity_frequency_radps": 10.56652799020397,
+    "maximum_complementary_sensitivity": 1.0,
+    "critical_damping_Kp": 0.19999999999999998,
+    "resonance_threshold_Kp": 0.39999999999999997
+  },
+  "step": {
+    "t10_s": 0.09358649043260321,
+    "t90_s": 1.0818047266348476,
+    "rise_time_10_90_s": 0.9882182362022444,
+    "settling_time_2percent_s": 1.795830519291849,
+    "settling_time_5percent_s": 1.3893188990563956,
+    "overshoot_percent": 0.0,
+    "finite_peak_time": null,
+    "final_rate_radps": 0.5,
+    "rate_at_2s_radps": 0.49368845634399355,
+    "initial_requested_torque_Nm": 0.04,
+    "initial_actual_torque_Nm": 0.0,
+    "peak_actual_torque_Nm": 0.03338908666328222,
+    "peak_actual_torque_time_s": 0.13319429006299255
+  },
+  "steady_examples": {
+    "ramp_reference_slope_radps2": 0.01,
+    "ramp_reference_error_radps": 0.005,
+    "physical_torque_disturbance_Nm": 0.001,
+    "physical_torque_disturbance_rate_offset_radps": 0.0125,
+    "sensor_bias_radps": 0.02,
+    "true_rate_with_reference_and_bias_radps": 0.48,
+    "constant_torque_for_0p01_rate_error_Nm": 0.0008
+  },
+  "actuator_initial_static": {
+    "request_limit_Nm": 0.1,
+    "request_limit_reference_error_radps": 1.25,
+    "lever_projection_m": 0.1414213562373095,
+    "hover_thrust_per_rotor_N": 3.67749375,
+    "target_thrusts_N": [
+      3.6067830718813454,
+      3.6067830718813454,
+      3.7482044281186546,
+      3.7482044281186546
+    ],
+    "command_speeds_radps": [
+      600.5649899787154,
+      600.5649899787154,
+      612.225810311739,
+      612.225810311739
+    ],
+    "maximum_command_radps": 1000.0,
+    "maximum_single_rotor_thrust_N": 10.0
+  },
+  "local_state_space": {
+    "A": [
+      [
+        0.0,
+        25.0
+      ],
+      [
+        0.0,
+        -20.0
+      ]
+    ],
+    "B": [
+      [
+        0.0
+      ],
+      [
+        20.0
+      ]
+    ],
+    "C": [
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "controllability_rank": 2,
+    "observability_rank": 2,
+    "Ad": [
+      [
+        1.0,
+        0.4120999424554509
+      ],
+      [
+        0.0,
+        0.6703200460356393
+      ]
+    ],
+    "Bd": [
+      [
+        0.08790005754454912
+      ],
+      [
+        0.3296799539643607
+      ]
+    ],
+    "Acl_d": [
+      [
+        0.9929679953964361,
+        0.4120999424554509
+      ],
+      [
+        -0.026374396317148854,
+        0.6703200460356393
+      ]
+    ],
+    "sampled_closed_loop_poles": [
+      {
+        "real": 0.9547559112956545,
+        "imag": 0.0
+      },
+      {
+        "real": 0.708532130136421,
+        "imag": 0.0
+      }
+    ],
+    "sampled_spectral_radius": 0.9547559112956545,
+    "sampled_local_rate_at_2s_radps": 0.494365440618166
+  },
+  "frequency_examples": [
+    {
+      "frequency_radps": 0.1,
+      "frequency_hz": 0.015915494309189534,
+      "loop_gain_db": 26.020491341016296,
+      "loop_phase_deg": -90.28647651027708,
+      "tracking_gain": 0.9990014663478849,
+      "tracking_phase_deg": -2.8631198155294344,
+      "physical_torque_disturbance_gain": 12.487674422352104,
+      "measurement_noise_to_true_rate_gain": 0.9990014663478849,
+      "reference_to_requested_torque_gain": 0.003996055815152674
+    },
+    {
+      "frequency_radps": 1.0,
+      "frequency_hz": 0.15915494309189535,
+      "loop_gain_db": 6.009756100357424,
+      "loop_phase_deg": -92.86240522611175,
+      "tracking_gain": 0.9126332951925509,
+      "tracking_phase_deg": -27.149681697783173,
+      "physical_torque_disturbance_gain": 11.422167183832912,
+      "measurement_noise_to_true_rate_gain": 0.9126332951925509,
+      "reference_to_requested_torque_gain": 0.03655093498826532
+    },
+    {
+      "frequency_radps": 2.0,
+      "frequency_hz": 0.3183098861837907,
+      "loop_gain_db": -0.04321373782642462,
+      "loop_phase_deg": -95.71059313749964,
+      "tracking_gain": 0.7432941462471663,
+      "tracking_phase_deg": -48.012787504183336,
+      "physical_torque_disturbance_gain": 9.337517149614078,
+      "measurement_noise_to_true_rate_gain": 0.7432941462471663,
+      "reference_to_requested_torque_gain": 0.0597601097575301
+    },
+    {
+      "frequency_radps": 10.0,
+      "frequency_hz": 1.5915494309189535,
+      "loop_gain_db": -14.948500216800939,
+      "loop_phase_deg": -116.56505117707799,
+      "tracking_gain": 0.19156525704423025,
+      "tracking_phase_deg": -106.69924423399362,
+      "physical_torque_disturbance_gain": 2.6772058554882454,
+      "measurement_noise_to_true_rate_gain": 0.19156525704423025,
+      "reference_to_requested_torque_gain": 0.08567058737562386
+    },
+    {
+      "frequency_radps": 20.0,
+      "frequency_hz": 3.183098861837907,
+      "loop_gain_db": -23.010299956639813,
+      "loop_phase_deg": -135.0,
+      "tracking_gain": 0.07432941462471662,
+      "tracking_phase_deg": -131.98721249581666,
+      "physical_torque_disturbance_gain": 1.3139708280690916,
+      "measurement_noise_to_true_rate_gain": 0.07432941462471662,
+      "reference_to_requested_torque_gain": 0.08409413299642186
+    },
+    {
+      "frequency_radps": 100.0,
+      "frequency_hz": 15.915494309189533,
+      "loop_gain_db": -48.12913356642856,
+      "loop_phase_deg": -168.6900675259798,
+      "tracking_gain": 0.003937465631919699,
+      "tracking_phase_deg": -168.64582368959003,
+      "physical_torque_disturbance_gain": 0.25096517614074365,
+      "measurement_noise_to_true_rate_gain": 0.003937465631919699,
+      "reference_to_requested_torque_gain": 0.08030885636503797
+    }
+  ],
+  "cross_checks": {
+    "frequency_formula_vs_scipy_max_relative_error": 5.775609101767889e-16,
+    "sensitivity_identity_max_error": 4.707337646312445e-16,
+    "gain_crossover_formula_vs_root": 0.0,
+    "sensitivity_peak_frequency_dual_method_error": 6.215516989982461e-09,
+    "analytic_step_vs_scipy_max_error_radps": 2.9976021664879227e-15,
+    "zoh_transition_vs_matrix_exponential_max_error": 1.1102230246251565e-16,
+    "zoh_input_vs_matrix_exponential_max_error": 1.1102230246251565e-16
+  },
+  "versions": {
+    "numpy": "1.26.4",
+    "scipy": "1.13.1",
+    "matplotlib": "3.8.4"
+  },
+  "script_sha256": "79eaff25c80e27a88c3a21c1f0e2e3d48ce943ce204e6a2a812859e29408ecc0",
+  "artifacts": {
+    "frequency_response.png": "65b447fa46a174bb4b314f50131f0e9807fe7e5da5f8d8cf7e0d014cadaaa00b",
+    "frequency_response.svg": "20b73a0224423a4102c922f61354bd16a1dff07a8a5e9675d4af4e023f3f1aff",
+    "time_and_disturbances.png": "ad57085b9329f84137141f354c7e29f7a4e8d11dac4052ffb7bcd49ca6b852d8",
+    "time_and_disturbances.svg": "bdec9e483fcdbcd1ec3434e37107b9b1305f74a8a41946beb202317b900fa28f"
+  }
+}

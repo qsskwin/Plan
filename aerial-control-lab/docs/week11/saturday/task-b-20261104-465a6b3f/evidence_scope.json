@@ -1,0 +1,103 @@
+{
+  "original_task_date": "2026-10-24",
+  "actual_execution_date": "2026-11-04",
+  "task": "Saturday B integration regression",
+  "user_report": {
+    "exact_quote": "187个汇总，全部正确",
+    "executor": "user through existing CMake plugin",
+    "preset": "windows-mingw-gcc-debug",
+    "tests_reported": 187,
+    "passed_reported": 187,
+    "failed_reported": 0,
+    "result_source": "user-reported complete summary in response to full CTest instruction; full console output not supplied"
+  },
+  "local_evidence": {
+    "executor": "Codex read-only inspection and byte-copy archive (G)",
+    "xml_tests": [
+      {
+        "name": "StaticAllocationTest.RejectsNonFiniteRequests",
+        "status": "passed"
+      }
+    ],
+    "detailed_log_scope": "latest dated detailed log and Test.xml cover the last individual test only; 22/187 is test index, not 187 results",
+    "cost_cache_entries": 210,
+    "cost_cache_scope": "historical mixed run counts; not a current full pass log or current test count",
+    "combined_dynamics_cached_entries": [
+      [
+        "ActuatedRigidBodyDynamicsTest.HoverSpeedsAndCommandsGiveZeroDerivative",
+        "2",
+        "0.005117"
+      ],
+      [
+        "ActuatedRigidBodyDynamicsTest.ZeroSpeedStartupHasGravityAndPositiveMotorDerivative",
+        "2",
+        "0.00467975"
+      ],
+      [
+        "ActuatedRigidBodyDynamicsTest.ActualRotorPatternControlsRigidBodyDerivative",
+        "2",
+        "0.0046822"
+      ],
+      [
+        "ActuatedRigidBodyDynamicsTest.ChangingCommandOnlyChangesMotorDerivativeAtSameState",
+        "2",
+        "0.0071664"
+      ],
+      [
+        "ActuatedRigidBodyDynamicsTest.AllowsNonunitStageQuaternionWithoutModifyingInputs",
+        "2",
+        "0.00604275"
+      ],
+      [
+        "ActuatedRigidBodyDynamicsTest.EnforcesCommandBoundsWithoutClampingActualSpeed",
+        "2",
+        "0.0053565"
+      ],
+      [
+        "ActuatedRigidBodyDynamicsTest.RejectsInvalidSubmodelParametersAndOverflow",
+        "2",
+        "0.00549735"
+      ],
+      [
+        "ActuatedRigidBodyDynamicsTest.RejectsWrongDimensionsAndNonfiniteInputs",
+        "2",
+        "0.0054535"
+      ]
+    ],
+    "old_undated_log_scope": "LastTest.log is dated Oct 26; not used for current run",
+    "separate_build_console_output": "not supplied; no claim about warnings"
+  },
+  "archived_files": {
+    "CTestCostData.txt": {
+      "source": "build\\windows-mingw-gcc-debug\\Testing\\Temporary\\CTestCostData.txt",
+      "source_mtime_local": "2026-11-04T11:48:24.283287",
+      "bytes": 15835,
+      "sha256": "76aaace37082b924d31840c7a371be722e67a5a477610625bdbec7692f0e53fe"
+    },
+    "LastTest_20260812-0550.log": {
+      "source": "build\\windows-mingw-gcc-debug\\Testing\\Temporary\\LastTest_20260812-0550.log",
+      "source_mtime_local": "2026-11-04T11:48:24.284288",
+      "bytes": 1731,
+      "sha256": "41c89c1633c4be134009bded988315545f7d46b76bb020ff4a8073f3ebc37b3b"
+    },
+    "Test.xml": {
+      "source": "build\\windows-mingw-gcc-debug\\Testing\\20260812-0550\\Test.xml",
+      "source_mtime_local": "2026-11-04T11:48:24.287293",
+      "bytes": 3172,
+      "sha256": "e607223204bb09f21a28355d002e85c1a09ca47cac9e5c711964bf9516e391d1"
+    }
+  },
+  "not_executed_by_codex": [
+    "C++",
+    "CMake configure/build",
+    "CTest",
+    "trajectory reference integration"
+  ],
+  "completion": {
+    "task_a": "closed within existing acceptance plus user reading feedback",
+    "task_b": "187/187 passed, 0 failed according to user plugin report; original build/demo evidence retained",
+    "task_c": "start brief explanation next",
+    "friday_tau_0_10": "explicitly skipped; remains skipped",
+    "ratings_102_543_98": "not provided"
+  }
+}

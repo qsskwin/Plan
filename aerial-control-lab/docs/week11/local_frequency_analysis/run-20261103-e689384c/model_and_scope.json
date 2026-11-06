@@ -1,0 +1,81 @@
+{
+  "executor": "Codex offline analytic calculation and plotting (G)",
+  "client_execution_date": "2026-11-03",
+  "original_task": "2026-10-23 Friday B",
+  "scope": "Bode plot of already-derived local continuous loop; no trajectory acceptance",
+  "production_csv_read": false,
+  "cpp_cmake_ctest_executed": false,
+  "model": {
+    "Jx_kg_m2": 0.04,
+    "p_gain_nm_per_radps": 0.08,
+    "motor_tau_s": 0.05,
+    "ideal_loop": "2/s",
+    "actuated_loop": "2/[s*(1+0.05*s)]",
+    "input": "perturbation signal at the error port with the loop opened for analysis",
+    "output": "body roll-rate perturbation returned by the forward path",
+    "feedback": "unity negative feedback when connected"
+  },
+  "frequency_axis": {
+    "quantity": "input signal angular frequency; not rotor speed or body roll rate",
+    "unit": "rad/s",
+    "min": 0.1,
+    "max": 100.0,
+    "samples": 801,
+    "motor_corner_radps": 20.0
+  },
+  "assumptions": [
+    "local small actual and commanded rotor-speed deviations about hover",
+    "common first-order motor time constant and fixed rotor geometry",
+    "no saturation and continuous control for this interpretation model",
+    "initial-condition responses are separate from the transfer function"
+  ],
+  "not_covered": [
+    "20 ms sampled-loop stability or margins",
+    "full nonlinear 17-state validation",
+    "tau=0.10 production case or five-case acceptance",
+    "real motors, flight readiness, or user mastery"
+  ],
+  "anchors": [
+    {
+      "ideal": {
+        "frequency_radps": 1.0,
+        "magnitude_ratio": 2.0,
+        "magnitude_db": 6.020599913279624,
+        "phase_deg": -90.0
+      },
+      "with_motor": {
+        "frequency_radps": 1.0,
+        "magnitude_ratio": 1.9975046777556893,
+        "magnitude_db": 6.009756100357424,
+        "phase_deg": -92.86240522611175
+      }
+    },
+    {
+      "ideal": {
+        "frequency_radps": 20.0,
+        "magnitude_ratio": 0.1,
+        "magnitude_db": -20.0,
+        "phase_deg": -90.0
+      },
+      "with_motor": {
+        "frequency_radps": 20.0,
+        "magnitude_ratio": 0.07071067811865477,
+        "magnitude_db": -23.010299956639813,
+        "phase_deg": -135.0
+      }
+    }
+  ],
+  "formula_cross_check": {
+    "complex_vs_scalar_magnitude_max_abs_error": 7.105427357601002e-15,
+    "complex_vs_scalar_phase_max_abs_error_deg": 2.842170943040401e-14,
+    "corner_ideal_phase_deg": -90.0,
+    "corner_actuated_phase_deg": -135.0,
+    "corner_extra_magnitude_db": -3.0102999566398125
+  },
+  "artifacts_sha256": {
+    "plot_bode.py": "1838249799e38518e63fdfc13e7e7f6a551128466978138d6790d703bacd6028",
+    "bode_samples.csv": "132d6170ab0fe61e0d664483933de524d4dfcef9af3b8c26f3b767282b086631",
+    "bode_comparison.png": "c34e4200f8d3c7eda08e2f2361482fdf9abaaa8915471c07b46a01dfb0be19c2",
+    "bode_comparison.svg": "9a2b6860c5328492bc8a5f455e280fee125711fa1db007aab341f45093beb993"
+  }
+}
