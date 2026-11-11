@@ -1,0 +1,18 @@
+{
+  "validation": "PASS",
+  "executor": "Codex offline Python (G)",
+  "cpp_executable_invoked": false,
+  "scope": "Historical user-provided summaries checked against DOP853 synthetic CSV fixtures; not new C++ trajectories",
+  "summary_fields_checked": {
+    "constant_disturbance": 25,
+    "measurement_bias": 25
+  },
+  "rejected_corruptions": {
+    "constant_disturbance:duplicate_field": "constant_disturbance: malformed or duplicate summary line: 'samples=6001'",
+    "constant_disturbance:wrong_count": "constant_disturbance: summary control_updates disagrees with CSV/physics",
+    "constant_disturbance:nonfinite_summary": "constant_disturbance: summary final_time_s disagrees with CSV/physics",
+    "measurement_bias:duplicate_field": "measurement_bias: malformed or duplicate summary line: 'samples=6001'",
+    "measurement_bias:wrong_count": "measurement_bias: summary control_updates disagrees with CSV/physics",
+    "measurement_bias:nonfinite_summary": "measurement_bias: summary final_time_s disagrees with CSV/physics"
+  }
+}

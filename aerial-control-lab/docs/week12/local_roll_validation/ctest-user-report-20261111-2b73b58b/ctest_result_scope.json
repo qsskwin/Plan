@@ -1,0 +1,41 @@
+{
+  "result": "USER_REPORTED_PASS",
+  "user_reported_passed": 210,
+  "user_reported_total": 210,
+  "user_reported_failed": 0,
+  "cpp_test_executor": "user/plugin per active task and user report",
+  "codex_executed_ctest": false,
+  "codex_executed_cpp": false,
+  "independent_log_scope": {
+    "test_result_count": 1,
+    "tests": [
+      {
+        "name": "StaticAllocationTest.RejectsNonFiniteRequests",
+        "status": "passed"
+      }
+    ],
+    "latest_log_index_and_registry_size": "22/189; single filtered test log",
+    "full_210_test_count_independently_verified": false
+  },
+  "older_LastTest_log_ignored": {
+    "modified_utc": "2026-10-26T04:27:20Z"
+  },
+  "build_warning_audit": "not provided",
+  "files": {
+    "latest_single_test.xml": {
+      "source": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\Testing\\20260812-0550\\Test.xml",
+      "sha256": "395173f182e347c07c34587e88288f43157a776571c674a15528ac09dc5859a9",
+      "modified_utc": "2026-11-11T11:56:47.585305+00:00"
+    },
+    "latest_single_test.log": {
+      "source": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\Testing\\Temporary\\LastTest_20260812-0550.log",
+      "sha256": "b69b6a0be6de4b002dac94f23000f49bedcf46cf9f86ac65f9c20904804fedf8",
+      "modified_utc": "2026-11-11T11:56:47.580152+00:00"
+    },
+    "generated_CTestTestfile.cmake": {
+      "source": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\CTestTestfile.cmake",
+      "sha256": "8f4ff9ea13f9289feb30a8950c102da20b155bccb2c17b14c7878fe47b0a801f",
+      "modified_utc": "2026-11-11T11:29:56.489668+00:00"
+    }
+  }
+}

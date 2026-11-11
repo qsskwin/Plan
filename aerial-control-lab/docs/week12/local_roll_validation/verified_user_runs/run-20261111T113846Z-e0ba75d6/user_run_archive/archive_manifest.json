@@ -1,0 +1,74 @@
+{
+  "source_run": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\build\\windows-mingw-gcc-debug\\week12_local_analysis\\run-20261111T113648Z-8ab9de8a",
+  "source_run_report": "local_roll_analysis.user_run.json",
+  "cpp_executor": "user-side run; reported by user",
+  "validation_entry_result": "PASS reported by user; no new standalone validation log provided",
+  "codex_action": "read-only CSV verification, hash audit and byte-preserving archive; no C++/CMake/CTest execution",
+  "full_ctest_result": "pending final integration run",
+  "files": {
+    "local_roll_analysis.json": {
+      "archived": "local_roll_analysis.user_run.json",
+      "sha256": "f288893d75d5a6a994d0fd72f4c7fc45c73e089db3c8547c1d356770e257fcb6",
+      "bytes": 7370
+    },
+    "baseline.csv": {
+      "archived": "csv\\baseline.csv",
+      "sha256": "710dc3fa9ef5230c286cb1f4403571b78533904c728d43a2f02211737d847af0",
+      "bytes": 807699
+    },
+    "baseline.stdout.txt": {
+      "archived": "logs\\baseline.stdout.txt",
+      "sha256": "ed68f146d4de1e73f725732ea99c2234af27f8fd34f66d0ae710669842aaa1b6",
+      "bytes": 1056
+    },
+    "baseline.stderr.txt": {
+      "archived": "logs\\baseline.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "constant_disturbance.csv": {
+      "archived": "csv\\constant_disturbance.csv",
+      "sha256": "fb33126697c0a7c56d6c7794e0791f84bdb63b1c839fe476c4371313506303ce",
+      "bytes": 845503
+    },
+    "constant_disturbance.stdout.txt": {
+      "archived": "logs\\constant_disturbance.stdout.txt",
+      "sha256": "7cb2967cba55d65d658e85366fad9ed971f37c45a646cbe3d93fe687f2ae9317",
+      "bytes": 1106
+    },
+    "constant_disturbance.stderr.txt": {
+      "archived": "logs\\constant_disturbance.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "measurement_bias.csv": {
+      "archived": "csv\\measurement_bias.csv",
+      "sha256": "715a263f608d808348e0d754a3fbbedad485fb22f0797a3c655b32bd7294463b",
+      "bytes": 825739
+    },
+    "measurement_bias.stdout.txt": {
+      "archived": "logs\\measurement_bias.stdout.txt",
+      "sha256": "cc9e593a7d45a2a41735d336ca4d308ff40a01cec0a8054701cc89ea69ef8fb4",
+      "bytes": 1074
+    },
+    "measurement_bias.stderr.txt": {
+      "archived": "logs\\measurement_bias.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "current_source:cpp/New_apps/apps/roll_rate_local_demo.cpp": {
+      "archived": "source_snapshot\\roll_rate_local_demo.cpp",
+      "sha256": "cf12ef14622e374c013c4085368038f55c40233be927e8fb9036d5506ceb9d26"
+    },
+    "current_source:python/analyze_roll_rate_local_trajectory.py": {
+      "archived": "source_snapshot\\analyze_roll_rate_local_trajectory.py",
+      "sha256": "1bc3212bb5b7eed4d80ba35311074792a108ec4d9d5e65efd8c5d0a9537be90b"
+    },
+    "current_source:CMakeLists.txt": {
+      "archived": "source_snapshot\\CMakeLists.txt",
+      "sha256": "c7273dbc792c2318f39ae2f7385f22de6e7b3bd170d5243d9f095b62d155970a"
+    }
+  },
+  "user_run_binary_sha256": "ab8305783dbdbadb67a00654edf8c2e2f6d624380147d7b8f66664fa3c83f75d",
+  "source_snapshot_scope": "current source files; binary hash recorded separately"
+}

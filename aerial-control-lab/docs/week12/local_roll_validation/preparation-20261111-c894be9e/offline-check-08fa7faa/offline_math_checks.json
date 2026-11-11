@@ -1,0 +1,54 @@
+{
+  "validation": "PASS",
+  "executor": "Codex offline Python/SciPy (G)",
+  "cpp_executable_invoked": false,
+  "cmake_or_ctest_executed": false,
+  "evidence_kind": "synthetic mathematical fixtures and verifier self-checks",
+  "reference_cross_checks": {
+    "baseline": {
+      "samples": 6001,
+      "vs_independent_DOP853": {
+        "true_rate_radps": 4.551914400963142e-15,
+        "actual_moment_x_nm": 2.2620794126737565e-15
+      },
+      "vs_augmented_matrix_exponential": {
+        "true_rate_radps": 7.216449660063518e-16,
+        "actual_moment_x_nm": 1.734723475976807e-16
+      }
+    },
+    "constant_disturbance": {
+      "samples": 6001,
+      "vs_independent_DOP853": {
+        "true_rate_radps": 3.0753177782116836e-14,
+        "actual_moment_x_nm": 3.054414360326163e-15
+      },
+      "vs_augmented_matrix_exponential": {
+        "true_rate_radps": 3.530509218307998e-14,
+        "actual_moment_x_nm": 2.7048675799168365e-15
+      }
+    },
+    "measurement_bias": {
+      "samples": 6001,
+      "vs_independent_DOP853": {
+        "true_rate_radps": 3.885780586188048e-15,
+        "actual_moment_x_nm": 2.1996293675385914e-15
+      },
+      "vs_augmented_matrix_exponential": {
+        "true_rate_radps": 4.996003610813204e-16,
+        "actual_moment_x_nm": 9.020562075079397e-17
+      }
+    }
+  },
+  "rejected_corruptions": {
+    "extra_terminal_update": "baseline: sample 6000 t=6.000: incorrect control update flag",
+    "request_changes_inside_hold": "baseline: sample 7 t=0.007: held_moment_request_nm error 0.001 exceeds 1e-08",
+    "wrong_moment_trajectory": "baseline: sample 2000 t=2.000: actual_moment_x_nm error 0.00147753388247 exceeds 1e-08",
+    "wrong_measurement": "baseline: sample 1000 t=1.000: measured_rate_radps error 0.242951774113 exceeds 1e-07",
+    "missing_endpoint": "baseline: wrong sample count",
+    "nonfinite_csv": "invalid_nonfinite.csv: row 2: non-finite actual_moment_x_nm",
+    "wrong_csv_schema": "invalid_schema.csv: unexpected CSV fields: ['time_s', 'wrong_column']"
+  },
+  "read_only_cli_report": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week12\\local_roll_validation\\preparation-20261111-c894be9e\\offline-check-08fa7faa\\verifier_results\\run-20261111T111115Z-a005a0b5\\local_roll_analysis.json",
+  "original_model_loop_export_cli_preserved": true,
+  "protected_file_hashes_unchanged": true
+}

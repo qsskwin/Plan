@@ -275,7 +275,12 @@ target_link_libraries(actuated_rigid_body_demo PRIVATE aerial_core)
 target_compile_features(actuated_rigid_body_demo PRIVATE cxx_std_17)
 aerial_enable_warnings(actuated_rigid_body_demo)
 
-
+add_executable(roll_rate_local_demo
+    cpp/New_apps/apps/roll_rate_local_demo.cpp
+)
+target_link_libraries(roll_rate_local_demo PRIVATE aerial_core)
+target_compile_features(roll_rate_local_demo PRIVATE cxx_std_17)
+aerial_enable_warnings(roll_rate_local_demo)
 # 练习目录按 WeekN/Day/task_X 分层。每个练习使用包含周、日、任务名的
 # 唯一 target 名称，避免后续新增 Week2、Mon 或 task_B 时发生重名。
 # add_subdirectory 会立即读取子目录中的 CMakeLists.txt，并为它分配对应的构建子目录。
@@ -319,6 +324,25 @@ if(BUILD_TESTING)
     add_test(NAME rigid_body_demo.validation COMMAND rigid_body_demo)
     # 验收 CSV 导出、字段、1005 行数据及五个工况的参考结果。
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
+
+    # Week12 两状态局部滚转验收；按本人本轮委托由 Codex 登记（G）。
+    add_test(NAME roll_rate_local_demo.validation
+        COMMAND roll_rate_local_demo --validate
+    )
+
+    add_test(NAME roll_rate_local_demo.trajectory_csv
+        COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/python/analyze_roll_rate_local_trajectory.py"
+                --binary "$<TARGET_FILE:roll_rate_local_demo>"
+                --output-dir "${CMAKE_CURRENT_BINARY_DIR}/week12_local_analysis"
+    )
+
+    set_tests_properties(
+        roll_rate_local_demo.validation
+        roll_rate_local_demo.trajectory_csv
+        PROPERTIES LABELS "week12;local_roll" TIMEOUT 120
+    )
+
     add_test(NAME rigid_body_demo.trajectory_csv
         COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/python/analyze_rigid_body_trajectory.py"

@@ -1,0 +1,39 @@
+{
+  "validation": "PASS",
+  "scope": "25-field user-pasted baseline summary only",
+  "executor": "user-side program run reported by user; Codex offline exact-reference summary check (G)",
+  "trailing_backslashes_treated_as_paste_separators": true,
+  "cpp_invoked_by_codex": false,
+  "ctest_executed_by_codex": false,
+  "csv_full_trajectory_provided": false,
+  "new_ctest_result_provided": false,
+  "configure_or_build_logs_provided": false,
+  "summary_fields_checked": 25,
+  "absolute_reference_errors": {
+    "integration_step_s": 0.0,
+    "control_period_s": 0.0,
+    "initial_held_moment_request_nm": 0.0,
+    "initial_actual_moment_x_nm": 0.0,
+    "external_moment_nm": 0.0,
+    "measurement_bias_radps": 0.0,
+    "initial_roll_acceleration_radps2": 0.0,
+    "initial_moment_derivative_nm_per_s": 0.0,
+    "true_rate_at_2s_radps": 3.1386004906153175e-13,
+    "final_time_s": 0.0,
+    "final_true_rate_radps": 3.3306690738754696e-16,
+    "final_measured_rate_radps": 3.3306690738754696e-16,
+    "final_held_moment_request_nm": 4.44089249554732e-17,
+    "final_actual_moment_x_nm": 3.0000437918979424e-17,
+    "last_second_mean_true_rate_radps": 2.7755575615628914e-16,
+    "last_second_mean_measured_rate_radps": 2.7755575615628914e-16,
+    "last_second_mean_actual_moment_x_nm": 1.989219818935282e-17,
+    "last_second_mean_net_moment_x_nm": 1.989219818935282e-17
+  },
+  "last_second_true_rate_error_to_0_5_radps": 2.1143727972905424e-06,
+  "last_second_abs_mean_net_moment_nm": 1.9579006622560094e-07,
+  "limits": {
+    "summary_float_reference_tolerance": 1e-12,
+    "steady_true_rate_radps": 0.0001,
+    "mean_net_moment_nm": 1e-06
+  }
+}

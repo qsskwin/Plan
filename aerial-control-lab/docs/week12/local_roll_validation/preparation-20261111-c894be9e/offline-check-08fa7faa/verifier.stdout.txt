@@ -1,0 +1,6 @@
+[PASS] baseline samples=6001 control_updates=300 max_rate_error_radps=4.55191440096e-15 max_moment_error_nm=2.26207941267e-15
+[PASS] constant_disturbance samples=6001 control_updates=300 max_rate_error_radps=3.07531777821e-14 max_moment_error_nm=3.05441436033e-15
+[PASS] measurement_bias samples=6001 control_updates=300 max_rate_error_radps=3.88578058619e-15 max_moment_error_nm=2.19962936754e-15
+local_roll_csv_validation=PASS
+analysis_json=D:\Qss\Qss\HNU\Private\Plan\aerial-control-lab\docs\week12\local_roll_validation\preparation-20261111-c894be9e\offline-check-08fa7faa\verifier_results\run-20261111T111115Z-a005a0b5\local_roll_analysis.json
+Full CTest result and personal I/H/G evidence must be recorded separately.

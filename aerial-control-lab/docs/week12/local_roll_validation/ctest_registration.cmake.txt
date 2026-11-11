@@ -1,0 +1,20 @@
+# 已按本人 2026-11-11 本轮委托由 Codex 登记到根 CMakeLists.txt（G）；本片段保留供查阅。
+# 放在 if(BUILD_TESTING) 内、已有 find_package(Python3 COMPONENTS Interpreter REQUIRED) 之后。
+# roll_rate_local_demo 目标已经登记，保留原目标定义。
+
+add_test(NAME roll_rate_local_demo.validation
+    COMMAND roll_rate_local_demo --validate
+)
+
+add_test(NAME roll_rate_local_demo.trajectory_csv
+    COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/python/analyze_roll_rate_local_trajectory.py"
+            --binary "$<TARGET_FILE:roll_rate_local_demo>"
+            --output-dir "${CMAKE_CURRENT_BINARY_DIR}/week12_local_analysis"
+)
+
+set_tests_properties(
+    roll_rate_local_demo.validation
+    roll_rate_local_demo.trajectory_csv
+    PROPERTIES LABELS "week12;local_roll" TIMEOUT 120
+)

@@ -1,0 +1,16 @@
+{
+    "preparation_date":  "2026-11-11 Asia/Shanghai",
+    "purpose":  "Week12 original Saturday validation preparation, Codex G",
+    "git_head":  "fe98872",
+    "user_leetcode_230_rating":  "B",
+    "source_before_sha256":  "26C92A34D17A9EC6BA6EE0F81BBF9882E45009F216603DCF6CF8247261A4AB4B",
+    "protected_sha256":  {
+                             "aerial-control-lab/CMakeLists.txt":  "41D10710B07C357CD31EA59EE9A868C92BC0AE0F020D2EA1327D81255E9E4AC7",
+                             "aerial-control-lab/cpp/New_apps/include/core/roll_rate_p.hpp":  "4BFBDC7D955FBFBD6662E81C1F8C372CEE423D7DF4242E0219F80E51FE07493F",
+                             "aerial-control-lab/cpp/New_apps/src/roll_rate_p.cpp":  "243B1D9CE175F4B8197DD1120ECBF0FEA5CA03C54F094FC000EF7BBFA02E0FE6",
+                             "aerial-control-lab/cpp/include/core/integrators.hpp":  "5313B799B522FC441431018E68513D0C129976DF1A444164C8A8CB74F71D57D1",
+                             "aerial-control-lab/cpp/src/integrators.cpp":  "7C0A22E45A920B8720D65A55A6FE98A133DED9356D647B244F38B7BED65289B9"
+                         },
+    "cpp_build_run_ctest":  "not executed by Codex",
+    "source_before_snapshot":  "roll_rate_local_demo.before.cpp"
+}
