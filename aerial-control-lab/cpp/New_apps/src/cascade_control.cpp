@@ -1,4 +1,5 @@
 #include "core/cascade_control.hpp"
+#include "core/rotation.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -80,10 +81,7 @@ namespace aerial_control
       const double gapNm = momentGapNm(axis);
       const double incrementNm = integralIncrementNm(axis);
       const double integralLimitNm = parameters_.maxAbsIntegralMomentNm(axis);
-      const bool freezeIntegral =
-          parameters_.enableAntiWindup &&
-          ((gapNm > toleranceNm && incrementNm > 0.0) ||
-           (gapNm < -toleranceNm && incrementNm < 0.0));
+      const bool freezeIntegral = parameters_.enableAntiWindup && ((gapNm > toleranceNm && incrementNm > 0.0) || (gapNm < -toleranceNm && incrementNm < 0.0));
 
       if (!freezeIntegral)
       {
@@ -92,8 +90,7 @@ namespace aerial_control
         {
           throw std::invalid_argument("updated integral moment must be finite");
         }
-        nextIntegralMomentNm(axis) = std::clamp(
-            candidateMomentNm, -integralLimitNm, integralLimitNm);
+        nextIntegralMomentNm(axis) = std::clamp(candidateMomentNm, -integralLimitNm, integralLimitNm);
       }
     }
     // 三轴计算完成后统一写回，供下一次 compute 使用。
@@ -103,5 +100,45 @@ namespace aerial_control
   void BodyRatePiController::reset() { integralMomentNm_.setZero(); }
 
   const Eigen::Vector3d &BodyRatePiController::integralMomentNm() const { return integralMomentNm_; }
+
+  // G 参数检查；控制律核心由本人分步填写。
+  AttitudePController::AttitudePController(AttitudePParameters parameters) : parameters_(parameters)
+  {
+    if (!parameters_.kpPerS.allFinite() || (parameters_.kpPerS.array() < 0.0).any())
+    {
+      throw std::invalid_argument("attitude P gains must be finite and nonnegative");
+    }
+    if (!parameters_.maxAbsReferenceRateRadps.allFinite() || (parameters_.maxAbsReferenceRateRadps.array() <= 0.0).any())
+    {
+      throw std::invalid_argument("attitude reference rate limits must be positive and finite");
+    }
+  }
+
+  AttitudeRateCommand AttitudePController::compute(const Eigen::Quaterniond &qNbRef, const Eigen::Quaterniond &qNb) const
+  {
+    // G 复用已有四元数输入检查和归一化。
+    const Eigen::Quaterniond qNbUnit = normalizeQuaternion(qNb);
+    const Eigen::Quaterniond qNbRefUnit = normalizeQuaternion(qNbRef);
+
+    // 相对旋转、乘积归一化和符号选择沿用 Codex 参考（G），由本人写入。
+    Eigen::Quaterniond errorQuaternion = normalizeQuaternion(qNbUnit.inverse() * qNbRefUnit);
+    if (errorQuaternion.w() < 0.0)
+    {
+      errorQuaternion.coeffs() *= -1.0;
+    }
+
+    // 返回对象准备和误差快照为 G；比例映射和逐轴限幅由本人在提示后填写（H）。
+    AttitudeRateCommand command;
+    command.errorQuaternion = errorQuaternion;
+    command.rawReferenceRateRadps = parameters_.kpPerS.cwiseProduct(2.0 * errorQuaternion.vec());
+    command.limitedReferenceRateRadps = command.rawReferenceRateRadps.cwiseMin(parameters_.maxAbsReferenceRateRadps).cwiseMax(-parameters_.maxAbsReferenceRateRadps);
+
+    // G 检查原始请求，避免运算溢出被限幅掩盖，并返回本拍结果。
+    if (!command.rawReferenceRateRadps.allFinite() || !command.limitedReferenceRateRadps.allFinite())
+    {
+      throw std::invalid_argument("computed attitude rate request must be finite");
+    }
+    return command;
+  }
 
 } // namespace aerial_control

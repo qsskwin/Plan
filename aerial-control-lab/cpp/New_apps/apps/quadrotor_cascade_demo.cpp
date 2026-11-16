@@ -2,6 +2,7 @@
 #include "core/cascade_control.hpp"
 #include "core/integrators.hpp"
 #include "core/roll_rate_p.hpp"
+#include "core/rotation.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -16,7 +17,11 @@
 namespace aerial_control
 {
 
-  // 本次仅准备周一的两个内环工况；参数、记录与普通验收外围为 G。
+  constexpr double kPi = 3.14159265358979323846;
+  constexpr double kDegreesToRadians = kPi / 180.0;
+  constexpr double kRadiansToDegrees = 180.0 / kPi;
+
+  // 周一内环与周二姿态工况；参数、记录与普通验收外围为 G。
   struct BodyRateCase
   {
     std::string name;
@@ -28,6 +33,11 @@ namespace aerial_control
     double integrationStepS = 0.001;
     std::size_t controlEveryNSteps = 20U;
     bool compareWithLegacyRollP = false;
+    // G 姿态外环的配置。
+    bool enableAttitudeControl = false;
+    AttitudePParameters attitudeController;
+    Eigen::Quaterniond qNbRefAfterStep = Eigen::Quaterniond::Identity();
+    std::size_t attitudeEveryNSteps = 40U;
   };
 
   // 记录最近一次控制更新的数据；两次更新之间保持这些量。
@@ -39,6 +49,10 @@ namespace aerial_control
     Eigen::Vector3d integralBeforeNm = Eigen::Vector3d::Zero();
     Eigen::Vector3d integralAfterNm = Eigen::Vector3d::Zero();
     std::size_t numControlUpdates = 0U;
+    // G 保存最近一次姿态更新的目标与返回结果，供两次更新之间读取。
+    Eigen::Quaterniond qNbRef = Eigen::Quaterniond::Identity();
+    AttitudeRateCommand attitudeCommand;
+    std::size_t numAttitudeControlUpdates = 0U;
   };
 
   struct BodyRateSample
@@ -48,6 +62,7 @@ namespace aerial_control
     HeldBodyRateControl control;
     bool controlUpdated;
     double rawQuaternionNormError;
+    bool attitudeUpdated;
   };
 
   ActuatedRigidBodyParameters makeBodyRateModelParameters()
@@ -87,28 +102,44 @@ namespace aerial_control
     mixedStep.referenceAfterStepRadps = Eigen::Vector3d{0.18, -0.14, 0.10};
     mixedStep.referenceStartStep = 1000U;
     mixedStep.numIntegrationSteps = 4000U;
-    return {compatibility, mixedStep};
+
+    // G 按原周二 C 配置 ZYX 欧拉角目标，进入控制器前统一使用四元数。
+    BodyRateCase attitudeStep;
+    attitudeStep.name = "attitude_step";
+    attitudeStep.model = makeBodyRateModelParameters();
+    attitudeStep.enableAttitudeControl = true;
+    attitudeStep.referenceStartStep = 1000U;
+    attitudeStep.numIntegrationSteps = 10000U;
+    const double rollRad = 8.0 * kDegreesToRadians;
+    const double pitchRad = -6.0 * kDegreesToRadians;
+    const double yawRad = 10.0 * kDegreesToRadians;
+    attitudeStep.qNbRefAfterStep =
+        Eigen::AngleAxisd(yawRad, Eigen::Vector3d::UnitZ()) *
+        Eigen::AngleAxisd(pitchRad, Eigen::Vector3d::UnitY()) *
+        Eigen::AngleAxisd(rollRad, Eigen::Vector3d::UnitX());
+    return {compatibility, mixedStep, attitudeStep};
   }
 
   // G：只做状态快照，不推进状态，也不计算新的控制请求。
-  BodyRateSample makeBodyRateSample(double timeS, const StateVector &state, const HeldBodyRateControl &control, bool controlUpdated, double rawQuaternionNormError)
+  BodyRateSample makeBodyRateSample(double timeS, const StateVector &state, const HeldBodyRateControl &control, bool controlUpdated, double rawQuaternionNormError, bool attitudeUpdated)
   {
     if (!std::isfinite(timeS) || state.size() != 17 || !state.allFinite() || !std::isfinite(rawQuaternionNormError) || rawQuaternionNormError < 0.0)
     {
       throw std::invalid_argument("body-rate sample requires finite time and a finite 17-state vector");
     }
-    return BodyRateSample{timeS, state, control, controlUpdated, rawQuaternionNormError};
+    return BodyRateSample{timeS, state, control, controlUpdated, rawQuaternionNormError, attitudeUpdated};
   }
 
   std::vector<BodyRateSample> runBodyRateCase(const BodyRateCase &caseDefinition)
   {
-    // ===== 周一内环仿真，H/G 来源见各段注释 =====
+    // ===== 内环及姿态串级仿真，H/G 来源见各段注释 =====
     // 准备：makeBodyRateInitialState、BodyRatePiController、HeldBodyRateControl、
     // 四桨保持命令、样本容器。每个工况的积分贡献从零开始。
     //
     // 循环步索引 [0, numIntegrationSteps)：
     // - 时间由步索引乘 integrationStepS 得到。
-    // - 仅在 controlEveryNSteps 的整倍数步更新控制和分配；包含 step=0。
+    // - 姿态工况先按 attitudeEveryNSteps 更新外环，再按 controlEveryNSteps 更新内环。
+    // - 两个更新周期均包含 step=0；只有角速度控制拍执行分配和积分更新。
     // - 参考在 referenceStartStep 切换；之前为零。
     // - 测量来自 state.segment<3>(10)，读取积分更新前的贡献并调用 compute。
     // - 将固定 mg 总推力与限幅后力矩组成请求，调用已有静态分配器。
@@ -123,11 +154,13 @@ namespace aerial_control
 
     StateVector state = makeBodyRateInitialState(caseDefinition.model);
     BodyRatePiController controller(caseDefinition.controller);
+    // G 准备外环对象。
+    AttitudePController attitudeController(caseDefinition.attitudeController);
     const double controlPeriodS =
         caseDefinition.integrationStepS *
         static_cast<double>(caseDefinition.controlEveryNSteps);
 
-    // G 本周内环工况使用固定的悬停总推力，单位 N。
+    // G 当前内环与姿态工况均使用固定的悬停总推力，单位 N。
     const double totalThrustN =
         caseDefinition.model.rigidBody.translation.massKg * kStandardGravityMps2;
 
@@ -167,16 +200,48 @@ namespace aerial_control
       const bool controlUpdated =
           step % caseDefinition.controlEveryNSteps == 0U;
 
-      if (controlUpdated)
+      // 每 40 步取余为零的判断来自本人回答（H）；字段接线与开关为 G。
+      const bool attitudeUpdated =
+          caseDefinition.enableAttitudeControl &&
+          step % caseDefinition.attitudeEveryNSteps == 0U;
+      if (attitudeUpdated)
       {
-        // 参考条件由 Codex 按工况配置补正（G）。
+        // G 参考切换沿用既有步索引规则，状态按 wxyz 构造当前姿态。
         if (step >= caseDefinition.referenceStartStep)
         {
-          heldControl.referenceRateRadps = caseDefinition.referenceAfterStepRadps;
+          heldControl.qNbRef = caseDefinition.qNbRefAfterStep;
         }
         else
         {
-          heldControl.referenceRateRadps.setZero();
+          heldControl.qNbRef = Eigen::Quaterniond::Identity();
+        }
+        const Eigen::Quaterniond qNb{
+            state(6), state(7), state(8), state(9)};
+
+        // 两个实参沿用本人在字段和接口提示下的回答（H）。
+        heldControl.attitudeCommand = attitudeController.compute(
+            heldControl.qNbRef, qNb);
+
+        // 限幅后参考的成员路径沿用本人在接口提示下的回答（H）。
+        heldControl.referenceRateRadps =
+            heldControl.attitudeCommand.limitedReferenceRateRadps;
+        ++heldControl.numAttitudeControlUpdates; // G 更新计数。
+      }
+
+      if (controlUpdated)
+      {
+        // G 按工况选择参考来源；姿态工况读取上方外环保存的角速度参考。
+        if (!caseDefinition.enableAttitudeControl)
+        {
+          // 参考条件沿用已审查的原周一工况。
+          if (step >= caseDefinition.referenceStartStep)
+          {
+            heldControl.referenceRateRadps = caseDefinition.referenceAfterStepRadps;
+          }
+          else
+          {
+            heldControl.referenceRateRadps.setZero();
+          }
         }
 
         // G 从整步状态读取真值反馈，并保存本拍积分更新前的快照。
@@ -208,7 +273,7 @@ namespace aerial_control
 
       // G 保存本时刻状态与本拍控制快照。
       samples.push_back(makeBodyRateSample(
-          timeS, state, heldControl, controlUpdated, sampleRawQuaternionNormError));
+          timeS, state, heldControl, controlUpdated, sampleRawQuaternionNormError, attitudeUpdated));
 
       // 前三个实参与步长含义由本人回答（H），步长成员名由 Codex 补全（G）。
       const StateVector rawNextState = rk4Step(
@@ -236,9 +301,18 @@ namespace aerial_control
         static_cast<double>(caseDefinition.numIntegrationSteps) *
         caseDefinition.integrationStepS;
     samples.push_back(makeBodyRateSample(
-        durationS, state, heldControl, false, sampleRawQuaternionNormError));
+        durationS, state, heldControl, false, sampleRawQuaternionNormError, false));
     return samples;
-    // ===== 周一内环仿真结束 =====
+    // ===== 内环及姿态串级仿真结束 =====
+  }
+
+  // G 验收使用当前姿态的最短旋转角，q 与 -q 给出相同结果；返回单位 rad。
+  double shortestAttitudeErrorRad(const Eigen::Quaterniond &qNbRef, const Eigen::Quaterniond &qNb)
+  {
+    const Eigen::Quaterniond qNbRefUnit = normalizeQuaternion(qNbRef);
+    const Eigen::Quaterniond qNbUnit = normalizeQuaternion(qNb);
+    const Eigen::Quaterniond errorQuaternion = normalizeQuaternion(qNbUnit.inverse() * qNbRefUnit);
+    return 2.0 * std::atan2(errorQuaternion.vec().norm(), std::abs(errorQuaternion.w()));
   }
 
   // G：普通结构检查、旧 P 请求对照与计划中的末段指标；只输出摘要。
@@ -250,12 +324,21 @@ namespace aerial_control
     }
     const RollRatePController legacyController(RollRatePParameters{0.08, 0.1});
     const std::size_t expectedUpdates = (caseDefinition.numIntegrationSteps + caseDefinition.controlEveryNSteps - 1U) / caseDefinition.controlEveryNSteps;
+    const std::size_t expectedAttitudeUpdates = caseDefinition.enableAttitudeControl
+                                                  ? (caseDefinition.numIntegrationSteps + caseDefinition.attitudeEveryNSteps - 1U) / caseDefinition.attitudeEveryNSteps
+                                                  : 0U;
     const double durationS = static_cast<double>(caseDefinition.numIntegrationSteps) * caseDefinition.integrationStepS;
     Eigen::Vector3d maxTailErrorRadps = Eigen::Vector3d::Zero();
+    double maxTailAttitudeErrorRad = 0.0;
+    double maxTailRateNormRadps = 0.0;
     double maxQuaternionNormError = 0.0;
+    double maxRawQuaternionNormError = 0.0;
     double maxLegacyRequestDifferenceNm = 0.0;
     double maxCommandHoldDifferenceRadps = 0.0;
+    double maxRateReferenceHoldDifferenceRadps = 0.0;
     std::size_t observedUpdates = 0U;
+    std::size_t observedAttitudeUpdates = 0U;
+    std::size_t attitudeLimitedUpdates = 0U;
     std::size_t controllerLimitedUpdates = 0U;
     std::size_t allocationClippedUpdates = 0U;
     bool checksOk = true;
@@ -268,19 +351,57 @@ namespace aerial_control
         throw std::runtime_error("sample state and control diagnostics must be finite");
       }
       const bool expectedControlUpdated = index < caseDefinition.numIntegrationSteps && index % caseDefinition.controlEveryNSteps == 0U;
+      const bool expectedAttitudeUpdated = caseDefinition.enableAttitudeControl && index < caseDefinition.numIntegrationSteps && index % caseDefinition.attitudeEveryNSteps == 0U;
       if (expectedControlUpdated)
       {
         ++observedUpdates;
       }
+      if (expectedAttitudeUpdated)
+      {
+        ++observedAttitudeUpdates;
+      }
       const double expectedTimeS = static_cast<double>(index) * caseDefinition.integrationStepS;
       checksOk = checksOk && std::abs(sample.timeS - expectedTimeS) <= 1e-12 && sample.controlUpdated == expectedControlUpdated && sample.control.numControlUpdates == observedUpdates;
+      checksOk = checksOk && sample.attitudeUpdated == expectedAttitudeUpdated && sample.control.numAttitudeControlUpdates == observedAttitudeUpdates;
       const std::size_t referenceIndex = index == caseDefinition.numIntegrationSteps ? index - 1U : index;
-      Eigen::Vector3d expectedReferenceRadps = Eigen::Vector3d::Zero();
-      if (referenceIndex >= caseDefinition.referenceStartStep)
+      if (caseDefinition.enableAttitudeControl)
       {
-        expectedReferenceRadps = caseDefinition.referenceAfterStepRadps;
+        if (!sample.control.qNbRef.coeffs().allFinite() ||
+            !sample.control.attitudeCommand.errorQuaternion.coeffs().allFinite() ||
+            !sample.control.attitudeCommand.rawReferenceRateRadps.allFinite() ||
+            !sample.control.attitudeCommand.limitedReferenceRateRadps.allFinite())
+        {
+          throw std::runtime_error("attitude reference and diagnostics must be finite");
+        }
+        Eigen::Quaterniond expectedQNbRef = Eigen::Quaterniond::Identity();
+        if (referenceIndex >= caseDefinition.referenceStartStep)
+        {
+          expectedQNbRef = caseDefinition.qNbRefAfterStep;
+        }
+        checksOk = checksOk && shortestAttitudeErrorRad(expectedQNbRef, sample.control.qNbRef) <= 1e-12;
+        checksOk = checksOk && (sample.control.referenceRateRadps - sample.control.attitudeCommand.limitedReferenceRateRadps).norm() <= 1e-12;
+        checksOk = checksOk && (sample.control.referenceRateRadps.cwiseAbs().array() <= caseDefinition.attitudeController.maxAbsReferenceRateRadps.array() + 1e-12).all();
+        if (index > 0U && !expectedAttitudeUpdated)
+        {
+          const double holdDifferenceRadps =
+              (sample.control.referenceRateRadps - samples[index - 1U].control.referenceRateRadps).cwiseAbs().maxCoeff();
+          maxRateReferenceHoldDifferenceRadps = std::max(maxRateReferenceHoldDifferenceRadps, holdDifferenceRadps);
+        }
+        if (expectedAttitudeUpdated &&
+            (sample.control.attitudeCommand.rawReferenceRateRadps - sample.control.attitudeCommand.limitedReferenceRateRadps).cwiseAbs().maxCoeff() > 1e-10)
+        {
+          ++attitudeLimitedUpdates;
+        }
       }
-      checksOk = checksOk && (sample.control.referenceRateRadps - expectedReferenceRadps).norm() <= 1e-12;
+      else
+      {
+        Eigen::Vector3d expectedReferenceRadps = Eigen::Vector3d::Zero();
+        if (referenceIndex >= caseDefinition.referenceStartStep)
+        {
+          expectedReferenceRadps = caseDefinition.referenceAfterStepRadps;
+        }
+        checksOk = checksOk && (sample.control.referenceRateRadps - expectedReferenceRadps).norm() <= 1e-12;
+      }
       const Eigen::Vector4d commandRadps = sample.control.allocation.commandRotorSpeedRadps;
       checksOk = checksOk && (commandRadps.array() >= 0.0).all() && (commandRadps.array() <= caseDefinition.model.actuator.maxRotorSpeedRadps).all() && (sample.state.tail<4>().array() >= 0.0).all() && (sample.control.command.limitedMomentNm.cwiseAbs().array() <= caseDefinition.controller.maxAbsMomentNm.array() + 1e-12).all() && (sample.control.integralAfterNm.cwiseAbs().array() <= caseDefinition.controller.maxAbsIntegralMomentNm.array() + 1e-12).all();
       if (index > 0U && !expectedControlUpdated)
@@ -289,13 +410,28 @@ namespace aerial_control
         maxCommandHoldDifferenceRadps = std::max(maxCommandHoldDifferenceRadps, holdDifferenceRadps);
       }
       maxQuaternionNormError = std::max(maxQuaternionNormError, std::abs(sample.state.segment<4>(6).norm() - 1.0));
+      maxRawQuaternionNormError = std::max(maxRawQuaternionNormError, sample.rawQuaternionNormError);
       if (sample.timeS >= durationS - 1.0)
       {
-        const Eigen::Vector3d errorRadps = caseDefinition.referenceAfterStepRadps - sample.state.segment<3>(10);
-        maxTailErrorRadps = maxTailErrorRadps.cwiseMax(errorRadps.cwiseAbs());
+        if (caseDefinition.enableAttitudeControl)
+        {
+          const Eigen::Quaterniond qNb{
+              sample.state(6), sample.state(7), sample.state(8), sample.state(9)};
+          maxTailAttitudeErrorRad = std::max(
+              maxTailAttitudeErrorRad, shortestAttitudeErrorRad(caseDefinition.qNbRefAfterStep, qNb));
+          maxTailRateNormRadps = std::max(maxTailRateNormRadps, sample.state.segment<3>(10).norm());
+        }
+        else
+        {
+          const Eigen::Vector3d errorRadps = caseDefinition.referenceAfterStepRadps - sample.state.segment<3>(10);
+          maxTailErrorRadps = maxTailErrorRadps.cwiseMax(errorRadps.cwiseAbs());
+        }
       }
       if (expectedControlUpdated)
       {
+        // G 核对同一时刻的内环确实使用当前保存的外环参考与本拍反馈。
+        const Eigen::Vector3d expectedRateErrorRadps = sample.control.referenceRateRadps - sample.state.segment<3>(10);
+        checksOk = checksOk && (sample.control.command.rateErrorRadps - expectedRateErrorRadps).norm() <= 1e-12;
         if ((sample.control.command.rawMomentNm - sample.control.command.limitedMomentNm).cwiseAbs().maxCoeff() > 1e-10)
         {
           ++controllerLimitedUpdates;
@@ -317,30 +453,71 @@ namespace aerial_control
 
     const BodyRateSample &firstStepSample = samples[caseDefinition.referenceStartStep];
     const RigidBodyInput firstActualWrench = rotorSpeedsToWrench(firstStepSample.state.tail<4>(), caseDefinition.model.actuator);
-    Eigen::Vector3d expectedFirstRawMomentNm{0.0432, -0.0252, 0.0240};
-    if (caseDefinition.compareWithLegacyRollP)
+    checksOk = checksOk && firstActualWrench.momentBodyNm.norm() <= 1e-10 &&
+               observedUpdates == expectedUpdates && observedAttitudeUpdates == expectedAttitudeUpdates &&
+               maxQuaternionNormError <= 1e-12 && maxRawQuaternionNormError <= 1e-12 &&
+               maxCommandHoldDifferenceRadps <= 1e-12;
+    if (caseDefinition.enableAttitudeControl)
     {
-      expectedFirstRawMomentNm = Eigen::Vector3d{0.04, 0.0, 0.0};
-    }
-    checksOk = checksOk && (firstStepSample.control.command.rawMomentNm - expectedFirstRawMomentNm).norm() <= 1e-10 && firstActualWrench.momentBodyNm.norm() <= 1e-10 && observedUpdates == expectedUpdates && maxQuaternionNormError <= 1e-12 && maxCommandHoldDifferenceRadps <= 1e-12;
-    const std::size_t directionIndex = std::min(caseDefinition.referenceStartStep + caseDefinition.controlEveryNSteps, caseDefinition.numIntegrationSteps);
-    for (int axis = 0; axis < 3; ++axis)
-    {
-      if (caseDefinition.referenceAfterStepRadps(axis) != 0.0)
-      {
-        checksOk = checksOk && samples[directionIndex].state(10 + axis) * caseDefinition.referenceAfterStepRadps(axis) > 0.0;
-      }
-    }
-    if (caseDefinition.compareWithLegacyRollP)
-    {
-      checksOk = checksOk && maxLegacyRequestDifferenceNm <= 1e-12;
+      checksOk = checksOk && maxTailAttitudeErrorRad <= 1.5 * kDegreesToRadians && maxTailRateNormRadps <= 0.06 && maxRateReferenceHoldDifferenceRadps <= 1e-12;
     }
     else
     {
-      checksOk = checksOk && (maxTailErrorRadps.array() <= 0.025).all();
+      Eigen::Vector3d expectedFirstRawMomentNm{0.0432, -0.0252, 0.0240};
+      if (caseDefinition.compareWithLegacyRollP)
+      {
+        expectedFirstRawMomentNm = Eigen::Vector3d{0.04, 0.0, 0.0};
+      }
+      checksOk = checksOk && (firstStepSample.control.command.rawMomentNm - expectedFirstRawMomentNm).norm() <= 1e-10;
+      const std::size_t directionIndex = std::min(caseDefinition.referenceStartStep + caseDefinition.controlEveryNSteps, caseDefinition.numIntegrationSteps);
+      for (int axis = 0; axis < 3; ++axis)
+      {
+        if (caseDefinition.referenceAfterStepRadps(axis) != 0.0)
+        {
+          checksOk = checksOk && samples[directionIndex].state(10 + axis) * caseDefinition.referenceAfterStepRadps(axis) > 0.0;
+        }
+      }
+      if (caseDefinition.compareWithLegacyRollP)
+      {
+        checksOk = checksOk && maxLegacyRequestDifferenceNm <= 1e-12;
+      }
+      else
+      {
+        checksOk = checksOk && (maxTailErrorRadps.array() <= 0.025).all();
+      }
     }
 
-    std::cout << std::setprecision(10) << "case=" << caseDefinition.name << " integration_steps=" << caseDefinition.numIntegrationSteps << " samples=" << samples.size() << " control_updates=" << observedUpdates << " expected_control_updates=" << expectedUpdates << " max_tail_error_radps=[" << maxTailErrorRadps.transpose() << ']' << " final_rate_radps=[" << samples.back().state.segment<3>(10).transpose() << ']' << " first_raw_moment_nm=[" << firstStepSample.control.command.rawMomentNm.transpose() << ']' << " first_actual_moment_nm=[" << firstActualWrench.momentBodyNm.transpose() << ']' << " max_quaternion_norm_error=" << maxQuaternionNormError << " max_command_hold_difference_radps=" << maxCommandHoldDifferenceRadps << " controller_limited_updates=" << controllerLimitedUpdates << " allocation_clipped_updates=" << allocationClippedUpdates;
+    std::cout << std::setprecision(10) << "case=" << caseDefinition.name
+              << " integration_steps=" << caseDefinition.numIntegrationSteps
+              << " samples=" << samples.size()
+              << " control_updates=" << observedUpdates
+              << " expected_control_updates=" << expectedUpdates;
+    if (caseDefinition.enableAttitudeControl)
+    {
+      const Eigen::Quaterniond finalQNb{
+          samples.back().state(6), samples.back().state(7), samples.back().state(8), samples.back().state(9)};
+      std::cout << " attitude_updates=" << observedAttitudeUpdates
+                << " expected_attitude_updates=" << expectedAttitudeUpdates
+                << " max_tail_attitude_error_deg=" << maxTailAttitudeErrorRad * kRadiansToDegrees
+                << " max_tail_rate_norm_radps=" << maxTailRateNormRadps
+                << " final_attitude_error_deg=" << shortestAttitudeErrorRad(caseDefinition.qNbRefAfterStep, finalQNb) * kRadiansToDegrees
+                << " first_reference_rate_radps=[" << firstStepSample.control.referenceRateRadps.transpose() << ']'
+                << " max_rate_reference_hold_difference_radps=" << maxRateReferenceHoldDifferenceRadps
+                << " attitude_limited_updates=" << attitudeLimitedUpdates;
+    }
+    else
+    {
+      std::cout << " max_tail_error_radps=[" << maxTailErrorRadps.transpose() << ']';
+    }
+
+    std::cout << " final_rate_radps=[" << samples.back().state.segment<3>(10).transpose() << ']'
+              << " first_raw_moment_nm=[" << firstStepSample.control.command.rawMomentNm.transpose() << ']'
+              << " first_actual_moment_nm=[" << firstActualWrench.momentBodyNm.transpose() << ']'
+              << " max_quaternion_norm_error=" << maxQuaternionNormError
+              << " max_raw_quaternion_norm_error=" << maxRawQuaternionNormError
+              << " max_command_hold_difference_radps=" << maxCommandHoldDifferenceRadps
+              << " controller_limited_updates=" << controllerLimitedUpdates
+              << " allocation_clipped_updates=" << allocationClippedUpdates;
     if (caseDefinition.compareWithLegacyRollP)
     {
       std::cout << " max_legacy_request_difference_nm=" << maxLegacyRequestDifferenceNm;
@@ -363,8 +540,8 @@ int main(int argc, char *argv[])
       if (argument == "--help")
       {
         std::cout << "quadrotor_cascade_demo [--case NAME] [--validate]\n"
-                  << "Cases: rate_p_compatibility, body_rate_step\n"
-                  << "No arguments: body_rate_step summary. --validate alone: both cases.\n";
+                  << "Cases: rate_p_compatibility, body_rate_step, attitude_step\n"
+                  << "No arguments: body_rate_step summary. --validate alone: all cases.\n";
         return 0;
       }
       if (argument == "--validate")

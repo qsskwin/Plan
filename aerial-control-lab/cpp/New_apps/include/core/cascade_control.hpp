@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Eigen/Core>
+#include <Eigen/Geometry>
 
 namespace aerial_control
 {
@@ -48,6 +49,34 @@ namespace aerial_control
     BodyRatePiParameters parameters_;
     // 已经包含 Ki 的力矩贡献，单位 N*m；不保存未乘 Ki 的误差积分。
     Eigen::Vector3d integralMomentNm_ = Eigen::Vector3d::Zero();
+  };
+
+  // 周二姿态环的参数和接口骨架由 Codex 提供（G）。
+  struct AttitudePParameters
+  {
+    Eigen::Vector3d kpPerS{2.0, 2.0, 1.5};
+    Eigen::Vector3d maxAbsReferenceRateRadps{0.8, 0.8, 0.6};
+  };
+
+  struct AttitudeRateCommand
+  {
+    Eigen::Quaterniond errorQuaternion = Eigen::Quaterniond::Identity();
+    Eigen::Vector3d rawReferenceRateRadps = Eigen::Vector3d::Zero();
+    Eigen::Vector3d limitedReferenceRateRadps = Eigen::Vector3d::Zero();
+  };
+
+  class AttitudePController
+  {
+  public:
+    explicit AttitudePController(AttitudePParameters parameters);
+
+    // 输入均为 B->N 四元数，内部归一化；输出为当前 FRD 机体系角速度参考。
+    // 由仿真调度在每个 40 ms 姿态控制拍调用一次。
+    AttitudeRateCommand compute(const Eigen::Quaterniond &qNbRef,
+                                const Eigen::Quaterniond &qNb) const;
+
+  private:
+    AttitudePParameters parameters_;
   };
 
 } // namespace aerial_control
