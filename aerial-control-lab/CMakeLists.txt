@@ -172,6 +172,7 @@ add_library(aerial_core
     cpp/New_apps/src/motor_lag.cpp
     cpp/New_apps/src/quadrotor_actuator.cpp
     cpp/New_apps/src/actuated_rigid_body_dynamics.cpp
+    cpp/New_apps/src/cascade_control.cpp
 )
 
 # 设置 aerial_core 的公共头文件搜索路径。
@@ -225,6 +226,15 @@ add_executable(altitude_pd_demo
 target_link_libraries(altitude_pd_demo PRIVATE aerial_core)
 target_compile_features(altitude_pd_demo PRIVATE cxx_std_17)
 aerial_enable_warnings(altitude_pd_demo)
+
+add_executable(quadrotor_cascade_demo
+    cpp/New_apps/apps/quadrotor_cascade_demo.cpp
+)
+target_link_libraries(quadrotor_cascade_demo PRIVATE aerial_core)
+target_compile_features(quadrotor_cascade_demo PRIVATE cxx_std_17)
+aerial_enable_warnings(quadrotor_cascade_demo)
+
+
 
 add_executable(attitude_kinematics_demo
     cpp/apps/attitude_kinematics_demo.cpp
