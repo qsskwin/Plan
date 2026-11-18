@@ -1,4 +1,5 @@
 #include "core/cascade_control.hpp"
+#include "core/point_mass.hpp"
 #include "core/rotation.hpp"
 
 #include <algorithm>
@@ -137,6 +138,115 @@ namespace aerial_control
     if (!command.rawReferenceRateRadps.allFinite() || !command.limitedReferenceRateRadps.allFinite())
     {
       throw std::invalid_argument("computed attitude rate request must be finite");
+    }
+    return command;
+  }
+
+  // 参数与输入检查为 G，速度 P 核心按本人本次明确委托由 Codex 补齐（G）。
+  VelocityPController::VelocityPController(VelocityPParameters parameters) : parameters_(parameters)
+  {
+    if (!parameters_.kpPerS.allFinite() || (parameters_.kpPerS.array() < 0.0).any())
+    {
+      throw std::invalid_argument("velocity P gains must be finite and nonnegative");
+    }
+  }
+
+  VelocityAccelerationCommand VelocityPController::compute(const Eigen::Vector3d &referenceVelocityNedMps, const Eigen::Vector3d &measuredVelocityNedMps, const Eigen::Vector3d &feedforwardAccelerationNedMps2) const
+  {
+    if (!referenceVelocityNedMps.allFinite() || !measuredVelocityNedMps.allFinite() || !feedforwardAccelerationNedMps2.allFinite())
+    {
+      throw std::invalid_argument("velocity references, measurements and acceleration feedforward must be finite");
+    }
+
+    // 原 TODO 14 按本次委托完成（G），三个向量均用 NED 表达。
+    VelocityAccelerationCommand command;
+    // 1. 速度误差，单位 m/s；正负号决定各轴修正方向。
+    command.velocityErrorNedMps = referenceVelocityNedMps - measuredVelocityNedMps;
+    // 2. 各轴增益 s^-1 分别乘各轴速度误差，得到 m/s^2 的反馈修正。
+    command.feedbackAccelerationNedMps2 = parameters_.kpPerS.cwiseProduct(command.velocityErrorNedMps);
+    // 3. 叠加轨迹给定的加速度前馈，形成交给下一层的加速度请求。
+    command.requestedAccelerationNedMps2 = command.feedbackAccelerationNedMps2 + feedforwardAccelerationNedMps2;
+    // 重力补偿、加速度和倾角限幅由后续 accelerationToAttitude 处理。
+    if (!command.velocityErrorNedMps.allFinite() || !command.feedbackAccelerationNedMps2.allFinite() || !command.requestedAccelerationNedMps2.allFinite())
+    {
+      throw std::invalid_argument("computed velocity error and acceleration request must be finite");
+    }
+    return command;
+  }
+
+  AccelerationAttitudeCommand accelerationToAttitude(const Eigen::Vector3d &requestedAccelerationNedMps2, double yawRefRad, double massKg, const AccelerationAttitudeParameters &parameters)
+  {
+    // G 普通输入与参数检查。重力沿用已有平动模块的标准值。
+    if (!requestedAccelerationNedMps2.allFinite() || !std::isfinite(yawRefRad) || !std::isfinite(massKg) || massKg <= 0.0)
+    {
+      throw std::invalid_argument("acceleration conversion requires finite inputs and positive mass");
+    }
+    if (!std::isfinite(parameters.maxHorizontalAccelerationMps2) || parameters.maxHorizontalAccelerationMps2 < 0.0 || !std::isfinite(parameters.maxAbsDownAccelerationMps2) || parameters.maxAbsDownAccelerationMps2 < 0.0 || parameters.maxAbsDownAccelerationMps2 >= kStandardGravityMps2)
+    {
+      throw std::invalid_argument("acceleration limits must be nonnegative, with Down limit below gravity");
+    }
+    constexpr double halfPiRad = 1.57079632679489661923;
+    if (!std::isfinite(parameters.maxTiltRad) || parameters.maxTiltRad < 0.0 || parameters.maxTiltRad >= halfPiRad)
+    {
+      throw std::invalid_argument("tilt limit must be finite and in [0, pi/2)");
+    }
+
+    // TODO 9—13 按本人本次明确委托由 Codex 完成（G）。
+    // 9. 先限制 Down 加速度，再计算 s_N = g*e_D - a_cmd,N。
+    AccelerationAttitudeCommand command;
+    command.limitedAccelerationNedMps2 = requestedAccelerationNedMps2;
+    command.limitedAccelerationNedMps2(2) = std::clamp(requestedAccelerationNedMps2(2), -parameters.maxAbsDownAccelerationMps2, parameters.maxAbsDownAccelerationMps2);
+    const Eigen::Vector3d gravityNedMps2{0.0, 0.0, kStandardGravityMps2};
+    Eigen::Vector3d gravityMinusAccelerationNedMps2 = gravityNedMps2 - command.limitedAccelerationNedMps2;
+
+    // 10. s_H <= s_D*tan(maxTiltRad)，同时满足水平加速度模长上限。
+    // s_N 的水平分量与加速度请求反向，二者水平模长相同。
+    const double tiltLimitedHorizontalAccelerationMps2 = gravityMinusAccelerationNedMps2(2) * std::tan(parameters.maxTiltRad);
+    const double allowedHorizontalAccelerationMps2 = std::min(parameters.maxHorizontalAccelerationMps2, tiltLimitedHorizontalAccelerationMps2);
+
+    // 水平向量超限时，沿原方向将模长缩到允许上限。
+    const Eigen::Vector2d horizontalRequestNedMps2 = gravityMinusAccelerationNedMps2.head<2>();
+    const double horizontalAccelerationMps2 = std::hypot(horizontalRequestNedMps2(0), horizontalRequestNedMps2(1));
+    if (horizontalAccelerationMps2 > allowedHorizontalAccelerationMps2)
+    {
+      // 超限时水平向量非零。先除以最大绝对分量再归一化，兼顾很大的有限输入。
+      const double largestHorizontalComponentMps2 = horizontalRequestNedMps2.cwiseAbs().maxCoeff();
+      const Eigen::Vector2d horizontalDirection = (horizontalRequestNedMps2 / largestHorizontalComponentMps2).normalized();
+      gravityMinusAccelerationNedMps2.head<2>() = allowedHorizontalAccelerationMps2 * horizontalDirection;
+    }
+
+    // 11. 同一份限制后的 s_N 同时决定总推力大小与期望 Down 轴。
+    const double thrustAccelerationMps2 = gravityMinusAccelerationNedMps2.norm();
+    if (!std::isfinite(thrustAccelerationMps2) || thrustAccelerationMps2 <= 0.0)
+    {
+      throw std::invalid_argument("required thrust acceleration must have a positive finite norm");
+    }
+    command.totalThrustN = massKg * thrustAccelerationMps2;
+    const Eigen::Vector3d bodyDownAxisNed = gravityMinusAccelerationNedMps2 / thrustAccelerationMps2;
+
+    // 12. 水平右向辅助向量由参考航向给出，叉乘结果为未归一化的期望前轴。
+    // 输入的近悬停限制保证 Down 轴具有正的 NED Down 分量。
+    const Eigen::Vector3d horizontalRightNed{-std::sin(yawRefRad), std::cos(yawRefRad), 0.0};
+    const Eigen::Vector3d forwardAxisBeforeNormalization = horizontalRightNed.cross(bodyDownAxisNed);
+    const double forwardAxisNorm = forwardAxisBeforeNormalization.norm();
+    if (!std::isfinite(forwardAxisNorm) || forwardAxisNorm <= 0.0)
+    {
+      throw std::invalid_argument("reference heading and Down axis must define a valid forward axis");
+    }
+    const Eigen::Vector3d bodyForwardAxisNed = forwardAxisBeforeNormalization / forwardAxisNorm;
+    const Eigen::Vector3d bodyRightAxisNed = bodyDownAxisNed.cross(bodyForwardAxisNed);
+
+    // 13. B->N 矩阵的三列依次为前、右、Down 轴，均在 NED 中表达。
+    Eigen::Matrix3d rotationNbRef;
+    rotationNbRef.col(0) = bodyForwardAxisNed;
+    rotationNbRef.col(1) = bodyRightAxisNed;
+    rotationNbRef.col(2) = bodyDownAxisNed;
+    command.qNbRef = normalizeQuaternion(Eigen::Quaterniond(rotationNbRef));
+    // 从最终 s_N 反算加速度，返回的诊断请求与姿态、推力相互一致。
+    command.limitedAccelerationNedMps2 = gravityNedMps2 - gravityMinusAccelerationNedMps2;
+    if (!command.limitedAccelerationNedMps2.allFinite() || !std::isfinite(command.totalThrustN) || command.totalThrustN <= 0.0)
+    {
+      throw std::invalid_argument("converted acceleration and thrust must be finite with positive thrust");
     }
     return command;
   }
