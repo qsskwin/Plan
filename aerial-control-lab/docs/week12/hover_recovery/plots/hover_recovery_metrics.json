@@ -1,0 +1,14 @@
+{
+  "samples": 30001,
+  "tail_samples": 2001,
+  "peak_position_error_m": 0.40943386636801754,
+  "peak_position_error_time_s": 1.449,
+  "max_tail_position_error_m": 1.0718045983451229e-07,
+  "max_tail_velocity_norm_mps": 5.2487359955972625e-08,
+  "max_tail_attitude_error_deg": 1.5195009184001593e-07,
+  "max_tail_attitude_tracking_error_deg": 1.5886635978426288e-07,
+  "first_sample_time_staying_in_all_three_bands_s": 4.383,
+  "csv": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week12\\hover_recovery\\trajectory.csv",
+  "csv_sha256": "aae0ec9893441ab5b3ebd663b284022c0d01fa1cdd484e2a109203bf1c5e211a",
+  "provenance": "User-run C++ trajectory; Codex plotting and CSV-derived diagnostics (G)"
+}

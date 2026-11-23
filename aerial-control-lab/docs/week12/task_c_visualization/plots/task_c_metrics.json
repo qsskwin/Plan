@@ -1,0 +1,37 @@
+{
+  "circle_ff_on": {
+    "csv": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week12\\task_c_visualization\\circle_ff_on.csv",
+    "sha256": "e93eff1b5e2e1bca549069ca2060644527d0a08fce845c962fa183edb5dab897",
+    "samples": 48001,
+    "second_lap_samples": 24001,
+    "second_lap_position_rmse_m": 0.01647553705618406,
+    "second_lap_peak_position_error_m": 0.016475547268658724
+  },
+  "circle_ff_off": {
+    "csv": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week12\\task_c_visualization\\circle_ff_off.csv",
+    "sha256": "7c0f5a9fe5c108ea4fde9038b872adee91fc76e9ced77c9fec21c40cadae300a",
+    "samples": 48001,
+    "second_lap_samples": 24001,
+    "second_lap_position_rmse_m": 0.12399040082051732,
+    "second_lap_peak_position_error_m": 0.12399042526645446
+  },
+  "gust_recovery": {
+    "csv": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\docs\\week12\\task_c_visualization\\gust_recovery.csv",
+    "sha256": "9579b28b2fb58241536842d262847b51aa17effd85cef8ddb93139e17b727f56",
+    "samples": 24001,
+    "peak_position_error_m": 0.5043959208121155,
+    "peak_position_error_time_s": 6.893,
+    "post_gust_samples": 18001,
+    "recovered_at_time_s": 9.064,
+    "recovery_duration_s": 3.064,
+    "gust_onset_mean_acceleration_ned_mps2": [
+      0.0,
+      0.6,
+      -1.7763568394008437e-15
+    ]
+  },
+  "comparison": {
+    "rmse_reduction_percent": 86.71224792632675,
+    "provenance": "User/plugin C++ CSV; Codex read-only plotting and full-sample diagnostics (G). No C++ execution."
+  }
+}

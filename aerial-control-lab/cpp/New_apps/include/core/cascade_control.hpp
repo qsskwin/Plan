@@ -79,6 +79,38 @@ namespace aerial_control
     AttitudePParameters parameters_;
   };
 
+  // 原周三位置 P 的参数、接口与检查骨架由 Codex 提供（G）。
+  struct PositionPParameters
+  {
+    Eigen::Vector3d kpPerS{0.5, 0.5, 0.7}; // North、East、Down 三轴增益，单位 s^-1。
+    double maxHorizontalSpeedMps = 1.0; // 水平速度模长上限，单位 m/s。
+    double maxAbsDownSpeedMps = 0.6;    // Down 速度分量的对称限值，单位 m/s。
+  };
+
+  struct PositionVelocityCommand
+  {
+    Eigen::Vector3d positionErrorNedM = Eigen::Vector3d::Zero();
+    Eigen::Vector3d feedbackVelocityNedMps = Eigen::Vector3d::Zero();  // 位置误差产生的比例速度修正。
+    Eigen::Vector3d requestedVelocityNedMps = Eigen::Vector3d::Zero(); // 比例修正与速度前馈之和。
+    Eigen::Vector3d limitedVelocityNedMps = Eigen::Vector3d::Zero();   // 交给速度环的速度参考。
+  };
+
+  class PositionPController
+  {
+  public:
+    explicit PositionPController(PositionPParameters parameters);
+
+    // 三个输入均为 NED 向量，目标和实测位置的单位为 m，速度前馈为 m/s。
+    // 仿真将在 80 ms 外层控制拍先计算位置 P，再用限幅后的速度参考更新速度 P。
+    PositionVelocityCommand compute(
+        const Eigen::Vector3d &referencePositionNedM,
+        const Eigen::Vector3d &measuredPositionNedM,
+        const Eigen::Vector3d &feedforwardVelocityNedMps) const;
+
+  private:
+    PositionPParameters parameters_;
+  };
+
   // 原周三速度 P 的参数、接口与检查骨架由 Codex 提供（G）。
   struct VelocityPParameters
   {

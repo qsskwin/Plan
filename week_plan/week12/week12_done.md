@@ -316,3 +316,454 @@ case=attitude_step integration_steps=10000 samples=10001 control_updates=500 exp
 ```text
 case=velocity_step integration_steps=10000 samples=10001 control_updates=500 expected_control_updates=500 attitude_updates=250 expected_attitude_updates=250 velocity_updates=125 expected_velocity_updates=125 max_tail_velocity_error_mps=0.0003298779131 final_velocity_ned_mps=[ 0.4001560532 -0.2000779328 -0.1500000009] final_velocity_error_mps=0.0001744308844 first_reference_velocity_ned_mps=[  0.4  -0.2 -0.15] first_requested_acceleration_ned_mps2=[ 0.44 -0.22  -0.3] max_attitude_reference_hold_difference_rad=6.939105659e-18 max_total_thrust_hold_difference_n=0 max_acceleration_conversion_error_mps2=1.777440711e-15 max_reference_tilt_deg=2.794134378 acceleration_limited_updates=0 max_rate_reference_hold_difference_radps=0 attitude_limited_updates=0 final_rate_radps=[-3.795236602e-06 -7.595340312e-06  5.427837946e-07] first_raw_moment_nm=[  -0.01043435798   -0.01566079748 -0.0001702694804] first_actual_moment_nm=[0 0 0] max_quaternion_norm_error=1.110223025e-16 max_raw_quaternion_norm_error=2.220446049e-16 max_command_hold_difference_radps=0 controller_limited_updates=0 allocation_clipped_updates=0 validation=PASS
 ```
+
+## 2026-11-18｜原周三 C 位置 P 接线与短程工况准备
+
+- 位置 P 骨架、TODO 18—21 和仿真接线按本人委托实现，来源 G。本人正确给出水平请求 [0.9,1.2] 在 1 m/s 上限下的等比例缩放系数 2/3，记 H。
+- 共用 80 ms 外层更新拍。位置环读取 `state.segment<3>(0)` 的 NED 位置，速度前馈与比例速度修正相加后限幅，返回的 `limitedVelocityNedMps` 立即作为速度环参考。加速度前馈仍由速度环独立接收。
+- 新增 `position_direction` 短程工况。0.4 s 将目标切到 [1,-0.6,-0.5] m，持续观测到 1.2 s，两种前馈取零。摘要用最近一次位置更新时的样本复算速度参考，并检查三轴实际位移方向及位置误差是否减小。首拍速度参考预计 [0.50,-0.30,-0.35] m/s，加速度请求预计 [0.55,-0.33,-0.70] m/s²。
+- Codex 核对源码调用顺序、采样网格及首拍算术，预期 1200 步、1201 个样本，角速度、姿态、位置与速度共用拍分别为 60、30、15 次。差异检查通过。定向运行待本人用插件执行 `--case position_direction --validate`。
+
+## 2026-11-18｜原周三 C 短程方向检查通过与原周三收口
+
+- 本人回传 `quadrotor_cascade_demo --case position_direction --validate` 的 C++ 定向运行摘要，结果为 `position_direction_ok=true`、`validation=PASS`。Codex 对照源码、采样网格与首拍算术核对。1200 步积分、1201 个状态样本，角速度、姿态及位置与速度共用拍分别更新 60、30、15 次，与预期一致。
+- 首拍速度参考为 [0.50,-0.30,-0.35] m/s，加速度请求为 [0.55,-0.33,-0.70] m/s²，符合位置 P 串入速度 P 的预期。从目标切换到终点共观测 0.8 s，终点 NED 位置为 [0.04576576992,-0.02744481638,-0.1372842804] m，三个轴分别向北、向西、向上移动。误差范数从悬停初态的约 1.26886 m 降至 1.170446538 m。
+- 短程工况最大期望总倾角为 3.53402741 度，各类限幅及分配裁剪均为零，保持、范数与调度检查通过。A 按已有 H/G 的加速度转换方向、公式及实现记录收口，B 已通过固定速度阶跃，C 按本次位置接线和短程方向通过收口。本人水平缩放判断继续记 H，TODO 18—21 与接线记 G，C++ 运行证据来自本人回传。
+- 原周四 A 的带初始偏差 30 s 闭环悬停和 B 的 20 s 位置阶跃待分别验收。短程结果用于核对位置反馈接线和运动方向，位置收敛性能由后续长工况验证。
+
+本人回传摘要如下。
+
+```text
+case=position_direction integration_steps=1200 samples=1201 control_updates=60 expected_control_updates=60 attitude_updates=30 expected_attitude_updates=30 velocity_updates=15 expected_velocity_updates=15 reference_position_ned_m=[   1 -0.6 -0.5] final_position_ned_m=[ 0.04576576992 -0.02744481638  -0.1372842804] final_position_error_m=1.170446538 position_direction_ok=true final_velocity_ned_mps=[ 0.1875480558  -0.112484685 -0.2654568715] first_reference_velocity_ned_mps=[  0.5  -0.3 -0.35] first_requested_acceleration_ned_mps2=[ 0.55 -0.33  -0.7] max_attitude_reference_hold_difference_rad=6.939740885e-18 max_total_thrust_hold_difference_n=0 max_acceleration_conversion_error_mps2=1.780688367e-15 max_reference_tilt_deg=3.53402741 acceleration_limited_updates=0 max_rate_reference_hold_difference_radps=0 attitude_limited_updates=0 final_rate_radps=[ -0.004653270152  -0.007725753342 -0.0001957044507] first_raw_moment_nm=[  -0.01504485548   -0.01882356268 -0.0002951348496] first_actual_moment_nm=[0 0 0] max_quaternion_norm_error=1.110223025e-16 max_raw_quaternion_norm_error=2.220446049e-16 max_command_hold_difference_radps=0 controller_limited_updates=0 allocation_clipped_updates=0 validation=PASS
+```
+
+## 2026-11-19｜原周四 A 准备：首拍预测与位置、速度初态接入
+
+- 本人给出位置误差乘增益的关系，并正确判断 North 速度参考向南、当时实际 North 速度向北，按 H 保留。本人随后要求直接给出数值；Codex 给出的三轴位置误差 [-0.20,0.15,0.10] m、速度参考 [-0.10,0.075,0.070] m/s 及未触发速度限幅的说明为 G。
+- Codex 在演示工况中添加 initialPositionNedM、initialVelocityNedMps、initialQNb 三个初态字段，默认零位置、零速度及单位姿态；初态函数改为接收整个 BodyRateCase，调用处同步接线。字段、接口调整与 TODO 22 骨架来源 G，当前五个工况继续沿用默认初态。
+- 本人正确给出位置、速度切片的起始索引 0、3，记 H；并明确要求补充代码。Codex 按本次委托将两个工况向量分别赋给 state.segment<3>(0)、state.segment<3>(3)，写入与连接语句为 G，保留本人的索引判断来源。
+- 本轮证据为 Codex 源码静态回读与 git diff --check；未配置、构建、运行 C++ 或执行 CTest。带偏差悬停尚未启用，初始姿态装入 state、30 s 工况和末 2 s 指标仍待完成，原周四 A 保持准备状态。下一小步处理 initialQNb 的 wxyz 状态存放；B/C 及 LeetCode 230 本人评级待后续。
+
+## 2026-11-19｜原周四 A 接续：初始姿态写入十七维状态
+
+- 本人确认要将 q0 读入状态，并明确要求直接给出。Codex 将 caseDefinition.initialQNb 交给已有 normalizeQuaternion，得到局部 Eigen::Quaterniond q0，再按 w、x、y、z 的顺序显式构造 Eigen::Vector4d，写入 state.segment<4>(6)。归一化、分量读取和赋值表达式来源 G。
+- 初始角速度继续为零，实际四桨转速继续采用悬停值。已有五个工况的 initialQNb 默认单位四元数，初始姿态装入接口已接通；悬停工况的滚转 +4 度、俯仰 -3 度及 30 s 配置尚待加入。
+- Codex 执行源码静态回读、四元数接口及 wxyz 顺序核对、git diff --check，结果通过；历史周报前缀保留。本轮没有配置、构建、运行 C++ 或执行 CTest，原周四 A 的悬停运行及峰值、末 2 s 门槛仍待验收。
+
+## 2026-11-19｜原周四 A 接续：悬停恢复工况配置准备
+
+- 本人正确回答初始姿态按 ZYX 顺序相乘，记 H。欧拉角列出顺序、轴角构造需弧度、欧拉角与四元数转换的多解及 pitch 为正负 90 度时的奇异性说明由 Codex 提供，记 G，未追加独立推导或实现验收。
+- Codex 添加 makeHoverRecoveryCase 配置函数（G）：名称 hover_recovery，启用四环，从第 0 步跟踪原点，初始 NED 位置 [0.20,-0.15,-0.10] m、速度 [0.05,0,0] m/s，运行 30000 个 1 ms 积分步。速度、加速度前馈及参考航向均取零，沿用既有各层周期和增益。
+- 实际初始姿态由 roll/pitch/yaw=[4,-3,0] 度转换为 rad 后，以 Z、Y、X 轴角乘积构造 initialQNb；顺序关系依据本人的 H 回答，具体 API 与赋值为 G。初态函数继续提供零角速度和悬停实际桨速。
+- 本轮为配置准备，尚未调用该函数或加入可运行工况列表。现有位置分支仍只验收短程方向，峰值位置误差和末 2 s 的位置、真实速度及姿态指标待准备后再启用新工况。
+- Codex 静态回读、未接入运行列表检查及 git diff --check 通过。整数网格离线核对预期为 30000 次积分、30001 个状态样本，角速度／姿态／位置与速度共用拍为 1500／750／375 次，末 2 s 为第 28000 至 30000 个状态时刻，共 2001 个样本。上述为源码和离线预期，C++ 构建、运行与 CTest 均未执行，原周四 A 的悬停验收保持待完成。
+
+## 2026-11-19｜原周四 A 接续：30 s 悬停摘要与定向验收就绪
+
+- 本人正确选择以实际速度范数验收悬停，并说明 A 是实际速度，记 H。三维范数包含 North、East、Down 三轴，水平与竖直速度的区别、[0.03,0.04,0.02] m/s 的三维范数约 0.05385 m/s，以及末段逐样本取最大值的说明为 Codex G。
+- Codex 完成 hover_recovery 的验收开关、运行列表接入、命令行帮助和摘要外围（G）。现有五个工况配置保持原样，新工况启用四环，保持计划中的初态、增益、周期和零前馈；CMake 已有源文件与目标登记，本轮未改 CMake。
+- 验收逐个读取真实状态，累计全程最大三维位置误差，门槛为 0.8 m；在 28–30 s（包含两端）累计位置误差、实际三维速度范数和最短姿态误差的最大值，门槛分别为 0.05 m、0.05 m/s、2 度。悬停姿态门槛明确按水平、零航向比较；另输出对外环保持姿态目标的跟踪误差作为诊断。初始位置、速度、姿态、零角速度及悬停实际推力另作核对，摘要输出 initial_state_ok。
+- 固定悬停验收同时要求 30000 次积分、30001 个状态样本，角速度／姿态／位置与速度共用拍为 1500／750／375 次，末 2 s 为 2001 个样本。既有有限值、归一化前后四元数范数、命令保持、参考连接、加速度转换及限幅检查继续沿用。
+- Codex 静态回读、分隔符核对及 git diff --check 通过。与本轮前快照对比，模型参数函数、初态函数、runBodyRateCase 完整函数和姿态距离函数均逐字未变；既有五个工况配置、cascade_control.hpp/.cpp 与 CMake 文件核对未变。上述是源码证据，不代表 C++ 编译或运行。
+- Codex Python 离线核对采样网格、末段 2001 个样本、初态 ZYX 四元数与角度回算、三维速度范数以及首拍算术，结果通过。初始位置误差预计 0.2692582404 m；首拍速度参考 [-0.10,0.075,0.070] m/s，加速度请求 [-0.165,0.0825,0.14] m/s²，其中 North 计算包含实际初速 +0.05 m/s。初始 qNb 的 wxyz 算术参考为 [0.9990483607,0.03488753752,-0.02616100202,0.0009135623212]。这些均为离线参考，不是 C++ 仿真结果。
+- 下一步由本人通过现有插件，使用 windows-mingw-gcc-debug 预设构建 quadrotor_cascade_demo，再以 --case hover_recovery --validate 定向运行，保留完整一行摘要。当前未配置、构建、运行 C++ 或执行 CTest；原周四 A 的运行验收待该结果，B/C 与 LeetCode 230 本人评级仍待后续。
+
+## 2026-11-19｜原周四 A：30 s 带偏差悬停定向验收通过
+
+- 执行来源为本人通过现有插件的 C++ 定向运行，证据为本人回传的完整 hover_recovery 摘要，结果为 validation=PASS。Codex 回读当前工况和验收分支，并用 Python 解析该摘要核对计数、门槛、初态、首拍及终点算术；本轮 Codex 没有构建或运行 C++，没有执行 CTest，也未新增参数调整。
+- 30000 次积分、30001 个状态样本，角速度／姿态／位置与速度共用拍为 1500／750／375 次，末 2 s 共 2001 个状态样本，全部符合预期。initial_state_ok=true，实际初始位置 [0.20,-0.15,-0.10] m、速度 [0.05,0,0] m/s，实际初始 qNb 与 [4,-3,0] 度的 ZYX 算术参考一致。
+
+| 验收指标 | 本人运行结果 | 计划门槛 | 状态 |
+|---|---|---|---|
+| 全程最大三维位置误差 | 0.4094338664 m | 不超过 0.8 m | 通过 |
+| 末 2 s 最大位置误差 | 1.071804598e-07 m | 不超过 0.05 m | 通过 |
+| 末 2 s 最大实际三维速度范数 | 5.248735996e-08 m/s | 不超过 0.05 m/s | 通过 |
+| 末 2 s 最大姿态误差（相对水平、零航向） | 1.519500918e-07 度 | 不超过 2 度 | 通过 |
+
+- 对外环保持目标的最大末段姿态跟踪误差为 1.588663598e-07 度，作为诊断单独记录。终点位置 [2.860993465e-08,2.807607298e-08,-1.847422785e-16] m，位置误差为 4.008483796e-08 m。初始误差约 0.2692582404 m，全程峰值更大，表明恢复过程中误差曾进一步增加；摘要未提供峰值时刻和各轴峰值，不据此补写瞬态方向或恢复时间。
+- 首拍速度参考 [-0.10,0.075,0.070] m/s、加速度请求 [-0.165,0.0825,0.14] m/s² 均与离线预测一致。首拍原始力矩已非零，实际力矩仍为 [0,0,0] N·m。最大期望倾角 2.869207046 度，低于 15 度。加速度限幅、姿态角速度参考限幅、内环力矩限幅和分配裁剪计数均为零。
+- 四桨命令、总推力和角速度参考的最大保持差为零，姿态参考保持差约 3.47e-18 rad；加速度转换重构误差约 1.78e-15 m/s²。归一化后及归一化前四元数最大范数误差分别为 1.110223025e-16、2.220446049e-16，结构检查随本次定向运行通过。
+- 原周四 A 按固定教学参数下的 30 s 带偏差恢复工况收口。本人位置误差关系、North 方向、状态索引、ZYX 顺序及实际速度指标选择保留 H；Codex 提供的数值、接口、初态赋值、工况和验收外围继续记 G，本次运行通过不改写实现来源。原周四 B/C、LeetCode 230 本人评级，以及后续反例和集成 CTest 保持待完成。
+
+本人回传完整摘要如下。
+
+```text
+case=hover_recovery integration_steps=30000 samples=30001 control_updates=1500 expected_control_updates=1500 attitude_updates=750 expected_attitude_updates=750 velocity_updates=375 expected_velocity_updates=375 reference_position_ned_m=[0 0 0] final_position_ned_m=[ 2.860993465e-08  2.807607298e-08 -1.847422785e-16] final_position_error_m=4.008483796e-08 initial_state_ok=true initial_position_ned_m=[  0.2 -0.15  -0.1] initial_velocity_ned_mps=[0.05    0    0] initial_q_nb_wxyz=[   0.9990483607   0.03488753752  -0.02616100202 0.0009135623212] peak_position_error_m=0.4094338664 tail_samples=2001 max_tail_position_error_m=1.071804598e-07 max_tail_velocity_norm_mps=5.248735996e-08 max_tail_attitude_error_deg=1.519500918e-07 max_tail_attitude_tracking_error_deg=1.588663598e-07 final_velocity_ned_mps=[-1.409338736e-08 -1.381606939e-08 -4.409805469e-16] first_reference_velocity_ned_mps=[ -0.1 0.075  0.07] first_requested_acceleration_ned_mps2=[-0.165 0.0825   0.14] max_attitude_reference_hold_difference_rad=3.469446978e-18 max_total_thrust_hold_difference_n=0 max_acceleration_conversion_error_mps2=1.780688367e-15 max_reference_tilt_deg=2.869207046 acceleration_limited_updates=0 max_rate_reference_hold_difference_radps=0 attitude_limited_updates=0 final_rate_radps=[-3.378863845e-10  3.499593432e-10 -1.092613914e-10] first_raw_moment_nm=[   -0.0293921385    0.02496960742 -0.0009786377811] first_actual_moment_nm=[0 0 0] max_quaternion_norm_error=1.110223025e-16 max_raw_quaternion_norm_error=2.220446049e-16 max_command_hold_difference_radps=0 controller_limited_updates=0 allocation_clipped_updates=0 validation=PASS
+```
+
+## 2026-11-19｜原周四 A 接续：按本人要求准备姿态与轨迹演化图
+
+- 本人要求查看姿态、轨迹等演化过程。本次 CSV 与绘图具有具体分析目的：观察初始倾角恢复、位置暂态外移和四环参考到实际状态的响应；原周四 B 保持待开始。
+- 当前 hover_recovery 仅保存了一行摘要，没有本工况的完整轨迹 CSV。Codex 添加 --trajectory-csv OUTPUT.csv（G），要求显式 --case，已有输出文件不覆盖。导出读取同一次 runBodyRateCase 返回的 BodyRateSample，不额外调用 RK4 或更新控制器；共 38 列，包含十七维真实状态、各环保持参考、四桨命令及请求与实际总推力。
+- Codex 添加 python/plot_cascade_hover_trajectory.py 及 docs/week12/hover_recovery/README.md（G）。脚本只读实际 C++ CSV，准备输出前 10 s 的姿态／位置／速度／角速度，以及 30 s 空间轨迹和误差收敛图；各图保存 PNG/SVG，并从 CSV 重算峰值时刻和末段指标。四元数按项目 B->N、ZYX 转为角度，空间高度明确使用 h=-Down。
+- 静态核对表明模型、初态、工况构造、runBodyRateCase、summarizeBodyRateCase 及姿态距离函数逐字未变，CSV 写入和 Python 读取的 38 列顺序一致；git diff --check 通过。Python 导入、30001 行合成数据的读取与转换、图像导出和布局检查通过。合成数据及预览只用于临时绘图检查，明确标注 SYNTHETIC，不作为本人 C++ 轨迹或新增仿真证据。
+- 真实轨迹待本人按既有分工，通过插件用 windows-mingw-gcc-debug 构建 quadrotor_cascade_demo，以 --case hover_recovery --validate --trajectory-csv D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/docs/week12/hover_recovery/trajectory.csv 导出。Codex 未构建或运行 C++、未执行 CTest，未由摘要插值生成实际曲线；收到 CSV 后继续实际绘图与解释。原周四 A 已有运行 PASS 及 H/G 来源沿用此前记录。
+
+## 2026-11-19｜原周四 A 接续：实际悬停轨迹绘图完成
+
+- 本人通过插件完成轨迹导出，并回传 trajectory_csv=D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/docs/week12/hover_recovery/trajectory.csv trajectory_rows=30001。本次绘图读取该实际 C++ CSV，未从摘要插值或重新仿真。
+- CSV 含 38 列、30001 个 1 ms 样本，覆盖 0–30 s，末 2 s 为 2001 个样本，初态及单位四元数核对通过。文件 SHA256 为 aae0ec9893441ab5b3ebd663b284022c0d01fa1cdd484e2a109203bf1c5e211a，来源与复算结果保存在 docs/week12/hover_recovery/plots/hover_recovery_metrics.json。
+- Codex 使用 D:/anaconda/python.exe 生成 hover_recovery_transient 和 hover_recovery_overview 两组 PNG/SVG，并完成实际图片的布局回读。前 10 s 图包含 10001 个样本，显示实际姿态、位置、速度和角速度及各环保持参考；全程图使用全部样本，显示空间轨迹和误差收敛。坐标、单位、实线／虚线、对数轴、验收窗口和来源均已标注。
+- 实际位置误差峰值为 0.40943386636801754 m，发生在 1.449 s。从 4.383 s 的状态样本开始，直到 30 s，每个样本同时满足位置误差不超过 0.05 m、实际三维速度范数不超过 0.05 m/s、相对水平零航向的姿态误差不超过 2 度。该时刻是离散样本中的持续入带时刻，未扩展为采样间连续时间保证。
+- CSV 重算的全程峰值及末段位置、速度、姿态和外环目标跟踪误差，与本人此前 PASS 摘要在输出舍入范围内一致。ZYX 欧拉角和两种最短姿态转角另用 SciPy Rotation 对全部样本独立核对，结果通过。
+- 证据来源继续区分：C++ 轨迹由本人通过插件导出；CSV 审核、四元数显示转换、图、派生时刻与说明为 Codex G。Codex 本轮未构建或运行 C++，未执行 CTest；未把绘图或离线核对计为本人独立实现或掌握。原周四 A 沿用已有 PASS，B/C 与 LeetCode 230 本人评级仍待后续。
+
+## 2026-11-19｜原周四 B 准备：位置阶跃配置与参考专题来源补记
+
+- 本人围绕采样保持参考的导数、时变目标与固定目标控制、原高度 PD 的稳定性适用范围、非齐次误差方程求解和传递函数提出问题。Codex 完整回读高度PD误差方程推导.md（1476 行），沿原模型补充说明。讲解、公式推广、理想示例、符号核对和参考计算均为 G；未因本人回复“好的，继续”追加独立推导或掌握通过结论，原高度笔记未改写。
+- 旧高度 PD 对时变参考的实际误差方程为 e_ddot+kd*e_dot+kp*e=h_ref_ddot+kd*h_ref_dot；固定参考时右端为零。匀速参考在理想条件下可收敛到 kd*V/kp，通过平移误差变量证明稳态偏差的衰减。零实际初始状态下，高度闭环传递函数为 kp/(s²+kd*s+kp)，参考到误差为 (s²+kd*s)/(s²+kd*s+kp)；自然模态稳定与零跟踪误差分别讨论。上述均为 G 参考，不作为当前十七维整机稳定性证明。
+- 回到原周四 B，Codex 添加 makePositionStepCase 配置骨架（G）：名称 position_step，四环启用，标准零位置、零速度、单位姿态、悬停实际桨速初态；2 s 将 NED 目标切到 [1,-0.6,-0.5] m，运行 20 s，两种前馈和参考航向为零，沿用既有全部增益和周期。
+- 配置函数尚未加入运行列表。末 2 s 的位置误差不超过 0.10 m、实际三维速度范数不超过 0.06 m/s 的验收待接入。下一小步先由本人给出非零目标下三维位置误差范数的关系，再准备对应摘要。
+- Codex 源码回读、未接入运行列表检查、git diff --check 及整数网格离线核对通过。预期 20000 次积分、20001 个样本，角速度／姿态／位置与速度共用拍为 1000／500／250 次；2 s 与外层网格对齐，18–20 s 包含 2001 个状态样本。本轮未配置、构建、运行 C++ 或执行 CTest；原周四 A 已有 PASS 及实际绘图证据保留，B 运行验收、C 与 LeetCode 230 本人评级待后续。
+
+## 2026-11-20｜原周四 B 接续：末段验收与工况入口就绪，待本人插件运行
+
+- 本人先给出“三个位置平方再开方”的范数思路；Codex 提示非零目标下应对目标与实际之差取范数，并给出待填表达式（G）。本人随后正确填写 targetPositionNedM、actualPositionNedM 的顺序（H）。最终关系为 `(targetPositionNedM - actualPositionNedM).norm()`，单位 m；本次具体源码写入及统计外围为 Codex G，不追加独立实现或掌握结论。
+- Codex 接好 position_step 的验证开关、运行列表及 --help（G）。沿用既有配置：标准悬停初态，四环启用，2 s 切换至 NED [1,-0.6,-0.5] m，运行 20 s；实际初态、零前馈、目标及切换时刻均纳入检查。控制律、各环增益、初态构造和 runBodyRateCase 调度未改。
+- 末 2 s 对 18–20 s 的每个实际状态样本（含终点）求三维位置误差、实际三维速度范数，并分别累计最大值，门槛为 0.10 m 与 0.06 m/s；不能用单个终点值替代。方向检查沿用阶跃后净位移逐轴与切换时初始位置误差同号、最终误差减小的判据，该项不表示全过程单调。
+- 摘要输出 initial_state_ok、position_direction_ok、tail_samples、max_tail_position_error_m、max_tail_velocity_norm_mps 及已有首拍参考/加速度、保持差和各层限幅/分配裁剪次数；另补 position_limited_updates，仅按位置更新拍统计。运行后各类饱和率按该层限幅次数除以对应更新总数计算，不把出现限幅本身擅自加入失败门槛。
+- Codex 静态比对确认模型、初态构造、仿真主循环、原有工况配置、悬停验收分支及 CSV 导出函数保留；控制器头文件/源文件及 CMake 的 SHA256 与修改前一致。离线整数网格核对为 20000 次积分、20001 个样本，角速度/姿态/位置与速度共用拍 1000/500/250 次，末 2 s 共 2001 个样本，2 s 与外层控制拍对齐；git diff --check 通过。这些属于静态/离线核对，不是新的 C++ 运行结果。
+- 待本人通过插件使用 windows-mingw-gcc-debug 构建 quadrotor_cascade_demo，参数 `--case position_step --validate`，回传完整摘要后判断 B 是否通过及是否需要单组调参。Codex 本轮未配置、构建、运行 C++ 或执行 CTest。原周四 A 已有 PASS 及实际轨迹证据保留；B 运行验收、C 接口准备与 LeetCode 230 本人评级仍待后续。
+
+## 2026-11-20｜原周四 B：本人插件位置阶跃回传 PASS
+
+- 执行来源：本人在 position_step 定向验收准备后回传运行摘要，末尾为 validation=PASS。Codex 本轮仅回读验收逻辑并核对回传数值，未配置、构建、运行 C++ 或执行 CTest；运行结果不记为 Codex 执行，也不追加本人核心代码独立实现或掌握结论。
+- 证据范围：本次粘贴从 `\=500 expected_attitude_updates=500 ...` 开始，case 名称、积分步数、样本数、角速度更新次数及 attitude_updates 标签等前缀未完整收到，下方原样保留可见片段，不补写为完整原始输出。当前 position_step 的 PASS 判据包含 20000 步、20 s、1000/500/250 次更新及 2001 个末段样本；这些计数与回传 PASS 一致，但缺失前缀没有逐字复核。无需为补齐粘贴而重复运行。
+- 初态及方向：initial_state_ok=true；位置与速度均 [0,0,0]，qNb 为 [1,0,0,0]，position_direction_ok=true。首拍速度参考按源码及回传识别为 [0.5,-0.3,-0.35] m/s，加速度请求为 [0.55,-0.33,-0.7] m/s²，与既有增益和零前馈一致。方向结论仍限于验收采用的阶跃后净位移，不扩展为全过程单调性。
+- 18–20 s（含终点）共 2001 个样本：最大三维位置误差 3.095874483e-05 m ≤ 0.10 m，最大实际三维速度范数 2.210791639e-05 m/s ≤ 0.06 m/s。终点位置 [0.9999923945,-0.5999954324,-0.5000000005] m，终点位置误差 8.871672771e-06 m。Codex 用已打印坐标离线复算终点误差约 8.871674039e-06 m，差异处于打印舍入范围；该核对不产生新的仿真证据。
+- 饱和情况：位置/加速度/姿态/角速度控制器限幅与分配裁剪次数均为 0；按当前工况更新总数分别为 0/250、0/250、0/500、0/1000、0/1000，均为 0%。参考最大倾角 3.53402741°，低于既有限值 15°；各层保持差、加速度转换一致性及四元数范数误差均符合现有检查。保留当前增益，无需调参。
+- 本次结论：按本人插件回传及上述证据范围，原周四 B 通过。原周四 A/B 已有运行 PASS；C 的统一圆轨迹参考与对象端阵风接口仍待准备，正式圆轨迹前馈对照及阵风运行留原周五。LeetCode 230 仍只等待本人评级。
+
+本人回传原始片段（开头截断，未补写）：
+
+```text
+\=500 expected_attitude_updates=500 velocity_updates=250 expected_velocity_updates=250 reference_position_ned_m=[   1 -0.6 -0.5] final_position_ned_m=[ 0.9999923945 -0.5999954324 -0.5000000005] final_position_error_m=8.871672771e-06 position_direction_ok=true initial_state_ok=true initial_position_ned_m=[0 0 0] initial_velocity_ned_mps=[0 0 0] initial_q_nb_wxyz=[1 0 0 0] tail_samples=2001 max_tail_position_error_m=3.095874483e-05 max_tail_velocity_norm_mps=2.210791639e-05 position_limited_updates=0 final_velocity_ned_mps=[ 3.556297895e-06 -2.136219205e-06  9.842999935e-10] first_reference_velocity_ned_mps=[  0.5-0.3 -0.35] first_requested_acceleration_ned_mps2=[ 0.55 -0.33  -0.7] max_attitude_reference_hold_difference_rad=6.938893904e-18 max_total_thrust_hold_difference_n=0 max_acceleration_conversion_error_mps2=1.783282233e-15 max_reference_tilt_deg=3.53402741 acceleration_limited_updates=0 max_rate_reference_hold_difference_radps=0 attitude_limited_updates=0 final_rate_radps=[-2.032895061e-07 -3.386691681e-07  1.456303165e-08] first_raw_moment_nm=[  -0.01504485548   -0.01882356268 -0.0002951348496] first_actual_moment_nm=[0 0 0] max_quaternion_norm_error=1.110223025e-16 max_raw_quaternion_norm_error=2.220446049e-16 max_command_hold_difference_radps=0 controller_limited_updates=0 allocation_clipped_updates=0 validation=PASS
+```
+
+## 2026-11-20｜原周四 C 起步：统一轨迹参考的来源判断
+
+- 本人在两项提示中正确选择“轨迹本身的加速度”作为加速度前馈来源（H）。此判断与现有串级接线一致：位置环输出包含位置误差反馈修正，不能把该修正后速度参考的导数直接当作轨迹加速度前馈。上述接线解释为 Codex G，不扩展为独立推导通过。
+- 本轮回读确认：当前 runBodyRateCase 在 80 ms 共用拍内依次调用位置 P、速度 P，再进行加速度转姿态；速度与加速度前馈目前仍来自工况常量字段。圆轨迹后续需在同一拍以同一个 timeS 求出同一轨迹的位置、速度和加速度，分别送入对应接口。当前未修改控制器、调度或工况源码，未进行构建、运行或 CTest。
+- 下一小步由 Codex 给出位置参考的参数化（G）：NED 水平圆，North/East 圆心取原点，半径 R=1 m、周期 T=24 s、角频率 omega=2*pi/T rad/s，Down=-0.5 m，轨迹起始时刻 t=0；位置为 [R*cos(omega*t), R*sin(omega*t), -0.5] m。待本人先求三轴轨迹速度，再继续加速度及接口骨架；当前不预记导数答案或实现完成。
+
+## 2026-11-20｜原周四 C 接续：轨迹速度参考与跟踪落后的解释
+
+- 本人指出对位置 p(t) 求导，并明确要求直接给出速度答案；Codex 据此提供 v_traj(t)=[-R*omega*sin(omega*t), R*omega*cos(omega*t), 0] m/s（G）。不把由 Codex 给出的三轴导数记为本人独立推导通过；此前“加速度前馈来自轨迹本身”的选择仍沿用 H。
+- 本人追问当前是否为轨迹跟踪、参考是否随 t 演化及飞机未按时跟上时怎么办。Codex 回读现有位置 P/速度 P 的真实调用与实现后说明（G）：当前处于轨迹接口准备阶段，圆轨迹尚未接入或运行；拟在同一个 80 ms 拍，以同一个 timeS 生成轨迹位置、速度、加速度，再分别交给对应接口。
+- 未限幅时，位置环以轨迹速度加位置误差修正得到速度参考，保存给 heldControl.referenceVelocityNedMps；速度环读取该值与实际速度，以轨迹加速度加速度误差修正得到加速度请求，再经姿态/推力转换及内环作用于对象。真实位置、速度分别来自 state 的 0–2、3–5 项。轨迹参考不随实际状态移动，反馈用来追赶当前时刻参考，当前设计不会因落后自动暂停参考时钟。
+- Codex 解释性单轴算例（G，非仿真结果）：某拍 East 位置比轨迹少 0.2 m、实际 East 速度恰等于轨迹速度，且限幅未触发，则位置增益 0.5 s^-1 给出额外 0.1 m/s 的 East 速度参考；速度增益 1.1 s^-1 再给出额外 0.11 m/s² 的 East 加速度修正。该反馈修正与轨迹加速度前馈叠加，不改变轨迹本身的定义。轨迹超出对象能力时不能保证追上，降低轨迹速度/加速度或调节轨迹进度属于后续设计选择。
+- 本轮仅作 G 讲解及周报追加，未修改 C++、CMake、控制律或调度，未构建、运行或执行 CTest；圆轨迹接口、加速度表达式及阵风准备仍待后续小步推进。
+
+## 2026-11-20｜原周四 C 接续：时间输入、前馈与误差收敛的适用范围
+
+- 针对本人“最终能消除误差吗”的提问，Codex 按当前两级 P 接法给出单轴连续理想模型推导（G）：一致的轨迹速度/加速度前馈、无未补偿外扰、无限幅且实际加速度精确实现请求时，e_ddot+kv*e_dot+kv*kp*e=0；kp、kv 为正则误差趋近零。此前离线符号核对仅验证代数，不作为采样十七维整机稳定性或圆轨迹运行证据。
+- 本人进一步询问轨迹跟踪中的 t 是否显式提供前馈。Codex 补正（G）：t 是轨迹生成器的时间输入，用于在同一时刻求轨迹位置、速度、加速度；速度和加速度在接入对应控制接口后才作为前馈。仅提供随 t 变化的位置目标也可做轨迹跟踪，但不会自动产生或启用这两项前馈。本人“好的，继续”不追加独立推导或理解验收结论。
+- 当前 C 仍处于参考准备阶段；位置/速度控制器已有前馈加法接口，圆轨迹尚未接入运行。下一小步请本人将已给出的三轴轨迹速度再对 t 求导，先给出轨迹加速度；R、omega 为常量，加速度单位 m/s²。本轮仅补充讲解与周报，未改 C++、CMake、控制律或调度，未构建、运行或执行 CTest。
+
+## 2026-11-20｜原周四 C 接续：圆轨迹参考结构与函数声明
+
+- 本人要求直接给出加速度，Codex 提供 a_traj(t)=[-R*omega²*cos(omega*t), -R*omega²*sin(omega*t), 0] m/s²，以及 R=1 m、T=24 s 时起点加速度约 [-0.06854,0,0] m/s² 的圆心方向解释（G）。该三轴答案不记为本人独立推导或实现。
+- 本人随后“继续”。Codex 只添加参考接口骨架（G）：TrajectoryReference 的三个 Eigen::Vector3d 成员 positionNedM、velocityNedMps、accelerationNedMps2，以及 makeCircleTrajectoryReference(double timeS) 声明；三者用 NED 表达，单位依次为 m、m/s、m/s²，timeS 为从圆轨迹开始计的秒数。函数体尚未定义，没有调用，也没有注册圆轨迹运行工况。
+- 源码静态剔除新增接口块后，与本轮修改前逐字节一致；原控制律、工况配置、主循环、验收和 CSV 导出均保留。git diff --check 通过；未构建、运行或执行 CTest。下一小步先由本人尝试函数体中位置向量的三个分量，再继续速度、加速度及同拍接线；“继续”不作为核心实现代写授权。
+
+## 2026-11-20｜原周四 C 接续：按明确委托完成圆轨迹参考函数
+
+- 本人表示将 Rsin/Rcos 一类表达式写入，并明确要求 Codex 帮忙完成，同时询问是否为参数化轨迹。本次 makeCircleTrajectoryReference 函数实现按该委托记 G；此前的速度、加速度公式及本次三轴完整 C++ 实现不追加本人独立实现结论，既有 H 记录保留。
+- Codex 补齐函数体：检查 timeS 为有限非负秒数；按 R=1 m、T=24 s、omega=2*pi/T rad/s 计算 phaseRad=omega*timeS，在同一相位返回 NED 位置、速度、加速度三个 Eigen::Vector3d。位置使用 [R*cos(phase),R*sin(phase),-0.5] m；速度和加速度采用此前给出的解析导数。初始参考为位置 [1,0,-0.5] m、速度 [0,0.2617993877991494,0] m/s、加速度 [-0.06853891945200943,0,0] m/s²。
+- 关于参数化的讲解为 G：先以相位 theta 描述圆上位置，再通过 theta(t)=omega*t 给出时间安排；R、T 为当前固定工况参数，输入 timeS 为轨迹时间。该参考函数不读取飞机实际状态；跟踪偏差仍由位置/速度反馈处理。
+- Codex 静态比对确认仅将已有声明及相邻说明替换为函数定义，其余源码逐字节保留；函数尚无调用，现有工况、主循环、验收与 CSV 导出未改。离线从实际 C++ 表达式提取公式，符号核对速度等于位置导数、加速度等于速度导数、水平半径及切向性；并核对 0/6/12/18/24/48 s 的四分之一周期位置、周期复现及速度/加速度模长，结果通过。此为静态/离线核对，未构建、运行 C++ 或执行 CTest。
+- 下一小步再接入 80 ms 共用拍，核对轨迹位置、速度前馈、加速度前馈各自传入的位置；圆轨迹初态、工况/诊断开关、轨迹验收与对象端阵风接口仍待后续，正式运行对照留原周五。
+
+## 2026-11-20｜原周四 C 接续：默认关闭的圆轨迹工况开关骨架
+
+- 本人对三个输入的回答为“都填带时间参数的导数”。Codex 已在对话中补正（G）：位置项读取 positionNedM（位置本身），速度前馈读取 velocityNedMps（一阶导数），加速度前馈读取 accelerationNedMps2（二阶导数）；这些均是生成函数代入同一 timeS 后返回的 Eigen::Vector3d 数值。三处完整成员名与接线答案由 Codex 补充，不记为本人独立完成调用。
+- 本人随后“继续”。本轮只加外围骨架（G）：BodyRateCase::enableCircleTrajectory 默认 false；开启圆轨迹要求开启位置环，位置/速度/姿态的既有依赖检查继续适用；在 velocityUpdated 共用拍内预留 TODO 23 分支。三处参考输入尚未接入，因此该分支目前显式抛出 circle trajectory reference wiring is not ready，完成接线时再撤除占位异常。
+- 现有工况均未启用该开关，没有新增圆轨迹运行入口，轨迹函数仍无调用。静态剔除上述新增块后源码与修改前逐字节一致，原工况、控制接口、调度、验收及 CSV 导出保留；git diff --check 通过。未构建、运行 C++ 或执行 CTest，不新增运行 PASS 结论。
+- 后续完成 TODO 23 的同拍参考选择及三处传参，并按计划用圆轨迹起点位置和对应切向速度设置初态；先由本人判断“位置已在起点、实际速度仍为零”时首拍速度反馈修正的方向。此预测尚待回答。圆轨迹诊断/验收、对象端阵风接口及正式原周五运行仍未完成。
+
+## 2026-11-20｜原周四 C 接续：首拍反馈判断与圆轨迹初态配置骨架
+
+- 本人最初将“位置在圆起点、实际速度为零”时的速度反馈修正回答为向南；Codex 补正（G）：南向是轨迹向心加速度前馈，速度误差为 [0,0.2618,0] m/s，速度反馈请求应向东，约 [0,0.28798,0] m/s²。该方向题不记为本人独立判断通过。
+- 在上述提示后，Codex 追问初始实际速度也匹配 [0,0.2618,0] m/s 时的速度反馈修正，本人正确回答 0（H，限于此条件判断）。位置与速度匹配使对应反馈项为零，轨迹自身约 [-0.06854,0,0] m/s² 的南向前馈仍保留；该说明为 G，不扩展为整条轨迹零误差或实现完成。
+- Codex 添加 makeCircleTrajectoryCase 配置骨架（G），名称 circle_trajectory，启用四环及圆轨迹开关，起始步 0，48000 个 1 ms 步对应两圈 48 s，固定航向 0。函数调用 makeCircleTrajectoryReference(0.0)，将返回值的 positionNedM、velocityNedMps 分别赋给工况 initialPositionNedM、initialVelocityNedMps，再由既有初态函数写入 state 的 0–2、3–5 项。初始姿态/角速度及悬停实际桨速沿用既有默认构造；p/v 匹配不代表姿态和实际加速度瞬间跟随前馈。
+- 该工况工厂未加入 makeBodyRateCases，未提供 CLI 运行入口。现有运行列表、调度、控制接线和验收未改；静态剔除新增工厂后源码与本轮修改前逐字节一致。离线网格预期为 48000 步、48001 个样本，角速度/姿态/位置与速度共用拍 2400/1200/600 次；这是预期配置，不是运行证据。git diff --check 通过；未构建、运行 C++ 或执行 CTest。
+- 下一步回到 TODO 23，完成同一时间的圆轨迹参考选择及三处参数接线；当前占位异常仍在。加速度前馈开/关对照接口、圆轨迹验收、对象端阵风准备及原周五正式运行仍待后续。
+
+## 2026-11-20｜原周四 C 接续：统一共用拍参考输入，保留一行核心调用待填
+
+- 本人“继续”后，Codex 准备 TODO 23 的外围接线骨架（G）：在 velocityUpdated 共用拍内构造局部 TrajectoryReference outerReference，默认位置为零，阶跃开始后读取既有位置目标；速度/加速度前馈仍分别复制既有工况常量。圆轨迹分支仍保留占位异常，待本人尝试调用已完成的圆轨迹参考函数，将同一 timeS 的整组返回值赋给 outerReference。
+- 下方位置 P 的目标位置、速度前馈改为读取 outerReference.positionNedM、outerReference.velocityNedMps；速度 P 的加速度前馈改为读取 outerReference.accelerationNedMps2。三处参数接线按此前已给出的 G 补正答案准备，不记为本人独立完成。实际位置/速度仍分别读取 state.segment<3>(0)、state.segment<3>(3)，速度环第一输入仍为 heldControl.referenceVelocityNedMps，即位置环修正并限幅后的速度参考。
+- outerReference 只在本次共用拍有效，控制计算结果继续保存到 heldControl，供后续各环和保持阶段读取。未改控制律、增益、调度周期、动力学或工况列表。静态比对确认改动仅限 velocityUpdated 分支，其余源码逐字节保留；旧工况的零/阶跃位置选择和两个常量前馈数据流与修改前对应，git diff --check 通过。未构建、运行 C++ 或执行 CTest，未将静态核对视为运行回归通过。
+- 下一小步由本人填写 TODO 23 的一行完整赋值：以当前 timeS 调用圆轨迹参考函数，把返回的 TrajectoryReference 赋给 outerReference；回答后再审查并撤除占位异常。圆轨迹工况仍未注册，后续还需前馈对照开关、轨迹验收与对象端阵风接口准备。
+
+## 2026-11-20｜原周四 C 接续：按明确委托完成 TODO 23
+
+- 本人明确要求“你帮我补充”。Codex 据此将 TODO 23 的一行完整赋值写入 `outerReference = makeCircleTrajectoryReference(timeS);`，撤除占位异常并更新相关旧注释（G）。本次调用表达式及写入不记为本人独立完成；此前初态速度匹配时反馈修正为零的 H 判断保留。
+- 真实接线顺序：圆轨迹开关开启且 velocityUpdated 到期时，当前 timeS（double，秒，来自 step*integrationStepS）传入圆轨迹函数；返回的 TrajectoryReference 整组覆盖本拍局部 outerReference。位置 P 随即读取其位置与速度前馈，以及实际位置 state.segment<3>(0)，将限幅后的速度参考保存到 heldControl.referenceVelocityNedMps；速度 P 再读取该修正后速度参考、实际速度 state.segment<3>(3) 及 outerReference 的加速度前馈。后续姿态/推力转换、内环和保持流程沿用。
+- 静态词法比对确认唯一可执行代码变化为将原占位异常替换成上述赋值，其余可执行代码保留；调用位于共用拍的圆轨迹分支，且先于位置/速度控制器读取。git diff --check 通过。此为静态核对，未配置、构建、运行 C++ 或执行 CTest，不产生圆轨迹运行 PASS 证据。
+- 圆轨迹工厂仍未加入 makeBodyRateCases，现有注册工况继续关闭圆轨迹开关。TODO 23 接线已完成；原周四 C 尚待加速度前馈对照开关、圆轨迹相关诊断/验收及对象端阵风接口准备，正式运行对照仍留原周五。LeetCode 230 本人评级仍待提供。
+
+## 2026-11-20｜原周四 C 接续：加速度前馈对照的范围与待答预测
+
+- 本人“继续”后，Codex 回读计划及当前接线，先解释加速度前馈开/关对照的物理含义（G）：同一时间轨迹的位置、速度、解析加速度仍由原生成函数计算；关闭对照仅将传入速度控制器的加速度前馈置零，位置参考、速度前馈、反馈计算、增益、初态和采样周期保持一致。轨迹自身的解析加速度与实际采用的前馈需区分，不能通过改轨迹公式或关闭速度前馈替代单因素对照。
+- 下一小步请本人先预测：沿用匹配的圆起点位置和切向速度，关闭加速度前馈时，首拍总加速度请求是零还是仍向南。该回答尚待提供，不预记本人判断通过；回答后再准备布尔开关和控制器前馈选择代码。
+- 本轮仅回读与讲解并追加周报，未改 C++ 或 CMake，未构建、运行或执行 CTest。当前圆轨迹仍未注册；对照开关、轨迹验收及对象端阵风接口准备继续待后续。
+
+## 2026-11-20｜原周四 C 接续：首拍关闭前馈预测与对照接口骨架
+
+- 在“初始位置与切向速度都匹配轨迹，关闭加速度前馈”的提示条件下，本人正确回答首拍总加速度请求为 0（H，限于该预测）。Codex 补充说明（G）：此时飞机仍有向东切向速度；参考随后继续转弯，反馈会根据新产生的位置/速度偏差调整，不把零加速度请求理解成静止或整条轨迹零误差。
+- Codex 准备对照接口骨架（G）：新增 enableCircleAccelerationFeedforward，默认 true，选择条件仅作用于圆轨迹；未注册的工厂改为 makeCircleTrajectoryCase(bool enableAccelerationFeedforward)，按参数配置 circle_ff_on/circle_ff_off。两者初态、轨迹、速度前馈、控制器增益及周期沿用同一配置，名字只用于区分输出。
+- 每个共用拍从 outerReference.accelerationNedMps2 复制出局部 Eigen::Vector3d appliedAccelerationFeedforwardNedMps2，作为速度 P 第三个实参；原轨迹结构的解析加速度保留。本人完成物理预测后，Codex 一并补齐条件分支中的 Eigen 清零调用 appliedAccelerationFeedforwardNedMps2.setZero() 并撤除原 TODO 24 占位异常（G）。首拍请求为零的预测保留 H，具体 API 和开关接线不记为本人独立实现。
+- 静态回读本轮差异与调用参数：只增加对照字段、工厂参数/名称选择、局部前馈副本及条件清零分支，并把速度 P 的前馈实参改为该副本；现有注册工况圆轨迹开关为 false，继续使用与此前相同的前馈值。git diff --check 通过；未构建、运行 C++ 或执行 CTest。circle_ff_on/off 均未注册；轨迹验收与对象端阵风接口仍待后续准备，正式对照运行留原周五。
+
+## 2026-11-20｜原周四 C 接续：第二圈误差统计的参考时刻待判断
+
+- 本人“继续”后，Codex 回读计划及摘要函数。圆轨迹验收门槛为第二圈三维位置 RMSE ≤0.25 m、峰值误差 ≤0.45 m；前馈开/关保留相同轨迹及初态。拟统计 24–48 s（含两个边界）的实际 1 ms 状态样本，预期 24001 个；这些为统计口径准备（G），不是运行结果。
+- 下一小步先请本人判断跟踪误差应使用的参考时刻：在样本 t=24.040 s，上一次位置/速度控制更新在 24.000 s，控制器仍保持该次结果。验收当前时刻的轨迹跟踪误差，应将实际位置与 24.000 s 的轨迹位置比较，还是与 24.040 s 的轨迹位置比较？回答尚待提供，不预记 H 或独立掌握。
+- 现有摘要还按固定/阶跃参考核对各层保持与性能，需在本判断后补齐圆轨迹分支，不能只将工况直接加入运行列表。本轮未修改 C++、CMake，未构建、运行或执行 CTest；仅回读与追加周报。圆轨迹工况仍未注册，阵风接口仍待后续。
+
+## 2026-11-20｜原周四 C 接续：纠正轨迹误差的参考时刻
+
+- 本人选择用 24.000 s 的目标位置验收 24.040 s 的实际位置。Codex 补正（G）：计划验收的是按时间定义的轨迹跟踪误差，因此本题应使用 24.040 s 的轨迹位置，即 p_traj(sample.timeS)-sample.state.segment<3>(0)。本题不记为本人正确判断通过，未追加独立掌握结论。
+- 说明（G）：实际位置相对上一控制拍目标的偏差，与实际位置相对当前理想轨迹的偏差是两个指标。若实际位置仍恰在 24.000 s 的轨迹点，前者会给出零，但轨迹在 24.040 s 已继续前进，后者会反映这段滞后。控制器仍按 80 ms 更新；摘要按每个 1 ms 样本时间求解析参考，仅用于评估，不改变控制输入或保持行为。
+- 后续代码需分别处理：重建/核对控制保持值时使用最近一次控制拍；第二圈跟踪误差统计使用当前 sample.timeS 的理想轨迹。此处仍为 G 讲解与周报补充，未修改 C++、CMake，未构建、运行或执行 CTest，圆轨迹工况仍未注册。
+
+## 2026-11-20｜原周四 C 接续：第二圈位置误差统计辅助函数就绪，RMSE 公式待答
+
+- 本人“好的，继续”后，Codex 新增 CirclePositionErrorStatistics 及 collectCirclePositionErrorStatistics(samples,startTimeS,endTimeS)（G），只准备独立的统计辅助函数，未修改现有摘要验收或运行列表。本人“继续”不追加对前一参考时刻判断的独立掌握结论。
+- 辅助函数接收仿真样本与以秒计的窗口边界，对窗口内每个样本按 sample.timeS 求同一时刻的理想圆轨迹，从实际 state 的 0–2 项取 NED 位置，累计三维位置误差平方和 squaredErrorSumM2（m²）、峰值范数 peakErrorM（m）及 sampleCount（无单位）。两端边界均包含；非法窗口、所选非法状态、非有限统计值与空窗口检查为 G。该过程仅评估数据，不改变控制更新拍或 heldControl。
+- 静态剔除本轮新增类型及辅助函数后，与修改前源码逐字节一致；辅助函数尚无调用，圆轨迹仍未注册。离线整数时间网格核对 24–48 s 为 24001 个 1 ms 样本；独立 [0.03,0.04,0] m 误差向量的平方范数为 0.0025 m²、范数为 0.05 m，仅用于统计单位/口径核对，不是 C++ 轨迹证据。git diff --check 通过；未构建、运行 C++ 或执行 CTest。
+- 下一小步由本人先给出 RMSE 的数学汇总关系：已知 S 为窗口内各样本三维误差平方范数之和（m²），N 为样本数（无单位），如何得到单位为 m 的 RMSE？回答尚待提供。随后再准备最终指标、圆轨迹分支的保持/验收逻辑及工况入口；对象端阵风准备仍待后续。
+
+## 2026-11-20｜原周四 C 接续：直接给出 RMSE 计算过程与算例
+
+- 本人明确要求直接给出计算过程和结果。Codex 提供 RMSE=sqrt(S/N) 的公式、单位说明和算例（G），不记为本人独立给出公式或计算通过。S 是窗口内每个样本三维误差平方范数之和（m²），N 是样本数；先除以 N 得到均方误差（m²），再开方得到三维位置 RMSE（m），不额外除以三轴数。
+- 演示算例沿用固定误差向量 [0.03,0.04,0] m，假设 24001 个样本都为该误差：单样本平方范数 0.0025 m²，S=24001*0.0025=60.0025 m²，S/N=0.0025 m²，RMSE=0.05 m；峰值同为 0.05 m。此为 Codex 离线教学算例，不是任何真实圆轨迹运行结果。
+- Codex 在统计结构中补充 rmseM，并在非空窗口检查后写入 `statistics.rmseM = std::sqrt(statistics.squaredErrorSumM2 / static_cast<double>(statistics.sampleCount));`（G）。静态词法比对确认只增加该字段与最终计算，其余可执行代码保留；独立有理数核对算例的平方和与均方值，git diff --check 通过。
+- 辅助函数仍未接入摘要，circle_ff_on/off 尚未注册或运行，因此实际第二圈 RMSE、峰值与是否通过均未知。未构建、运行 C++ 或执行 CTest。下一步继续准备圆轨迹相关参考保持核对、摘要验收及接口；对象端阵风准备仍待后续，正式对照运行留原周五。
+
+## 2026-11-20｜原周四 C 接续：圆轨迹保持核对及第二圈摘要验收接入
+
+- 本人“继续”后，Codex 将已准备的圆轨迹统计辅助函数接入 summarizeBodyRateCase，并补齐对应诊断/验收分支（G）。本次只修改摘要验收函数，控制律、参考生成、调度和动力学未改；不追加本人独立实现或前一参考时刻判断掌握的结论。
+- 初态检查读取 makeCircleTrajectoryReference(0.0)，核对实际位置/速度与圆起点/切向速度一致、实际姿态为水平零航向、角速度为零，以及初始实际桨速重构的悬停推力与零力矩；检查四环启用、阶跃开始步 0、无悬停/位置阶跃验证标志混用。
+- 保持诊断按 latestVelocityStep 重建最近一次 80 ms 拍的轨迹位置、速度前馈与实际采用的加速度前馈；关闭前馈时只将验证用的加速度前馈副本清零。用该拍实际位置重算限幅后的速度参考，并核对实际记录的速度误差、反馈加速度、加速度请求及下游保持值。现有固定/阶跃工况仍从原工况字段选择相同参考。
+- 性能统计则在样本遍历结束后，以当前 sample.timeS 的理想轨迹计算 24–48 s（含边界）的三维位置误差。circle_ff_on/off 使用同一门槛：48000 步/48 s，角速度/姿态/共用拍 2400/1200/600 次，第二圈 24001 个样本，RMSE ≤0.25 m、峰值 ≤0.45 m；不擅自增加“开组必须优于关组”的门槛。圆轨迹不再套用短程位置净位移方向门槛。
+- 摘要新增 final_reference_time_s、acceleration_feedforward_enabled、initial_state_ok、初始位置/速度/四元数、second_lap_start_s/end_s/samples、second_lap_position_rmse_m、second_lap_peak_position_error_m；终点位置误差对终点时刻的理想位置计算，其余保持差及限幅/分配裁剪计数继续输出。
+- Codex 静态比对确认摘要函数之外源码逐字节保留，原悬停/位置阶跃各条件分支体保持；控制器头文件/源文件及 CMake 的 SHA256 未变。离线整数网格核对 48 s 终点不更新控制，最后保持参考来自 47.92 s；在 24.040 s 理想轨迹点的教学算例中，当前时刻误差为零、对 24.000 s 旧轨迹点偏差约 0.01047192766 m，说明两类指标的区别。上述均为静态/离线核对，非整机运行证据；git diff --check 通过，未构建、运行 C++ 或执行 CTest。
+- circle_ff_on/off 仍未加入 makeBodyRateCases 或 --help，真实 RMSE、峰值和通过状态仍未知。加入入口前还需核对既有 CSV 导出的位置参考重建（当前仍是固定/阶跃分支），对象端阵风接口及相关工况准备也尚未完成；正式运行对照继续留原周五。LeetCode 230 本人评级仍待提供。
+
+## 2026-11-20｜原周四 C 接续：圆轨迹两组入口与既有 CSV 参考重建补齐
+
+- 本人“继续”后，Codex 将 makeCircleTrajectoryCase(true/false) 加入源码 makeBodyRateCases，并更新 --help 为 circle_ff_on、circle_ff_off（G）。原七个工况顺序保留，共九个源码工况；两组使用同一工厂，仅名称及加速度前馈开关不同，速度前馈、轨迹、增益、采样周期、位置/速度初态和持续时间保持同一配置。默认无参数仍选择 body_rate_step；不带 --case 的 --validate 将包含新增两组。
+- 既有 CSV 导出的位置参考重建新增圆轨迹分支（G）：按最近一次外层控制拍的时间调用同一个参考函数，导出保持的位置参考；24.040 s 对应 24.000 s 的参考，48 s 终点仍对应 47.92 s 的参考。该列与摘要按当前 sample.timeS 计算的理想轨迹误差用途不同，现有 38 列格式保持。不新增 CSV、绘图或仿真文件，已有悬停轨迹/图未重写。
+- 静态词法比对确认可执行代码改动仅为两个工况列表项、CSV 圆轨迹参考选择和帮助文字，原控制/动力学及摘要验收代码保留；离线整数索引核对初态、中间保持拍和终点参考时刻，git diff --check 通过。CMake/CTest 登记未改；本轮未配置、构建、运行 C++、执行 CTest、导出 CSV 或绘图。源码入口已准备，不等于新增工况已运行通过。
+- 原周五待本人通过既有 windows-mingw-gcc-debug 插件构建 quadrotor_cascade_demo 后，分别定向使用 --case circle_ff_on --validate、--case circle_ff_off --validate，保留完整摘要再比较误差与饱和；本轮不要求提前运行。
+- 原周四 C 的圆轨迹参考、初态、开关、摘要与入口准备已完成代码准备，实际结果未知；对象端阵风接口/工况及相关验收仍待准备，因此原周四 C 尚未完成，LeetCode 230 本人评级亦待提供。下一小步先请本人判断外扰加速度应加到状态位置段（0–2）的导数，还是速度段（3–5）的导数，回答尚待提供。
+
+## 2026-11-20｜原周四 C 接续：阵风作用位置判断与参数骨架
+
+- 在位置段/速度段导数的提示选项下，本人正确回答“加到速度段的导数”（H）。该判断对应导数向量第 3–5 项的 NED 加速度，单位 m/s²；不把此回答扩展为已独立完成扰动接线或阵风运行。
+- Codex 添加 GustCaseParameters 及 BodyRateCase 的 enableGust（默认 false）、gust 参数成员（G）。参数按计划设置为 5–6 s、NED East 方向 0.9 N 外力，区间采用包含 5 s、不包含 6 s；目前只是配置骨架，尚未接入回调，没有新增阵风运行工况。静态剔除这些新增声明后，与修改前源码逐字节一致；控制器、动力学回调、现有工况列表和验收未改。
+- 下一公式的说明为 G：对象端外扰加速度 a_gust=F_gust/m，F_gust 为配置中的 NED 外力向量（N），m 取 caseDefinition.model.rigidBody.translation.massKg（kg，当前模型为 1.5），结果为 NED 加速度（m/s²）。后续在激活积分步内把它加到速度段导数，控制器通过状态反馈感知，不把真实外扰送入前馈。
+- 下一小步请本人给出 F_gust=[0,0.9,0] N、m=1.5 kg 对应的三轴外扰加速度向量，回答尚待提供。之后再核对积分步/四个 RK4 阶段的取值方式及回调接线。git diff --check 通过；本轮未构建、运行 C++ 或执行 CTest，原周四 C 继续未完成。
+
+## 2026-11-20｜原周四 C 接续：直接给出外扰加速度并接入对象端回调
+
+- 本人要求“你直接给出，然后进行下一步”。Codex 直接给出 F_gust/m=[0,0.9,0]/1.5=[0,0.6,0] m/s²，沿 NED East 正方向；数值计算与后续接线记 G，不记为本人独立算出向量，原“加到速度段导数”的 H 判断保留。
+- Codex 添加 gustAccelerationForStep(caseDefinition,stepTimeS)（G）：开关关闭或步起点不在 [5,6) s 内时返回零；激活时从 gust.forceNedN 及对象模型的 massKg 计算 F/m，参数和有限值检查为 G。helper 只使用工况/时间，不读控制误差或参考。
+- 每个 1 ms 积分步起点，用当前 timeS 计算并赋给 heldGustAccelerationNedMps2；动力学回调按引用读取本步固定值。回调仍以 RK4 各自的 evaluationTimeS、evaluationState、实际电机转速及保持转速命令调用原 actuatedRigidBodyDerivative，随后仅在 enableGust 时给返回导数的 segment<3>(3) 加外扰，再返回 RK4。模型本体和十七维状态定义未改，不向控制器加速度前馈泄露真实外扰。
+- 时间处理（G）：5 s、6 s 均与 1 ms 网格对齐；每个积分步内 k1–k4 共用步起点选定的外扰，避免 4.999→5.000 s 或 5.999→6.000 s 的末阶段切换到边界另一侧。四阶段的真实姿态/实际桨速仍各自从阶段状态读取，外扰保持不替代阶段动力学。shared cpp/src/integrators.cpp 的四阶段调用和 New_apps/src/actuated_rigid_body_dynamics.cpp 已回读，均未修改。
+- 静态核对确认可执行代码改动限于新增外扰 helper 与 runBodyRateCase 包装接线，位置/速度、姿态、角速度的更新分支体逐字节保留，既有参考、工况列表、统计验收与 CSV 输出逻辑未改。离线有理数核对 F/m；整数网格核对激活步为 5000–5999 共 1000 步，边界步的外扰选择一致。git diff --check 通过；这些是静态/离线核对，未构建、运行 C++ 或执行 CTest。
+- 现有九个工况均未启用 enableGust，没有阵风 CLI 入口或实际运行结果。下一小步准备 24 s 定点阵风工况及峰值/撤去后恢复验收；恢复门槛按计划为撤去后 10 s 内回到并持续留在 0.15 m、0.15 m/s 双带内。原周四 C 尚未完成，正式对照运行留原周五，LeetCode 230 本人评级仍待提供。
+
+## 2026-11-20｜原周四 C 接续：24 s 定点阵风工况骨架，恢复时刻待判断
+
+- 本人“继续”后，Codex 新增 makeGustRecoveryCase 配置骨架及 validateGustRecovery 标志（G）：名称 gust_recovery，四环启用，enableGust=true，初态沿用零位置/速度、水平零航向、零角速度和悬停实际桨速；原点位置目标固定，两种轨迹前馈均为零，24000 个 1 ms 步共 24 s。外扰参数沿用 [5,6) s 的 East 0.9 N，仅对象端回调读取。
+- 源码暂未注册该工况，恢复验收尚未接入。静态剔除本轮新增标志及工厂后与修改前逐字节一致；离线网格预期为 24001 个状态样本，角速度/姿态/共用拍 1200/600/300 次，撤去后的 6–24 s（含边界）18001 个状态样本。git diff --check 通过；未构建、运行 C++ 或执行 CTest，不新增任何运行通过结论。
+- 下一小步请本人判断恢复时刻（G 提示后的待答题）：6 s 撤去外扰；7 s 首次同时进入三维位置误差 ≤0.15 m、实际三维速度范数 ≤0.15 m/s 的双带，8 s 又有一项越界，9 s 起一直到 24 s 两项均达标。恢复时刻应记 7 s 还是 9 s？回答尚待提供，不预记 H 或独立掌握。
+- 该判据须体现“持续留在”，不能仅用第一次进带或终点值验收；随后再准备恢复统计辅助函数、阵风诊断/验收和运行入口。原周四 C 仍未完成，正式运行留原周五，LeetCode 230 本人评级仍待提供。
+
+## 2026-11-20｜原周四 C 接续：持续恢复时刻判断及统计辅助函数
+
+- 在“7 s 进带、8 s 再越界、9 s 起一直保持到 24 s”的提示算例下，本人正确回答恢复时刻 9 s（H，限于该判断）。Codex 补充从 6 s 撤去外扰算起恢复耗时 9-6=3 s（G 算术）；不扩展为本人独立实现恢复算法。
+- Codex 添加 GustRecoveryStatistics 与 collectGustRecoveryStatistics(samples,referencePositionNedM,gustEndTimeS,positionBandM,speedBandMps)（G），尚未接入摘要。辅助函数统计全程三维峰值位置误差，撤去后的样本数，以及是否在记录末尾形成持续进带段；仅实际位置误差和实际三维速度范数同时不超带才算进带。
+- 算法（G）：扫描有序状态样本；撤去后任一项越界就清除候选恢复起点，再次同时进带时记录新候选，直至记录末尾仍有效才返回 recovered=true、绝对时刻 recoveredAtTimeS 和从撤去算起的 recoveryDurationS。未恢复时 recovered=false、两个时间为 -1；后续验收必须先检查 recovered，不能仅拿负值去比较“≤10 s”。统计只证明记录内所有采样点的持续进带，不延伸到记录结束之后。
+- 静态剔除新增类型/辅助函数后与修改前源码逐字节一致。Codex 离线算法模型与直接检查所有后续样本的独立定义核对 7 组教学数据，覆盖再次越界、撤去即在带内、末样本越界、仅速度越界、10 s 截止边界及带边界相等；结果一致。此为 G 离线算法核对，不是 C++ 实际阵风轨迹或运行通过证据。git diff --check 通过，未构建、运行 C++ 或执行 CTest。
+- 当前 helper 无调用，gust_recovery 仍未注册。下一步把统计接入阵风摘要，核对对象确实受到计划外扰，再按全程峰值 ≤0.9 m、recovered=true 且恢复耗时 ≤10 s 验收；最后准备运行入口。原周四 C 继续未完成，正式运行留原周五，LeetCode 230 本人评级仍待提供。
+
+## 2026-11-20｜原周四 C 接续：阵风摘要、实际受扰诊断及恢复验收接入
+
+- 本人“继续”后，Codex 仅修改 summarizeBodyRateCase，接入阵风恢复统计及诊断/验收分支（G）；不追加本人独立实现或运行通过结论。gust_recovery 工况仍未注册，控制器、对象回调、参考生成、统计 helper 及既有运行列表未改。
+- 固定工况检查：初始位置/速度为零、水平零航向、零角速度、实际悬停推力与零力矩；四环及 enableGust 开启，目标为原点，两种轨迹前馈为零，不混用圆轨迹/悬停恢复/位置阶跃验证标志；外力配置为 [5,6) s 的 NED [0,0.9,0] N。统计按计划核对 24000 步/24 s、更新 1200/600/300 次、预期激活步 1000 及撤去后 18001 个状态样本。
+- 对象实际受扰诊断（G）：读取第 5000、5001 个状态，即 5.000、5.001 s 的实际速度，以两者差除以 1 ms 求首步平均 NED 加速度，并与直接由外力/对象质量算出的期望向量比较，要求 East 分量为正且向量差不超过 1e-8 m/s²。该检查用于本工况的静止水平悬停前提，避免把未施加阵风的保持误当作恢复试验；不把真实外扰送给控制器。expected_gust_active_steps 是按时序/配置重建的预期计数，未标成已观测的回调次数。
+- 性能验收同时要求全程峰值位置误差 ≤0.9 m、recovered=true、从 6 s 撤去外扰起的 recoveryDurationS ≤10 s；恢复段须持续到 24 s 记录末尾所有采样点，不能仅用第一次进带或终点达标，也不会将未恢复的 -1 时间误判为通过。阵风不套用短程位置净位移方向门槛。
+- 摘要输出初态、gust_start_time_s/end_time_s、gust_force_ned_n、expected_gust_acceleration_ned_mps2、expected_gust_active_steps、gust_onset_response_ok、gust_onset_mean_acceleration_ned_mps2、peak_position_error_m、post_gust_samples、recovered、recovered_at_time_s、recovery_duration_s，继续保留原有各层保持差、限幅及分配裁剪计数。
+- 静态比对确认摘要函数之外源码逐字节保留，旧悬停/位置阶跃/圆轨迹条件分支体保持；离线网格核对计划计数，独立有理数核对外扰单独贡献的首个 1 ms East 速度增量为 0.0006 m/s、均加速度为 0.6 m/s²，零响应不能通过该诊断。上述均为静态/离线核对，非实际闭环数据；git diff --check 通过，未构建、运行 C++ 或执行 CTest。
+- 下一小步准备 gust_recovery 的源码入口和 --help，并完成原周四 C 的准备项核对；实际峰值/恢复时间仍未知，正式运行留原周五。原周四 C 尚未收口，LeetCode 230 本人评级仍待提供。
+
+## 2026-11-20｜原周四 C 接续：阵风源码入口与准备项核对
+
+- 本人“继续”后，Codex 将 makeGustRecoveryCase() 加入 makeBodyRateCases，并更新 --help 的 gust_recovery（G）；原九个工况顺序保留，共十个源码工况。静态词法比对确认可执行代码仅变更该列表项和帮助文字，其余控制、动力学、参考、摘要及 CSV 逻辑保留。默认无参数仍选 body_rate_step，单独 --validate 的集中范围现在包含十个工况；周中仍优先 --case 定向运行。
+- 圆轨迹与阵风的参考/对象端接线、初态、对照开关、统计验收及源码入口均已准备，实际结果仍未知。原周五由本人通过既有 windows-mingw-gcc-debug 插件构建 quadrotor_cascade_demo 后，分别定向使用 --case circle_ff_on --validate、--case circle_ff_off --validate、--case gust_recovery --validate，保留摘要核对；本轮未要求提前运行。
+- 准备项核对（G）：BodyRatePiParameters::enableAntiWindup 已有，比例增益可通过 controller.kpNmPerRadps 配置；BodyRatePiController::compute 的第二参数 measuredRateRadps 为 FRD 三轴角速度测量（Eigen::Vector3d，rad/s）。当前演示在 20 ms 控制拍直接读取 state 的 10–12 项作为该参数，尚无测量延迟、确定性滚转噪声、低通滤波的专门工况开关/接线。下一小步只准备默认关闭的诊断选项接口，实际测量处理及对照实现/运行留原周五 B/C，不改变核心 compute 签名或被控对象。
+- 现场 CMake 核对：quadrotor_cascade_demo 可执行目标已登记并链接 aerial_core；CMakeLists.txt 中尚无 quadrotor_cascade_demo.validation 专属 CTest 注册。按原周六计划再由本人通过插件登记一个集中 --validate 入口并运行集成 CTest，不按工况拆分、不预填测试数量。本轮 CMake 内容及 SHA256 未变。
+- git diff --check 通过；未配置、构建、运行 C++、执行 CTest、导出 CSV 或绘图。以上为 Codex 静态核对与 G 外围准备，不等于新增场景运行通过。原周四 C 还待诊断选项接口核对/准备收口，LeetCode 230 本人评级仍待提供。
+
+## 2026-11-20｜原周四 C 准备收口：诊断选项接口固定；LeetCode 230 本人评级 B
+
+- 本人“继续”后，Codex 添加 RateMeasurementDiagnostics 及 BodyRateCase::rateMeasurement 选项成员（G）：usePreviousControlSample、enableRollNoise、enableLowPass 默认均为 false。固定参数按计划为滚转测量噪声幅值 0.05 rad/s、频率 12.5 Hz，一阶低通时间常数 0.040 s；上一控制拍测量对应当前额外 20 ms 延迟。选项只针对送入角速度 PI 的 FRD 测量，不改变真实 state 或角速度参考。
+- 原周四只准备选项及处理边界，未实现测量延迟/噪声/滤波算法，也未注册相应对照工况。runBodyRateCase 在任一预留选项开启时明确抛出 rate measurement diagnostic processing is not implemented yet，防止将未接线选项当作有效对照；原周五 C 完成处理后撤除此保护。现有十个工况均保持选项关闭，实际测量仍读取 state 的 10–12 项。
+- 主要接口固定：位置/速度/姿态/角速度控制器的 compute 签名、角速度 updateIntegral、十七维对象、RK4 和静态分配接口均沿用；反积分饱和通过现有 controller.enableAntiWindup 切换，比例单因素对照通过 controller.kpNmPerRadps 配置，不引入额外配置框架。原周五 B/C 的具体反例/测量处理、数值诊断及运行仍未完成，不能把接口准备记成这些实验通过。
+- 静态剔除本轮新增类型/成员及未实现保护后源码与修改前逐字节一致；核心控制器头文件/源文件及 CMake 的 SHA256 保持。git diff --check 通过。未配置、构建、运行 C++、执行 CTest、导出 CSV 或绘图；不新增运行 PASS 或本人独立理解/实现结论。
+- 本人通过提问回复提供 LeetCode 230 评级：B。此处只原样记录本人自评，没有本人解题代码或额外审查/测试证据，不追加 Codex 评级。
+- 原周四状态按编号收口：A 悬停恢复、B 三轴位置阶跃已有本人插件 PASS；C 的圆轨迹/阵风代码准备、摘要验收和源码入口，以及诊断选项接口核对已完成（实现/骨架来源 G，学习判断 H 按前文保留）。LeetCode 230 本人评级 B 已记录。C 是准备完成，不代表新增场景已经构建或运行通过。
+- 下一步进入原周五 A：本人通过 windows-mingw-gcc-debug 插件构建 quadrotor_cascade_demo，定向运行 circle_ff_on、circle_ff_off、gust_recovery（各加 --validate），保留完整摘要，Codex 回读并比较第二圈 RMSE/峰值、前馈差异及阵风恢复。周中不要求重复全量 CTest 或无分析目的的 CSV/绘图；原周六再由本人通过插件登记一个 quadrotor_cascade_demo.validation 集中入口并执行一次集成 CTest，现场该 CTest 注册仍未存在。
+
+## 2026-11-20｜原周五 A：circle_ff_on 本人插件回传 PASS
+
+- 执行来源：本人在上一轮指定 circle_ff_on --validate 后回传运行摘要，末尾为 validation=PASS；按该上下文归档。Codex 本轮回读当前验收逻辑并核对回传数值，未配置、构建、运行 C++ 或执行 CTest；本轮不改 C++，不追加本人核心代码独立实现或学习评级。
+- 证据范围：粘贴从 p_start_s=24 开始，case 名称、前馈开关标志、总步数/样本数、各环更新计数及 initial_state_ok 等前缀未完整收到。下方原样保存可见片段，不将缺失前缀补写成实收日志。首拍非零轨迹加速度请求与开启组相符，当前源码的 PASS 同时约束固定 48 s、48000 步及 2400/1200/600 更新次数，但缺失字段未逐字复核；无需仅为补齐粘贴重跑本组。
+- 第二圈：可见窗口数值 24–48 s，24001 个样本；三维位置 RMSE=0.01647553706 m（约 1.64755 cm），峰值误差=0.01647554727 m（约 1.64755 cm），分别低于计划门槛 0.25 m、0.45 m。该组达到当前圆轨迹门槛，暂不调参。
+- 首拍速度参考 [0,0.2617993878,0] m/s，加速度请求 [-0.06853891945,0,0] m/s²，与同一 R=1 m、T=24 s 圆轨迹的解析参考一致。末实际速度范数由已打印分量离线复算约 0.263926 m/s，仅为运动诊断；圆轨迹未采用定点悬停的零速度门槛。
+- 位置/加速度/姿态/角速度控制器限幅及分配裁剪计数均为 0；按当前固定工况的源码更新总数分别为 0/600、0/600、0/1200、0/2400、0/2400，均为 0%。最大参考倾角 0.6086796678°，保持差、加速度转换一致性及四元数范数误差均符合当前门槛。计数前缀证据范围沿用上项，不补造成完整日志。
+- 原周五 A 进度：开启组按上述范围通过；关闭组 circle_ff_off 及 gust_recovery 尚待本人运行/回传，不能将原周五 A 或全周标为完成。下一步沿用同一构建，仅换参数 --case circle_ff_off --validate，保留从 case= 到 validation= 的完整单行摘要，再比较同一轨迹/速度前馈下加速度前馈的影响；不要求全量 CTest、重复开启组、CSV 或绘图。
+
+本人回传原始片段（开头截断，未补写）：
+
+```text
+p_start_s=24 second_lap_end_s=48 second_lap_samples=24001 second_lap_position_rmse_m=0.01647553706 second_lap_peak_position_error_m=0.01647554727 position_limited_updates=0 final_velocity_ned_mps=[-0.003767895225     0.263898787 3.027318981e-11] first_reference_velocity_ned_mps=[           0 0.2617993878            0] first_requested_acceleration_ned_mps2=[-0.06853891945              0              0] max_attitude_reference_hold_difference_rad=1.73472389e-18 max_total_thrust_hold_difference_n=0 max_acceleration_conversion_error_mps2=1.777227376e-15 max_reference_tilt_deg=0.6086796678 acceleration_limited_updates=0 max_rate_reference_hold_difference_radps=0 attitude_limited_updates=0 final_rate_radps=[  -0.00184392815 -2.625300024e-05-1.426295761e-07] first_raw_moment_nm=[            0 0.00251600282             0] first_actual_moment_nm=[0 0 0] max_quaternion_norm_error=1.110223025e-16 max_raw_quaternion_norm_error=2.220446049e-16 max_command_hold_difference_radps=0 controller_limited_updates=0 allocation_clipped_updates=0 validation=PASS
+```
+
+## 2026-11-20｜原周五 A：circle_ff_off 本人插件回传 PASS，前馈对照完成
+
+- 执行来源：本人在上一轮指定 --case circle_ff_off --validate 后回传摘要，末尾为 validation=PASS；按上下文归档。Codex 只回读源码及前组记录、离线核对数值并追加周报，未改 C++、未配置/构建/运行 C++ 或执行 CTest，不新增本人独立实现或理解评级。
+- 证据范围：粘贴从 n_ned_m=[1,0,-0.5] 的字段中段开始，case 名称、开关标志、总计数和 initial_state_ok 等前缀仍未完整收到，原始片段如下，不补写缺失部分。可见初始速度 [-0,0.2617993878,0] m/s、qNb=[1,0,0,0]，首拍速度参考与开启组相同，首拍加速度请求及原始力矩均为零，和关闭加速度前馈的源码行为一致；按当前源码 PASS 支持其余结构门槛，但缺失前缀未逐字复核。无需因此重跑两组。
+- 关闭组第二圈 24–48 s 共 24001 个样本，三维位置 RMSE=0.1239904008 m（约 12.39904 cm），峰值=0.1239904253 m（约 12.39904 cm），均低于 0.25 m、0.45 m 门槛。各层限幅/分配裁剪计数为零，按当前固定工况更新总数均为 0%；最大参考倾角 0.6014117317°，各层保持差、加速度转换及四元数范数误差符合当前门槛。
+- 同一圆轨迹工厂的两组仅切换实际采用的加速度前馈，位置/速度轨迹、速度前馈、初态、增益、周期保持一致；本轮对照按此前要求沿用同一构建归档，没有新增调参。开启组 RMSE=0.01647553706 m、峰值=0.01647554727 m；关闭组 RMSE=0.1239904008 m、峰值=0.1239904253 m。Codex 用回传数值核对：关闭组 RMSE 约为开启组 7.526 倍；相对关闭组，开启前馈使 RMSE 降低约 86.71%，绝对减少 0.10751486374 m。
+- 本工况的解释为 G：加速度前馈直接提供轨迹的向心加速度请求，反馈继续纠偏；关闭后由后续位置/速度偏差产生更多转弯修正，因此本组保留更大的周期跟踪偏差。首拍请求为零与此前匹配初态、关闭前馈的 H 预测一致，不等于飞机速度为零。两组未触发限幅，当前无需调参或为了比较新增 CSV/绘图；不把该对照泛化为全系统稳定性或全部轨迹保证。
+- 原周五 A 的圆轨迹对照按上述证据范围通过；gust_recovery 尚待本人运行/回传，原周五 A 仍未完成。下一步沿用同一构建运行 --case gust_recovery --validate；若日志仍截断，至少保留 gust_onset_response_ok、peak_position_error_m、recovered、recovered_at_time_s、recovery_duration_s 及 validation，以核对实际受扰和恢复。周五 B/C 与原周六集成验收仍待后续。
+
+本人回传原始片段（开头截断，未补写）：
+
+```text
+n_ned_m=[   1    0 -0.5] initial_velocity_ned_mps=[          -0 0.2617993878            0] initial_q_nb_wxyz=[1 0 0 0] second_lap_start_s=24 second_lap_end_s=48 second_lap_samples=24001 second_lap_position_rmse_m=0.1239904008 second_lap_peak_position_error_m=0.1239904253 position_limited_updates=0 final_velocity_ned_mps=[  0.01238668721    0.2918037463 4.877156661e-11]first_reference_velocity_ned_mps=[           0 0.2617993878            0] first_requested_acceleration_ned_mps2=[0 0 0] max_attitude_reference_hold_difference_rad=1.226639413e-18 max_total_thrust_hold_difference_n=0 max_acceleration_conversion_error_mps2=1.776966598e-15 max_reference_tilt_deg=0.6014117317 acceleration_limited_updates=0 max_rate_reference_hold_difference_radps=0 attitude_limited_updates=0 final_rate_radps=[ -0.002038891407   8.66273228e-05 -2.607074011e-07] first_raw_moment_nm=[0 0 0] first_actual_moment_nm=[0 0 0] max_quaternion_norm_error=1.110223025e-16 max_raw_quaternion_norm_error=2.220446049e-16 max_command_hold_difference_radps=0 controller_limited_updates=0 allocation_clipped_updates=0 validation=PASS
+```
+
+## 2026-11-20｜原周五 A：gust_recovery 本人插件回传 PASS；圆轨迹与阵风验收收口
+
+- 执行来源：本人在上一轮指定 --case gust_recovery --validate 后回传摘要，末尾为 validation=PASS；按上下文归档。Codex 本轮仅回读判据、离线核对回传数值并追加周报，未改 C++，未配置/构建/运行 C++ 或执行 CTest，不追加本人独立实现或理解评级。
+- 证据范围：本次回传按上一轮约定保留关键字段，从 gust_onset_response_ok 开始；case 名称、初态、总计数、外力窗口/配置等前缀没有完整收到。下方原样保存可见片段，不补造成完整日志；当前源码 PASS 对相应固定参数/计数有约束，但缺失字段未逐字复核。关键实际受扰及恢复字段齐备，无需为此前缀单独重跑。
+- 对象受扰：gust_onset_response_ok=true，首个受扰积分步的平均 NED 加速度为 [0,0.6,-1.776356839e-15] m/s²，与期望 [0,0.6,0] 的差范数约 1.776e-15 m/s²，低于 1e-8 门槛；Down 分量属浮点舍入量级。首拍（工况 t=0）速度参考/加速度请求/力矩为零，与 5 s 才开始对象端外扰相符，不能把工况首拍和阵风首拍混为同一时刻。
+- 性能：全程峰值位置误差 0.5043959208 m ≤0.9 m；post_gust_samples=18001，recovered=true，recovered_at_time_s=9.064，recovery_duration_s=3.064，满足 9.064-6=3.064 s ≤10 s。按现有统计定义，从该恢复时刻起至 24 s 记录末尾所有状态样本，同时满足三维位置误差 ≤0.15 m、实际三维速度范数 ≤0.15 m/s；不把绝对时刻 9.064 s 当成恢复耗时，也不延伸为记录之后的保证。
+- 位置/加速度/姿态/角速度控制器限幅和分配裁剪计数均为 0；按本工况源码更新总数分别为 0/300、0/300、0/600、0/1200、0/1200，均为 0%。最大参考倾角 4.018007095°，其余可见保持差、转换误差与四元数范数指标满足当前门槛。末实际速度范数由打印分量离线复算约 6.0720e-7 m/s，仅为补充诊断；计数前缀证据范围沿用上项。
+- 原周五 A 按这些工况/模型与回传证据范围收口：circle_ff_on、circle_ff_off、gust_recovery 均有本人插件 PASS。前馈开/关第二圈 RMSE 为 0.01647553706/0.1239904008 m，开启相对关闭降低约 86.71%；阵风峰值 0.5043959208 m、撤去后持续恢复耗时 3.064 s。无需调参、重复这三组、全量 CTest 或新增 CSV/绘图；这不等于周五 B/C、集成验收、采样频域分离或全周已完成。
+- 下一小步进入原周五 B 的抗积分饱和反例，先请本人判断：正向偏航目标持续达不到、请求力矩已限幅时，关闭抗饱和冻结，积分力矩会继续累积还是自动停止？回答尚待提供，不预记 H 或独立掌握。后续按计划仅切换 controller.enableAntiWindup，保持相同不可实现偏航请求、力矩/电机限值与积分保护界，再对比撤回后的积分及恢复；原周六集中 CTest 注册/运行仍由本人插件完成。
+
+本人回传原始关键片段（未补写缺失前缀）：
+
+```text
+ gust_onset_response_ok=true gust_onset_mean_acceleration_ned_mps2=[               0              0.6 -1.776356839e-15] peak_position_error_m=0.5043959208 post_gust_samples=18001 recovered=true recovered_at_time_s=9.064 recovery_duration_s=3.064 position_limited_updates=0 final_velocity_ned_mps=[ 1.108528699e-15  6.072021603e-07 -3.888524886e-11] first_reference_velocity_ned_mps=[0 0 0] first_requested_acceleration_ned_mps2=[0 0 0] max_attitude_reference_hold_difference_rad=1.734723476e-18 max_total_thrust_hold_difference_n=0 max_acceleration_conversion_error_mps2=1.779822905e-15 max_reference_tilt_deg=4.018007095 acceleration_limited_updates=0 max_rate_reference_hold_difference_radps=0 attitude_limited_updates=0 final_rate_radps=[-1.523345181e-07  9.258026444e-16 -3.157013561e-17] first_raw_moment_nm=[0 0 0] first_actual_moment_nm=[0 0 0] max_quaternion_norm_error=1.110223025e-16 max_raw_quaternion_norm_error=2.220446049e-16 max_command_hold_difference_radps=0 controller_limited_updates=0 allocation_clipped_updates=0 validation=PASS
+```
+
+## 2026-11-20｜按本人要求补充任务 C 相关工况的轨迹与姿态观察图
+
+- 本人本轮明确要求解释阵风并画出任务 C 相关轨迹，随后通过既有插件导出 circle_ff_on、circle_ff_off、gust_recovery 三份 CSV；回传行数分别为 48001、48001、24001。原周四 C 是准备，正式圆轨迹／阵风对照仍归原周五 A；本轮是观察性补充，不改原任务编号。
+- Codex 新增只读绘图脚本 aerial-control-lab/python/plot_cascade_task_c.py（G），读取本人 C++ 实际样本，不启动 C++ 或重写 Python 整机；未改 C++、核心接口、参数或 CMake，未配置／构建／执行 CTest。
+- 样本核对（G）：合计 120003 行，38 列 CSV 字段、工况名、有限数值、0–48/24 s 的完整 1 ms 网格、初态、四元数范数，以及 80 ms 保持位置参考均符合当前源码。圆轨迹评分使用当前样本 t 的理想位置，未以 CSV 的保持参考替代；全部指标用完整样本计算，显示曲线适当抽样。
+- 完整 CSV 复算与此前回传摘要一致：第二圈 RMSE 开／关为 0.01647553705618406／0.12399040082051732 m，峰值为 0.016475547268658724／0.12399042526645446 m；开启加速度前馈后 RMSE 降低约 86.71%，两组速度前馈均保留。
+- 阵风复算峰值 0.5043959208121155 m，发生在 6.893 s；撤去时刻为 6 s，此时实际 East 速度约 +0.487912414 m/s，因此位置峰值晚于撤去。9.064 s 起至 24 s 的全部样本同时满足 0.15 m／0.15 m/s 双条件，恢复耗时 3.064 s。首个受扰步平均加速度 [0,0.6,-1.7763568394008437e-15] m/s²。
+- 产物位于 aerial-control-lab/docs/week12/task_c_visualization/plots：circle_tracking_comparison、circle_state_evolution、gust_recovery_overview、gust_control_evolution，各有 PNG/SVG；task_c_metrics.json 记录数据 SHA256、完整统计及证据来源。README 说明读图顺序、保持参考与当前理想轨迹的区别、显示抽样及复现方式。四张 PNG 已由 Codex 逐张查看，文字和曲线可读。
+- 图中的外力曲线按已核对源码配置 [5,6) s East 0.9 N 重建，未伪称 CSV 直接记录了外力；状态、参考及实际推力来自 CSV。阵风通过对象端速度段导数进入，控制器没有接收真实外扰前馈；负 roll 产生向西推力，后续正 roll 可制动向西回程。解释和绘图为 G，不增记本人独立掌握。
+- 本轮补充说明（G）：当前解析圆以 timeS 为进度，80 ms 计算并保持 p/v/a；轨迹也可由带时戳的离散点插值或在线规划器生成，不要求手写含 t 的解析式。无固定到达时刻、按状态调整进度的路径跟随与当前按时轨迹跟踪需区分。本轮不推进尚未作答的原周五 B 抗积分饱和预测。
+
+本人回传导出行（原样）：
+
+```text
+trajectory_csv=D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/docs/week12/task_c_visualization/circle_ff_on.csv trajectory_rows=48001
+trajectory_csv=D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/docs/week12/task_c_visualization/circle_ff_off.csv trajectory_rows=48001
+trajectory_csv=D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/docs/week12/task_c_visualization/gust_recovery.csv trajectory_rows=24001
+```
+
+## 2026-11-23｜前馈与闭环极点的理论解释（G）
+
+- 本人追问前馈改善的原因及加入前馈后的闭环极点分析。Codex 回读位置 P、速度 P 的实际公式及前馈接线，解释材料记 G；尚不据此增加本人独立推导或掌握证据。
+- 对单轴、连续、未限幅、内环理想实现加速度的简化模型，记实际位置 x、参考 r、加速度前馈开关 alpha：v_c=r_dot+kp(r-x)，x_ddot=alpha*r_ddot+kv(v_c-x_dot)。代入得 x_ddot+kv*x_dot+kv*kp*x=alpha*r_ddot+kv*r_dot+kv*kp*r；开／关前馈时特征多项式均为 s²+kv*s+kv*kp。
+- 水平轴 kp=0.5 s^-1、kv=1.1 s^-1 时，理想外环极点为 -0.55 ± j0.49749371855331 s^-1，数值由 Codex 离线代入复算。e=r-x 满足 e_ddot+kv*e_dot+kv*kp*e=(1-alpha)*r_ddot：前馈消除该理想模型中的轨迹加速度强迫项，没有改变齐次误差极点。
+- 零初始条件下 X/R=(alpha*s²+kv*s+kv*kp)/(s²+kv*s+kv*kp)。alpha=1 可约为 1，但初始误差及外扰激发的内部稳定模态仍存在，不能仅凭约分后的参考传递函数判断全部内部动态。上述两极点不等于十七维、多速率、含电机／姿态动态及限幅的实际四环系统极点；本轮未计算实际采样闭环极点或运行 C++／CTest。
+
+
+## 2026-11-23｜原周五 B 起步：积分累积预测与参考撤回边界
+
+- 本人在提示条件下正确回答：正向偏航误差持续为正、积分尚未到保护界且关闭抗饱和冻结时，积分力矩继续累积；本人说明误差仍存在，记 H。Codex 补充正积分增益、输出力矩限幅与积分保护界相互独立的解释，记 G，不追加本人独立推导或实现验收。
+- 本人将结束步条件回答为“小于等于 referenceEndStep”，属于 H 尝试；Codex 补正为严格小于（G）。1 ms 网格下，开始/撤回步拟设为 400/2400，对应 [0.4,2.4) s；若包含第 2400 步，该控制拍仍会写入正参考并保持到 2.42 s，晚一拍撤回。
+- Codex 本轮只接入撤回字段及已审查条件（G）：BodyRateCase 增加 referenceEndStep，默认取 size_t 最大值；直接角速度控制分支使用开始步包含、结束步不包含的区间，并同步摘要的参考核对条件。现有工况保持默认结束步，既有参考时序保留；未注册抗饱和开/关工况，完整反例配置、积分比较与恢复验收尚未实现。
+- 静态/离线核对：移除本轮四处局部替换可逐字节还原源文件，历史周报前缀保留；按整数控制网格核对 0.4 s 首次给正参考、2.38 s 为撤回前最后一次正参考更新、2.4 s 归零，8 s 的预期 400 个角速度控制拍中有 100 个正参考拍。上述为 Codex 离线时序核对，不是 C++ 运行结果；本轮未配置、构建、运行 C++ 或执行 CTest。
+- 原周五 B 保持接续，A 已有通过记录沿用。下一小步先判断：参考撤回为零时，已积累的积分力矩是否自动清零，再准备同一不可实现请求下的两组配置；C 与原周六集成验收仍待后续。
+
+
+## 2026-11-23｜原周五 B 接续：积分保留判断与共用反例配置
+
+- 本人回答“不会立即清零，积分力矩是根据误差来的”，在已有提示条件下正确判断参考归零不会自动清除累计积分力矩，记 H，限于本问题。Codex 补充积分成员保存历史贡献、compute 读取当前值、updateIntegral 根据本拍误差及冻结/保护规则更新的解释（G），不扩展为本人独立实现或对全部恢复过程的掌握。
+- Codex 添加 makeAntiWindupCase(bool enableAntiWindup) 共用参数工厂（G）：返回 anti_windup_on/off 两份同一设置的 BodyRateCase，行为仅切换 controller.enableAntiWindup，名称只标识输出；两组沿用相同默认 Kp/Ki、各轴 +/-0.5 N*m 积分保护界、零角速度/水平悬停初态及 20 ms 控制、1 ms 积分调度。
+- 两组固定推力 mg，外层位置/速度/姿态环均关闭；[0.4,2.4) s 给 FRD [0,0,1.8] rad/s 参考，其他时刻归零，运行 8 s。仅该工厂把电机转速上限设为 610 rad/s、偏航请求限幅设为 +/-0.035 N*m。当前工厂尚无调用，未加入 makeBodyRateCases 或 CLI 帮助，没有新增可运行反例或 PASS。
+- Codex 静态核对：剔除唯一新增工厂后，源文件可逐字节还原本轮前内容；历史周报前缀保留。开始/撤回步 400/2400 均对齐 20 ms 网格，预期共 400 个控制拍、100 个正参考拍。此为源码和离线时序证据；未配置、构建、运行 C++ 或执行 CTest。
+- 原周五 B 继续待完成：首拍力矩预测、控制器限幅与分配裁剪的实际触发、四类力矩诊断、两组积分累积及撤回后持续恢复验收。下一小步先请本人用偏航 Kp=0.24 N*m/(rad/s)、参考 1.8 rad/s、首拍实测角速度零及积分力矩零，计算原始偏航力矩与按 +/-0.035 N*m 限幅后的请求；答案尚未提供，不预记计算通过。
+
+
+## 2026-11-23｜原周五 B 接续：直接给出首拍力矩并离线核对两层限幅
+
+- 本人明确要求“你直接给出答案，继续”。Codex 给出 0.4 s 首个正参考拍的原始偏航力矩 0.24*(1.8-0)+0=0.432 N*m，以及按 +/-0.035 N*m 限幅后的请求 +0.035 N*m，来源 G；不记为本人独立完成数值计算，既有积分保留的 H 判断沿用。
+- Codex 完整回读 quadrotor_actuator.hpp（51 行）和 quadrotor_actuator.cpp（212 行），核对当前分配器先解 B*f=request，再逐桨裁剪推力，最后重构总推力与力矩；读取 kStandardGravityMps2=9.80665 m/s^2。未修改执行器、控制器或演示源码。
+- 离线首拍算术（G）：mg=1.5*9.80665=14.709975 N；k_F=1e-5 N/(rad/s)^2、k_Q=2e-7 N*m/(rad/s)^2，其比值 k_Q/k_F=0.02 m。单桨悬停推力 mg/4=3.67749375 N；正偏航请求所需的成对推力增减量 0.035/(4*0.02)=0.4375 N。按 1/3 正、2/4 负的反扭矩符号，原始四桨推力为 [4.11499375,3.23999375,4.11499375,3.23999375] N。
+- 转速上限对应单桨推力上限 1e-5*610^2=3.721 N，故 1/3 号桨被裁剪；限幅后推力为 [3.721,3.23999375,3.721,3.23999375] N，命令转速约 [610,569.2094298235,610,569.2094298235] rad/s。静态重构偏航力矩为 0.02*(3.721-3.23999375+3.721-3.23999375)=0.01924025 N*m，总推力为 13.9219875 N。固定 mg 指分配前请求，逐桨裁剪不会保证重构总推力仍等于 mg。
+- 四类量须区分：原始请求 0.432、控制器限幅后请求 0.035、静态重构力矩 0.01924025，以及首个正参考拍积分推进前的实际力矩解析预期 0 N*m。该实际零值来自对称悬停实际桨速，不是本轮新收到的 C++ 样本；命令写入不会瞬间改变实际电机状态。
+- updateIntegral 使用原始请求减静态重构的差距 0.432-0.01924025=0.41275975 N*m；分配器自身的偏航残差是 0.035-0.01924025=0.01575975 N*m，两者不能混用。首拍正误差与正 Ki 给出正积分增量，其冻结方向判断留下一小步由本人回答，不预记 H。
+- 验证范围：Codex 用有理数按成对推力关系计算，并与 NumPy 对同一 X 构型矩阵的独立线性求解、裁剪和重构对照，误差门槛 1e-12，核对通过。这是静态/离线算术，尚不能替代 C++ 对两层实际触发、全程积分累积和撤回后恢复的验收。工厂仍未注册，本轮未配置、构建、运行 C++ 或执行 CTest，未新增 CSV/绘图。
+
+
+## 2026-11-23｜原周五 B 接续：首拍冻结判断与方向条件补正
+
+- 本人回答“冻结，因为此时已经达到上限了”。在已给出的首拍原始请求、静态重构及正误差条件下，冻结结论正确，记 H；理由尚未区分积分增量方向，不据此追加完整冻结规则独立掌握。
+- Codex 回读 updateIntegral 的实际条件并补正理由（G）：当前原始请求减静态重构的差距为 +0.41275975 N*m，超过正容差；本拍误差、Ki 与控制周期均为正，因此积分增量为正，会进一步扩大正方向缺口，开启抗饱和时冻结。单说“已经达到上限”不足以判定；已有缺口但积分增量有助于退出饱和时，仍允许更新。
+- 本轮只追加学习记录，原 C++ 源码、工况工厂及运行列表未改；静态回读不代表新增 C++ 运行证据。抗饱和两组仍未注册，实际限幅触发、积分累积比较及撤回后持续恢复验收均待后续；未配置、构建、运行 C++ 或执行 CTest。
+- 下一小步的教学假设（G，非实际轨迹输出）：撤回后偏航参考为 0 rad/s、实际偏航角速度为 +0.5 rad/s，且本拍原始力矩请求仍高于静态可实现值、Ki 为正。请本人判断应继续冻结还是允许积分减小；回答尚待提供，不预记 H 或实际恢复通过。
+
+
+## 2026-11-23｜原周五 B 接续：允许反向积分判断与指标接口骨架
+
+- 本人回答“允许积分减小，因为此时误差反向了，为负”。在给定原始请求仍高于静态可实现值、Ki 为正的教学假设下，结论和误差方向正确，记 H。Codex 补充说明（G）：负误差产生负积分增量，会缩小本题给定的正向静态缺口，因此当前冻结条件不成立；此判断不代表已获得实际撤回轨迹或恢复通过证据。
+- Codex 只添加 AntiWindupStatistics 指标结构及 collectAntiWindupStatistics 的函数声明（G）：准备记录撤回前偏航积分力矩、撤回前最大绝对积分力矩、撤回后样本数，以及持续进带的绝对时刻和从撤回起算的恢复耗时。当前没有函数定义或调用，不能称为统计功能已完成；原周五 B 工厂仍未加入运行列表。
+- 统计接口的边界约定（G）：referenceEndStep 为撤回拍的状态样本索引，当前为 2400；偏航真实角速度门槛为 0.05 rad/s，需检查撤回后每个 1 ms 状态样本并持续留在带内直到记录末尾。未恢复时标志为 false，两个时间保留 -1，后续验收须先检查 recovered，不能把 -1 当作小于 3 s 的通过结果。
+- 静态核对：剔除唯一新增指标结构/函数声明块，可逐字节还原本轮前演示源码；历史周报前缀保留。控制律、runBodyRateCase 调度、原有工况列表、已完成摘要和 CMake 本轮未修改；未配置、构建、运行 C++ 或执行 CTest。
+- 下一小步先由本人选择撤回前积分的快照：2.4 s 撤回控制拍中，compute 使用已有积分后，updateIntegral 才更新成员；要比较撤回前已累积的偏航积分，应读取 sample.control.integralBeforeNm(2) 还是 integralAfterNm(2)？此题索引 2 表示三轴向量中的偏航分量；回答尚待提供，不预记 H。统计函数实现、四类力矩诊断、反例入口及两组实际验收仍待后续。
+
+
+## 2026-11-23｜原周五 B 接续：撤回前积分取 Before 与统计取值准备
+
+- 本人回答“before”，正确选择撤回拍的 integralBeforeNm，记 H。该快照在 2.4 s 的 compute 之前保存，反映此前已累积的积分贡献；同拍 updateIntegral 之后的 After 已包含撤回后误差对本拍积分更新的影响。偏航分量索引 2、具体成员读取和结果赋值由 Codex 接入（G）。
+- Codex 为 collectAntiWindupStatistics 添加取值、窗口与普通输入检查部分（G）：验证撤回索引和角速度门槛参数有效，要求撤回样本确实更新控制且 Before 快照有限；读取 releaseSample.control.integralBeforeNm(2) 保存撤回前积分；按撤回前实际控制拍的 After 快照统计积分绝对值峰值，验证样本时间有序、十七维状态与积分有限，并统计包含撤回拍及终点的样本数。
+- 恢复判据与候选进带起点尚未接入，函数末尾保留明确 TODO 25 异常；该函数仍无调用，不能将局部取值准备记作恢复统计功能完成。反例工厂仍未注册，四类力矩摘要、两组积分比较与实际恢复验收继续待做。
+- Codex 静态核对：将本轮唯一函数块替换回原声明，可逐字节还原此前演示源码；历史周报前缀保留。整数网格核对 2.4-8 s（包含两端）为 5601 个 1 ms 状态样本。控制律、仿真调度、现有工况与 CMake 未改；未配置、构建、运行 C++ 或执行 CTest。
+- 下一小步由本人填写当前真实偏航角速度是否进带的表达式：actualYawRateRadps 从 sample.state(12) 读取，yawRateBandRadps=0.05，两者单位均为 rad/s；insideBand 应在实际角速度落入 [-0.05,+0.05]（包含边界）时为 true。回答尚待提供，不预记 H，实际持续恢复时间仍未知。
+
+
+## 2026-11-23｜原周五 B 接续：双边进带表达式与角速度带用途
+
+- 本人给出 actualYawRateRadps <= yawRateBandRadps && actualYawRateRadps >= -yawRateBandRadps，正负两侧及包含边界均正确，记 H；等价于实际偏航角速度的绝对值不超过门槛。本人同时询问偏航角速度带的用途，后续解释为 Codex G，不把正确填写条件扩展为已掌握统计目的。
+- 用途说明（G）：本反例在 2.4 s 将偏航角速度参考从 +1.8 rad/s 归零，用实际机体偏航角速度落入 [-0.05,+0.05] rad/s 作为接近停止偏航的验收标准。该门槛来自本周计划；开启组须在撤回后 3 s 内（即绝对时刻 5.4 s 及之前）开始持续入带，并保持到 8 s 记录末尾。单个样本进带不等于恢复，关闭组未恢复时如实记录。
+- Codex 将本人 H 表达式接入 collectAntiWindupStatistics（具体接线 G），并添加候选恢复起点、越界复位及耗时统计外围（G），移除已完成区域的 TODO 25 异常。函数在仿真完成后读取 sample.state(12) 的实际角速度，输出当前记录内持续进带段的起点及从撤回算起的耗时；没有候选时保持 recovered=false、两个时间为 -1。该 bool 和统计值不进入控制器，只供后续摘要/验收读取。
+- 离线口径核对（G）：使用 7 组明确标注为教学数据的角速度序列，将候选起点算法与直接检查所有后续样本均进带的独立定义比较，覆盖正负边界相等、进带后再次越界、末样本越界、始终未进带、仅终点进带及 3 s 截止边界，结果一致。截止时间的浮点减法按 1e-12 核对；后续验收需保留相应时间容差，避免把数学上恰好 3 s 的结果因舍入误判。
+- 静态核对：本轮只替换统计函数块，可逐字节还原原块；历史周报前缀保留。统计函数仍无调用，工厂仍未加入运行列表；控制律、动力学、调度、既有工况摘要与 CMake 未改。未配置、构建、运行 C++ 或执行 CTest，不新增实际恢复时间或 PASS 结论。
+- 当前统计 helper 已完成源码准备；原周五 B 的四类力矩诊断、摘要验收、两组积分累积比较、工况入口和本人插件运行仍待后续。本轮先说明验收带的目的，不增加新的待答题。
+
+
+## 2026-11-23｜原周五 B 接续：统计接入摘要与四类力矩诊断准备
+
+- 本人“好的，继续”后，Codex 按既有分工准备 G 摘要外围，不新增本人独立理解或实现结论。BodyRateCase 增加默认 false 的 validateAntiWindup 专用分支开关，共用反例工厂将其开启；两组仍只在名称及 controller.enableAntiWindup 上存在行为配置差异，尚未加入运行列表或 CLI。
+- summarizeBodyRateCase 在仿真完成后调用 collectAntiWindupStatistics，传入同一次仿真的 samples、撤回步 2400 及真实偏航角速度门槛 0.05 rad/s；返回值只用于摘要。反例不套用原三轴持续阶跃“末段相对 +1.8 rad/s”的误差门槛，改走专用诊断分支；旧工况开关默认为 false，原分支继续沿用。
+- 摘要准备输出 0.4 s 首个正参考拍及 2.4 s 撤回拍的四类偏航力矩，四元组顺序明确为 [raw limited static actual]，单位 N*m。前两项读取保存的 PI command，静态项读取 allocation.reconstructedWrench，实际项由对应样本 state 的真实四桨转速经 rotorSpeedsToWrench 重算，不用静态重构冒充实际电机力矩。
+- 另输出首拍及撤回拍的偏航积分 [Before After]、撤回前积分绝对值峰值、撤回时真实偏航角速度、5601 个撤回后样本的持续恢复标志、绝对恢复时刻及从撤回算起的耗时。两层限幅/分配裁剪沿用已有分开计数，且只在角速度控制更新拍统计，包含第 0 拍、不额外计终点。
+- 专用诊断准备核对固定 8000 步/8 s、400 个角速度控制拍、外环关闭、开始/撤回步 400/2400、610 rad/s 转速上限、0.035 N*m 偏航请求上限、首拍原始/限幅/静态力矩的离线参考以及两层限幅次数均大于零。上述只是待运行的检查逻辑，不是已观测到的次数或新 PASS。
+- 开启组 recovered 与 3 s 恢复门槛的布尔判据留 TODO 26，两组撤回前积分比较也尚未接入；函数入口在本反例请求 --validate 时明确抛出 anti-windup performance validation is not implemented yet，完整验收接完后再撤除。当前无运行入口，不要求本人提前构建/运行，不把诊断准备称作可验收工况完成。
+- 静态核对：本轮九处局部替换可逐字节还原此前源文件；makeBodyRateCases、runBodyRateCase 及已完成的统计 helper 完整块保留，控制器头文件/实现与 CMake 哈希保持，历史周报前缀保留。本轮未配置、构建、运行 C++ 或执行 CTest，未新增 CSV/绘图。
+- 下一小步只补开启组的恢复条件：需要结合 antiWindupStatistics.recovered（bool）和 recoveryDurationS（double，秒；未恢复为 -1），要求确实持续恢复且耗时不超过 3 s，时间比较保留 1e-12 s 容差。该表达式尚待本人尝试，不预记 H；原周五 B 及后续 C、原周六仍未完成。

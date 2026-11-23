@@ -142,6 +142,59 @@ namespace aerial_control
     return command;
   }
 
+  // 原周三位置 P 参数与输入检查为 G，核心由本人按 TODO 分步填写。
+  PositionPController::PositionPController(PositionPParameters parameters) : parameters_(parameters)
+  {
+    if (!parameters_.kpPerS.allFinite() || (parameters_.kpPerS.array() < 0.0).any())
+    {
+      throw std::invalid_argument("position P gains must be finite and nonnegative");
+    }
+    if (!std::isfinite(parameters_.maxHorizontalSpeedMps) || parameters_.maxHorizontalSpeedMps < 0.0 ||
+        !std::isfinite(parameters_.maxAbsDownSpeedMps) || parameters_.maxAbsDownSpeedMps < 0.0)
+    {
+      throw std::invalid_argument("position P speed limits must be finite and nonnegative");
+    }
+  }
+
+  PositionVelocityCommand PositionPController::compute(
+      const Eigen::Vector3d &referencePositionNedM,
+      const Eigen::Vector3d &measuredPositionNedM,
+      const Eigen::Vector3d &feedforwardVelocityNedMps) const
+  {
+    if (!referencePositionNedM.allFinite() || !measuredPositionNedM.allFinite() || !feedforwardVelocityNedMps.allFinite())
+    {
+      throw std::invalid_argument("position references, measurements and velocity feedforward must be finite");
+    }
+
+    // 原 TODO 18—20 按本人本次委托完成（G）。
+    PositionVelocityCommand command;
+    command.positionErrorNedM = referencePositionNedM - measuredPositionNedM;
+    command.feedbackVelocityNedMps = parameters_.kpPerS.cwiseProduct(command.positionErrorNedM);
+    command.requestedVelocityNedMps = command.feedbackVelocityNedMps + feedforwardVelocityNedMps;
+
+    const Eigen::Vector2d requestedHorizontalNedMps = command.requestedVelocityNedMps.head<2>();
+    const double requestedHorizontalSpeedMps = std::hypot(requestedHorizontalNedMps(0), requestedHorizontalNedMps(1));
+    if (!command.positionErrorNedM.allFinite() || !command.feedbackVelocityNedMps.allFinite() ||
+        !command.requestedVelocityNedMps.allFinite() || !std::isfinite(requestedHorizontalSpeedMps))
+    {
+      throw std::invalid_argument("computed position error and speed request must be finite");
+    }
+
+    // 原 TODO 21 的限幅实现按本人委托完成（G）；水平等比例缩放由本人正确给出（H）。
+    command.limitedVelocityNedMps(2) = std::clamp(
+        command.requestedVelocityNedMps(2),
+        -parameters_.maxAbsDownSpeedMps,
+        parameters_.maxAbsDownSpeedMps);
+
+    command.limitedVelocityNedMps.head<2>() = requestedHorizontalNedMps;
+    if (requestedHorizontalSpeedMps > parameters_.maxHorizontalSpeedMps)
+    {
+      const double horizontalScale = parameters_.maxHorizontalSpeedMps / requestedHorizontalSpeedMps;
+      command.limitedVelocityNedMps.head<2>() *= horizontalScale;
+    }
+    return command;
+  }
+
   // 参数与输入检查为 G，速度 P 核心按本人本次明确委托由 Codex 补齐（G）。
   VelocityPController::VelocityPController(VelocityPParameters parameters) : parameters_(parameters)
   {
