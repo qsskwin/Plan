@@ -330,6 +330,11 @@ if(BUILD_TESTING)
     add_test(NAME attitude_rate_demo.validation COMMAND attitude_rate_demo)
     add_test(NAME attitude_rate_demo.trajectory_csv COMMAND attitude_rate_demo --trajectory-csv)
 
+    # Week12 串级场景集中验收；本轮按本人明确委托由 Codex 登记（G）。
+    add_test(NAME quadrotor_cascade_demo.validation
+        COMMAND quadrotor_cascade_demo --validate
+    )
+
     # 自由落体、水平平衡和持续滚转均检查循环结构及全轨迹解析误差。
     add_test(NAME rigid_body_demo.validation COMMAND rigid_body_demo)
     # 验收 CSV 导出、字段、1005 行数据及五个工况的参考结果。

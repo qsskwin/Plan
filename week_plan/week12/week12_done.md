@@ -767,3 +767,396 @@ trajectory_csv=D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/docs/week12/task_c
 - 开启组 recovered 与 3 s 恢复门槛的布尔判据留 TODO 26，两组撤回前积分比较也尚未接入；函数入口在本反例请求 --validate 时明确抛出 anti-windup performance validation is not implemented yet，完整验收接完后再撤除。当前无运行入口，不要求本人提前构建/运行，不把诊断准备称作可验收工况完成。
 - 静态核对：本轮九处局部替换可逐字节还原此前源文件；makeBodyRateCases、runBodyRateCase 及已完成的统计 helper 完整块保留，控制器头文件/实现与 CMake 哈希保持，历史周报前缀保留。本轮未配置、构建、运行 C++ 或执行 CTest，未新增 CSV/绘图。
 - 下一小步只补开启组的恢复条件：需要结合 antiWindupStatistics.recovered（bool）和 recoveryDurationS（double，秒；未恢复为 -1），要求确实持续恢复且耗时不超过 3 s，时间比较保留 1e-12 s 容差。该表达式尚待本人尝试，不预记 H；原周五 B 及后续 C、原周六仍未完成。
+
+
+## 2026-11-23｜原周五 B 接续：按明确委托完成恢复判据、两组比较和定向入口
+
+- 本人明确要求“你帮我完成，后面一次性可以多提几个问题”。本次将 TODO 26、剩余验收接线、两组积分比较和运行入口补齐，来源 G；后续按相关主题成组提问，减少逐行停顿。此前本人填写的双边进带条件和 Before 选择继续保留 H，不把本次委托或“继续”记为本人独立实现/掌握。
+- 本轮起点现场为 main / c16744d685739c0a1f2a409ec8af6fd6e4252156（20261029Thu12），工作区干净。Codex 仅修改演示与追加本周报，不重置、不清理、不提交；既有控制器、CMake、CSV 和图保留。
+- 原 TODO 26 已按委托完成（G）：recovered 必须为 true，恢复耗时须非负且不超过 3.0+1e-12 s；未恢复的 -1 哨兵不会误判通过。该门槛只强制要求开启组，关闭组是否恢复及其耗时仍如实输出。移除了原“性能验收未实现”的保护异常。
+- 补齐反例固定参数/初态与连接核对（G）：零位置/速度/角速度、水平零航向和悬停初始实际受力，默认 Kp/Ki、相同 +/-0.5 N*m 积分保护界，原定 8000 步/400 个控制拍/5601 个撤回后样本，参考窗口和电机/偏航力矩限值；各控制拍分配前请求总推力仍为 mg。首拍更新后偏航积分的离线预期为开启组 0、关闭组 0.00432 N*m，纳入诊断检查；原始/限幅/静态/实际力矩与两层限幅证据继续按既有摘要输出。
+- 两组比较（G）复用每组同一次 C++ 仿真的统计结果，不额外推进动力学或重复扫描。核对实际使用的模型、控制增益/限值、初态、参考和调度相同，冻结开关分别为 true/false；以撤回前 Before 积分力矩的绝对值比较累计量，要求开启组较小（1e-12 N*m 数值容差），另输出两组撤回前积分绝对值峰值作诊断。两组自身结构检查及开启组 3 s 恢复也必须通过；关闭组未恢复不会单独导致比较失败。
+- 新增源码工况 anti_windup_on/off，并提供 --case anti_windup_comparison --validate：只执行这两组，输出两行工况摘要及一行 comparison=anti_windup，任何必要检查失败时最终退出码为 1。单独运行一组时明确输出 comparison 的 NOT_RUN / both_cases_required；不带 --case 的 --validate 将包含全部十二个源码工况及两组比较。默认无参数仍为 body_rate_step。对照组禁止共用一个 --trajectory-csv 输出路径，单工况既有导出能力及拒绝覆盖策略保留。
+- 静态与离线证据（Codex）：与本轮前快照比较，模型/初态构造、共用反例工厂、runBodyRateCase 和统计 helper 的完整代码块保持；旧工况列表只追加两个反例，控制器头文件/实现与 CMake 哈希相同，历史周报前缀保留。实际源码恢复表达式的 9 组规格核对覆盖未恢复 -1、错误的已恢复负耗时、零耗时、恰好 3 s、浮点截止边界、超时、非有限耗时；积分比较的 4 组规格核对覆盖较小、相同、较大及零对零，均通过。分隔符与主入口配置指针生命周期静态检查通过；上述均不是 C++ 编译或运行。
+- 下一步由本人通过现有插件使用 windows-mingw-gcc-debug，构建目标 quadrotor_cascade_demo，运行参数 --case anti_windup_comparison --validate，回传从 case=anti_windup_on、case=anti_windup_off 到 comparison=anti_windup 的完整三行摘要。无需重复此前圆轨迹/阵风、导出 CSV、绘图或全量 CTest。若任一检查失败，保留原配置和实际日志，再定位原因，不为通过而改门槛或工况。
+- 状态：原周五 B 的代码与定向入口已准备，实际运行/正式验收仍未完成；本轮未配置、构建、运行 C++ 或执行 CTest。原周五 C 的增益、延迟、噪声/滤波对照及原周六集成验收仍待后续，不能记全周完成。
+
+
+## 2026-11-23｜原周五 B：本人回传对照 PASS，抗积分饱和反例收口
+
+- 执行来源：本人在前述 --case anti_windup_comparison --validate 定向运行上下文中回传结果，完整比较摘要为 comparison=anti_windup ... validation=PASS。Codex 本轮只回读判据、用十进制算术核对回传数值并追加周报，未修改 C++、未配置/构建/运行 C++ 或执行 CTest。
+- 证据边界：本次只收到关闭组工况摘要的后半段（从 rst_yaw_integral_before_after_nm 字段中段开始，行末含反斜杠），以及一行完整比较摘要；下方原样保留，不补造成完整三行日志。开启组独立摘要、关闭组 case 名称/总步数/更新次数/初态和两拍四类力矩等前缀未完整收到。individual_cases_ok=true 支持两组均通过当前源码的各自验收，same_inputs=true 支持参数一致性，缺失字段未逐字复核；无需仅为补齐粘贴重复运行。
+
+| 指标 | 抗饱和开启组 | 抗饱和关闭组 |
+|---|---:|---:|
+| 撤回前累计偏航积分力矩绝对值 | 0 N*m | 0.3232310827 N*m |
+| 撤回前偏航积分力矩绝对值峰值 | 0 N*m | 0.3232310827 N*m |
+| 记录末尾是否形成持续恢复段 | true | false |
+| 从 2.4 s 撤回算起的恢复耗时 | 2.001 s | 未恢复，-1 为哨兵 |
+
+- 开启组 2.001 s <=3 s，且积分累计小于关闭组，比较摘要 integral_accumulation_smaller=true。按当前恢复统计定义，开启组从恢复起点到 8 s 的每个状态样本满足实际偏航角速度绝对值 <=0.05 rad/s。绝对恢复时刻 4.401 s 由 Codex 按 2.4+2.001 离线推算，本次未直接收到开启组 recovered_at_time_s 字段。
+- 关闭组可见两层约束计数为 controller_limited_updates=114、allocation_clipped_updates=304，二者均非零。按当前固定工况源码且由 PASS 约束的 400 次控制更新分母计算，分别为 28.5% 与 76%；分母的原始字段前缀未收到，不补写为实收日志。开启组的具体限幅次数未收到；其独立验收结果由比较摘要 individual_cases_ok=true 支持，两层次数均须大于零。
+- 关闭组在 8 s 的实际偏航角速度为 +0.06211265488 rad/s，超过 0.05 rad/s，故未满足持续恢复判据；不能据此推断其此前从未短暂进带。关闭组 validation=PASS 表示其固定参数、初态、连接、两层限幅及结构检查通过，原计划不强制关闭组 3 s 内恢复，因此与 recovered=false 不矛盾。
+- 撤回拍算术核对（G）：实测偏航角速度 +0.93830521 rad/s、参考归零，因此误差为 -0.93830521 rad/s。积分从 0.3232310827 降至 0.3209791502 N*m，打印差为 -0.0022519325 N*m，与 Ki*error*dt=0.12*(-0.93830521)*0.02=-0.002251932504 N*m 在打印舍入范围内一致。
+- 撤回时原始请求的解释性复算（G）：比例贡献为 0.24*(-0.93830521)=-0.2251932504 N*m，加入本拍 Before 积分 +0.3232310827 N*m 后，原始偏航力矩仍为 +0.0980378323 N*m。负误差已开始减少积分，但保留的正积分暂时压过比例制动项；此为用回传数据重算的原始请求，不冒充缺失前缀中的实收字段或实际电机力矩。
+- 关闭组可见四元数归一化前后最大范数误差分别为 2.220446049e-16、1.110223025e-16，命令保持最大差为零；首拍原始力矩 [0,0,0.432] N*m、首拍实际力矩 [0,0,0] N*m 与此前预期一致。首拍限幅后/静态重构数值由当前源码 PASS 条件约束，但本次未逐字收到对应摘要字段。
+- 状态：原周五 A 已有圆轨迹/阵风验收记录沿用；B 按本次本人运行摘要及上述证据范围收口，H/G 来源沿用此前逐项记录，不把运行 PASS 改记为本人独立实现或全部理论掌握。原周五 C 与原周六集成验收仍未完成，本次不是 Codex 的 C++ 执行或全周验收。下一步按本人新偏好，将增益、测量延迟、噪声反馈的三个预测放在同一轮，答案尚待提供。
+
+本人回传原始片段如下（缺失前缀未补写）：
+
+```text
+rst_yaw_integral_before_after_nm=[0 0.00432] release_yaw_integral_before_after_nm=[0.3232310827 0.3209791502] max_abs_yaw_integral_before_release_nm=0.3232310827 release_actual_yaw_rate_radps=0.93830521 yaw_rate_band_radps=0.05 post_release_samples=5601 recovered=false recovered_at_time_s=-1 recovery_duration_s=-1 recovery_within_3s=false final_rate_radps=[-1.325584981e-16 -1.456859325e-15    0.06211265488] first_raw_moment_nm=[    0     0 0.432] first_actual_moment_nm=[0 0 0] max_quaternion_norm_error=1.110223025e-16 max_raw_quaternion_norm_error=2.220446049e-16 max_command_hold_difference_radps=0 controller_limited_updates=114 allocation_clipped_updates=304 validation=PASS\
+comparison=anti_windup individual_cases_ok=true same_inputs=true on_abs_integral_before_release_nm=0 off_abs_integral_before_release_nm=0.3232310827 on_peak_abs_integral_before_release_nm=0 off_peak_abs_integral_before_release_nm=0.3232310827 integral_accumulation_smaller=true on_recovered=true on_recovery_duration_s=2.001 off_recovered=false off_recovery_duration_s=-1 validation=PASS
+```
+
+
+## 2026-11-23｜原周五 C 起步：三个预测审查与命名配置准备
+
+- 本人回答“1 P项变化；2 传给测量值；3 力矩为正”。第 1 项在同一误差与积分状态下，正确识别 Kp 直接改变 P 项；第 2 项按上下文正确选择控制器接收的测量值，而非修改真实 state，两项记 H。第 3 项符号错误，保留为 H 尝试；Codex 补正为负比例力矩，记 G，不记本人正确预测通过。
+- 符号补正（G）：参考 0、真实滚转角速度 0、正测量噪声 +0.05 rad/s 时，控制器接收测量 +0.05 rad/s，误差为 0-0.05=-0.05 rad/s；按滚转 Kp=0.24 N*m/(rad/s) 得比例力矩 -0.012 N*m。Kp 单因素对照中，Ki 参数不变；后续误差轨迹改变仍可能间接改变累计积分，这与直接修改 Ki 不同。
+- Codex 添加共用 makeBodyRateStepCase 配置工厂（G），把原 body_rate_step 的同一模型、目标 [0.18,-0.14,0.10] rad/s、1 s 阶跃及 4 s 时长集中到该工厂，原运行列表从同一工厂取得基线，参数与顺序保留。
+- Codex 只准备未注册的命名变体配置（G）：body_rate_gain_1p5 仅将三轴 Kp 乘 1.5；body_rate_delay_20ms 仅开启上一控制拍测量选项；roll_noise_raw/roll_noise_lpf_40ms 共用零角速度参考、4 s 时长及滚转噪声，二者只切换低通选项。噪声幅值 0.05 rad/s、频率 12.5 Hz、低通时间常数 40 ms 沿用原计划。
+- 当前仅配置准备，未加入变体 CLI/运行列表；测量延迟、噪声和低通处理算法仍未实现，原 runBodyRateCase 中任一测量选项启用时抛出 rate measurement diagnostic processing is not implemented yet 的保护继续保留。不能记为这些工况可运行或已验收，原周五 C 仍未完成。
+- 静态核对：剔除新增工厂并将基线调用替换回原六行配置，可逐字节还原本轮前演示源码；控制器头文件/实现与 CMake 哈希不变，历史周报前缀保留。未配置、构建、运行 C++ 或执行 CTest，未改已有反例判据或重跑原周五 A/B。
+- 后续继续本人写核心、Codex 提供骨架；上一轮“帮我完成”按原周五 B 的当次范围保留，不扩展为后续测量算法全部代写。下一轮把旧测量的读/存顺序、噪声叠加对象及误差诊断来源合成一组问题；答案尚待提供，不预记 H。低通离散公式及交越频率/裕度解释仍待后续讲解。
+
+
+## 2026-11-23｜原周五 C 接续：测量链三项判断通过与处理接口骨架
+
+- 本人回答“先读取再保存；复制出来局部的；参考-处理后的测量”，三项在给定问题范围内均正确，记 H：上一拍测量须先读旧值再保存当前值，噪声作用于局部测量而非改真实 state，控制器记录的误差须对照其实际接收的处理后测量。不扩展为测量算法独立实现或低通理解验收。
+- Codex 只添加 RateMeasurementState、RateMeasurementResult 和 processRateMeasurementForControlSample 的接口/保护骨架（G）。状态保存上一拍含噪原始测量和上一拍滤波输出，返回记录区分 raw、selected、measured 三个 FRD 向量，单位均为 rad/s。首拍以当前测量初始化历史；处理完成且结果有限后才提交状态，这些具体组织和语句为 G。
+- 核心留 TODO 27 噪声计算/滚转分量叠加、TODO 28 上一拍选择、TODO 29 低通更新，分别保留明确异常。函数当前没有调用，runBodyRateCase 的原测量保护和真值读取保持原样，三个变体工厂仍未注册；不能记为已接通测量处理或已运行通过。
+- 拟定数据流（G）：本拍真值复制为原始测量 -> 本拍滚转噪声 -> 选择当前/上一拍测量 -> 保存当前原始测量供下一拍读取 -> 可选低通 -> 最终测量交 PI。控制器内部误差核对采用处理后测量；性能跟踪指标仍应基于真实状态，两者用途分别记录，后续摘要接线尚未实现。
+- 低通参考解释（G，待本人尝试代码）：模型 tau*y_dot+y=x，tau=0.040 s；每个角速度控制拍 dt=0.020 s，用 y_dot 约为 (y_k-y_previous)/dt 的后向差分，整理得 y_k=y_previous+alpha*(x_k-y_previous)，alpha=dt/(tau+dt)=1/3。x_k 为本拍选中的测量，y_previous 为上一控制拍滤波输出，y_k 为本拍最终测量；k 是 20 ms 控制拍序号。先计算候选输出，再供 PI 读取；滤波可减小高频变化，也引入滞后。该公式采用本周明确的一阶后向欧拉离散，不作为采样闭环稳定性证明。
+- 静态核对：剔除唯一新增类型/函数块可逐字节还原此前演示源码，原仿真调度和摘要均未改；控制器头文件/实现与 CMake 哈希不变，历史周报前缀保留。离线有理数核对本周低通权重为 1/3。未配置、构建、运行 C++ 或执行 CTest。
+- 下一组由本人尝试 TODO 27 的噪声与局部滚转叠加、TODO 28 的旧测量选择、TODO 29 的一阶滤波更新表达式。当前只有概念判断 H 与公式/骨架 G；三个代码答案尚未提供，原周五 C 的运行、RMS/响应对照及频域解释仍未完成。
+
+
+## 2026-11-23｜原周五 C 接续：明确委托完成三段测量处理与五组定向入口
+
+- 本人明确要求“你帮我完成这三个，然后继续”。本次 TODO 27–29 的具体代码由 Codex 完成，记 G；此前“先读取再保存、复制出来局部的、参考减处理后测量”三项概念判断继续记 H，不改记为本人独立实现或低通理论掌握。
+- TODO 27（G）：噪声为 A*sin(2*pi*f*timeS)，仅叠加到局部 rawRateRadps(0)；A=0.05 rad/s、f=12.5 Hz。真实十七维 state、参考角速度和对象受力计算不接受该噪声的直接写入。
+- TODO 28（G）：延迟开启时先从 previousRawRateRadps 复制到 selectedRateRadps，随后才保存本拍 rawRateRadps。每工况单独持有测量状态，只在 20 ms 内环拍更新；第一拍用当前测量初始化历史，之后读取上一内环拍的测量，额外延迟 20 ms。
+- TODO 29（G）：低通输出为 previousFiltered+alpha*(selected-previousFiltered)，alpha=dt/(tau+dt)=1/3，dt=0.020 s、tau=0.040 s。首拍以当前测量初始化滤波输出；结果有限后提交历史。本次补齐公式对应代码，不另立本人理解通过记录。
+- 数据连接（G）：runBodyRateCase 在每个内环拍把 state 10–12 项复制给处理函数，最终 measuredRateRadps 传给既有 PI compute；测量 raw/selected/measured 三份快照随控制结果保持。摘要独立按真实样本和解析噪声重建三段测量，另核对两控制拍之间快照保持、结果有限及 PI 误差=参考-最终测量，重建/保持容差均为 1e-12 rad/s。RK4 阶段回调不更新测量或控制器状态。
+- 对照配置与入口（G）：保留旧工况顺序，在末尾登记 body_rate_gain_1p5、body_rate_delay_20ms、roll_noise_raw、roll_noise_lpf_40ms 四个变体。新增 --case rate_diagnostics 只选同一 body_rate_step 基线及这四个变体，共五次 4 s 仿真；每组从独立初态和积分状态开始，不重复跑圆轨迹、阵风或抗饱和反例。默认无参仍选择 body_rate_step，单独 --validate 的全量入口则包含新增变体。
+- 响应指标（G）：三组三轴阶跃由 1 ms 真实角速度样本统计；以阶跃时刻真实值为起点，用带符号的“目标-初值”归一化，负俯仰阶跃也按 0 到 1 的进度求首次 10%/90% 到达时刻，两者之差为上升时间，未到达保留 -1；超调为 max(0,峰值进度-1)*100%，不做阈值穿越插值。末 1 s 最大逐轴跟踪误差和终点真实角速度继续输出。
+- 噪声指标（G）：只报告末 2 s 的滚转原始/限幅后请求力矩 RMS（20 ms 控制拍，2 s 包含、4 s 终点不更新，共 100 拍）及真实滚转角速度 RMS（1 ms 状态，包含 2 s 和 4 s，共 2001 点）。RMS 为 sqrt(sum(value^2)/count)，不是去均值后的标准差；不把滤波后的测量当成真实性能。
+- 验收范围（G）：共同检查调度、首拍、固定参数、有限值、范数、命令/测量保持及测量重建；基线保留原三轴转向及末 1 s 各轴误差不超过 0.025 rad/s 的门槛，标记 validation_scope=baseline_tracking。增益、延迟和噪声变体标记 validation_scope=diagnostic_structure，其 PASS 只表示该结构检查通过，性能是否改善由本人实际运行摘要比较，不预设增益增大或滤波一定更好。
+- Codex 静态核对：16 个已有辅助/工况/统计/导出函数、动力学回调及 RK4 写回块与本轮前快照文本一致；控制器头文件/实现与 CMake SHA256 不变。源码括号配对、组选择与调用位置核对通过；报告原 832 行字节前缀保留。本轮前 main/c16744d685739c0a1f2a409ec8af6fd6e4252156 的既有两处工作树改动继续保留。
+- Codex 离线算式核对：正弦前四控制拍为 0、+0.05、约 0、-0.05 rad/s；同一输入低通的前四值精确参考为 0、1/60、1/90、-1/108 rad/s，alpha=1/3；另核对首拍延迟初始化、正/负阶跃的归一化指标及末段 100/2001 个计数。以上是独立算式/静态检查，不是执行该 C++ 函数或闭环仿真。
+- 交给本人插件定向验证：使用 windows-mingw-gcc-debug，构建 quadrotor_cascade_demo，参数 --case rate_diagnostics --validate；回传五条完整 case 摘要及退出情况。无需 CSV、绘图或本轮全量 CTest；CMake 集成测试登记仍留原周六。Codex 本次未配置、构建、运行 C++ 或执行 CTest。
+- 状态：原周五 A/B 沿用已有本人插件证据；C 的测量处理、五组入口及指标源码准备完成，实际运行与响应/RMS 对照尚待本人插件，局部连续开环交越频率/裕度及其与采样限幅结果的区别也未完成。原周五 C、原周六集成验收与十月 V0 均不据此收口；无新增 LeetCode 评级。
+
+
+## 2026-11-23｜原周五 C：本人插件五组定向 PASS 与响应/RMS 对照
+
+- 本人回传 --case rate_diagnostics --validate 的五条完整 case 摘要，五组均 validation=PASS；执行者为本人/插件，Codex 只回读源码与摘要、复算差异并记录。回传未单独提供进程退出码或构建日志，不补写这些证据；没有新增 CTest、CSV 或轨迹对照。
+- 回传开头另含 unknown case: rate_diagnostics 及启动命令片段，原样保留。后面五条成功摘要表明该次成功运行已识别并执行命名组；较早错误可能与旧可执行文件有关，但现有信息无法确认原因，不改记为源码仍不支持该入口，也不据此要求重复已成功的五组。
+- 五组各为 4000 次积分、4001 个真实状态样本及 200 个内环更新，总计 20000 次积分、20005 个状态样本、1000 个内环更新。五组 initial_state_ok=true；测量保持差及四桨命令保持差均为 0，测量重建误差除低通组 6.938893904e-18 rad/s 外均为 0，低于 1e-12 rad/s 门槛；归一化前/后最大范数误差分别为 2.220446049e-16/1.110223025e-16。
+- 两类约束计数：每组 controller_limited_updates=0、allocation_clipped_updates=0，按每组 200 个内环更新均为 0/200。增益组首拍原始力矩 [0.0648,-0.0378,0.036] N*m，恰为基线 [0.0432,-0.0252,0.024] N*m 的 1.5 倍；延迟组首拍请求与基线相同，符合初始零角速度的历史初始化。首拍实际力矩均为零，噪声两组首拍原始请求也为零。
+
+三轴顺序均为 roll/pitch/yaw。下表数据直接来自本人摘要：
+
+| 阶跃组 | 10–90% 上升时间 s | 超调 % | 末 1 s 最大逐轴误差 rad/s |
+|---|---|---|---|
+| 基线 | [0.219,0.220,0.221] | [8.580465778,8.26555629,7.113447443] | [0.006724816665,0.005066379804,0.003104296374] |
+| Kp*1.5 | [0.147,0.150,0.149] | [9.65373255,9.244241247,8.713851314] | [0.003922479005,0.002930361146,0.001640527831] |
+| 延迟 20 ms | [0.191,0.192,0.192] | [12.00677685,11.61063735,10.48389524] | [0.006552916168,0.004945047877,0.003034242898] |
+
+- Codex 离线复算（G）：Kp*1.5 相对基线上升时间缩短 [32.8767,31.8182,32.5792]%，超调增加 [1.07327,0.978685,1.60040] 个百分点，末段最大误差减小 [41.6716,42.1607,47.1530]%。结果呈现更快上升与更大超调，不能仅用“更好/更坏”概括。
+- 延迟组相对基线上升时间缩短 [12.7854,12.7273,13.1222]%，超调增加 [3.42631,3.34508,3.37045] 个百分点，末段最大误差只减小 [2.55621,2.39484,2.25666]%。上升时间取首次 10% 到首次 90% 的时间差，未报告稳定时间。解释（G）：上升过程中旧测量可能低估当前角速度，使参考减测量的误差仍偏大、修正偏晚，因而可能较快穿过 90% 却产生更大超调；摘要没有逐拍给出这种因果链的时刻证据，不捏造延迟组稳定时间或相位裕度。
+
+| 噪声组，末 2 s | 原始/限幅后滚转请求力矩 RMS N*m | 真实滚转角速度 RMS rad/s |
+|---|---|---|
+| 无低通 | 0.008563792344 / 0.008563792344 | 0.0006061002098 |
+| 40 ms 低通 | 0.002346309468 / 0.002346309468 | 0.0001662108988 |
+
+- 两个 RMS 窗口均为 2–4 s，力矩统计 100 个控制拍，真实角速度统计 2001 个状态。Codex 按已打印数值复算（G），低通使力矩请求 RMS 减小 72.60198083%，真实滚转角速度 RMS 减小 72.57699369%。这里使用真实状态 RMS，说明该固定噪声对照中实际转动也减小；没有阶跃加低通的响应试验，不据此补写低通的上升/稳定时间或判定滞后代价为零。
+- 验收口径沿用：基线 PASS 包含原转向与末段跟踪门槛；四个变体的 PASS 为 diagnostic_structure。运行结果支持本次固定参数的响应/RMS 比较，不改成所有变体性能优于基线。源码不因“延迟组上升更快”而修改指标、降低门槛或重调参数。
+- 接续局部频域解释（G，理解待本人回答）：采用悬停附近、单轴、小扰动、未限幅的连续近似，滚转力矩请求经电机/实际力矩再到真实滚转角速度。J_x=0.04 kg*m^2、tau_m=0.05 s；对象 P(s)=1/[J_x*s*(1+tau_m*s)]，PI 连续解释 C(s)=Kp+Ki/s，滚转 Kp=0.24 N*m/(rad/s)、Ki=0.12 N*m/rad。s 是拉普拉斯变量，单位 1/s；L(s)=C(s)P(s) 表示单位反馈下一圈的开环乘积。它用于后续读取交越频率与裕度，尚未包含 20 ms 采样/保持、额外上一拍延迟或限幅。
+- 下一组问题一起提出：1/[0.04*s] 对应“力矩到角速度”还是“角速度到角度”？C(s)=0.24+0.12/s 合成单个分式的分子、分母是什么？增加上一拍反馈延迟会使周期信号的反馈相位提前还是落后？答案尚未提供，不预记 H；本轮不给频率/裕度结论。
+- 状态：原周五 A/B 沿用既有收口记录；C 的五组本人插件运行与数值对照已记录，局部交越频率/裕度及采样适用范围说明仍在学习中，C 暂不整体收口。原周六共同向量/集成 CTest、十月 V0 收官仍待后续。无新增 LeetCode 评级；Codex 本轮未构建或执行 C++，未改源码、CMake 或控制器。
+
+本人回传原始片段如下：
+
+```text
+quadrotor_cascade_demo: unknown case: rate_diagnostics                                  ."D://Qss//Qss//HNU//Private//Plan//aerial-control-lab//build//windows-mingw-gcc-debug//quadrotor_cascade_demo.exe"--case rate_diagnostics --validate\
+case=body_rate_step integration_steps=4000 samples=4001 control_updates=200 expected_control_updates=200 diagnostic_kind=baseline validation_scope=baseline_tracking initial_state_ok=true kp_multiplier=1 measurement_delay_s=0 roll_noise_enabled=false low_pass_enabled=false max_measurement_reconstruction_error_radps=0 max_measurement_hold_difference_radps=0 rise_time_10_90_s=[0.219  0.22 0.221] overshoot_pct=[8.580465778  8.26555629 7.113447443] max_tail_error_radps=[0.006724816665 0.005066379804 0.003104296374] final_rate_radps=[ 0.1838577812 -0.1429176477  0.1018176134] first_raw_moment_nm=[ 0.0432 -0.0252   0.024] first_actual_moment_nm=[0 0 0] max_quaternion_norm_error=1.110223025e-16 max_raw_quaternion_norm_error=2.220446049e-16 max_command_hold_difference_radps=0 controller_limited_updates=0 allocation_clipped_updates=0 validation=PASS\
+case=body_rate_gain_1p5 integration_steps=4000 samples=4001 control_updates=200 expected_control_updates=200 diagnostic_kind=gain validation_scope=diagnostic_structure initial_state_ok=true kp_multiplier=1.5 measurement_delay_s=0 roll_noise_enabled=false low_pass_enabled=false max_measurement_reconstruction_error_radps=0 max_measurement_hold_difference_radps=0 rise_time_10_90_s=[0.147  0.15 0.149] overshoot_pct=[ 9.65373255 9.244241247 8.713851314] max_tail_error_radps=[0.003922479005 0.002930361146 0.001640527831] final_rate_radps=[0.1827668326 -0.142069867 0.1011667484] first_raw_moment_nm=[ 0.0648 -0.0378   0.036] first_actual_moment_nm=[0 0 0] max_quaternion_norm_error=1.110223025e-16 max_raw_quaternion_norm_error=2.220446049e-16 max_command_hold_difference_radps=0 controller_limited_updates=0 allocation_clipped_updates=0 validation=PASS\
+case=body_rate_delay_20ms integration_steps=4000 samples=4001 control_updates=200 expected_control_updates=200 diagnostic_kind=delay validation_scope=diagnostic_structure initial_state_ok=true kp_multiplier=1 measurement_delay_s=0.02 roll_noise_enabled=false low_pass_enabled=false max_measurement_reconstruction_error_radps=0 max_measurement_hold_difference_radps=0 rise_time_10_90_s=[0.191 0.192 0.192] overshoot_pct=[12.00677685 11.61063735 10.48389524] max_tail_error_radps=[0.006552916168 0.004945047877 0.003034242898] final_rate_radps=[ 0.1837618941 -0.1428496823  0.1017772215] first_raw_moment_nm=[ 0.0432 -0.0252   0.024] first_actual_moment_nm=[0 0 0] max_quaternion_norm_error=1.110223025e-16 max_raw_quaternion_norm_error=2.220446049e-16 max_command_hold_difference_radps=0 controller_limited_updates=0 allocation_clipped_updates=0 validation=PASS\
+case=roll_noise_raw integration_steps=4000 samples=4001 control_updates=200 expected_control_updates=200 diagnostic_kind=noise validation_scope=diagnostic_structure initial_state_ok=true kp_multiplier=1 measurement_delay_s=0 roll_noise_enabled=true low_pass_enabled=false max_measurement_reconstruction_error_radps=0 max_measurement_hold_difference_radps=0 rms_window_start_s=2 rms_window_end_s=4 rms_control_samples=100 rms_state_samples=2001 roll_raw_moment_rms_nm=0.008563792344 roll_limited_moment_rms_nm=0.008563792344 roll_true_rate_rms_radps=0.0006061002098 final_rate_radps=[-0.0004221969974  7.401486831e-17 -1.411360227e-17] first_raw_moment_nm=[0 0 0] first_actual_moment_nm=[0 0 0] max_quaternion_norm_error=1.110223025e-16 max_raw_quaternion_norm_error=2.220446049e-16 max_command_hold_difference_radps=0 controller_limited_updates=0 allocation_clipped_updates=0 validation=PASS\
+case=roll_noise_lpf_40ms integration_steps=4000 samples=4001 control_updates=200 expected_control_updates=200 diagnostic_kind=noise validation_scope=diagnostic_structure initial_state_ok=true kp_multiplier=1 measurement_delay_s=0 roll_noise_enabled=true low_pass_enabled=true max_measurement_reconstruction_error_radps=6.938893904e-18 max_measurement_hold_difference_radps=0 rms_window_start_s=2 rms_window_end_s=4 rms_control_samples=100 rms_state_samples=2001 roll_raw_moment_rms_nm=0.002346309468 roll_limited_moment_rms_nm=0.002346309468 roll_true_rate_rms_radps=0.0001662108988 final_rate_radps=[-0.0002018551392  7.012908772e-16 -7.378692831e-17] first_raw_moment_nm=[0 0 0] first_actual_moment_nm=[0 0 0] max_quaternion_norm_error=1.110223025e-16 max_raw_quaternion_norm_error=2.220446049e-16 max_command_hold_difference_radps=0 controller_limited_updates=0 allocation_clipped_updates=0 validation=PASS
+```
+
+
+## 2026-11-23｜原周五 C 接续：局部交越频率与相位裕度计算讲解（G）
+
+- 本人此前依次询问低通更新的目的、三类单因素对照的数量及意义、能否通过传递函数分析，并在本轮要求“继续”。Codex 已给出的概念解释、模型及数值属于 G，不把提问或“继续”记为本人理解/独立推导通过；原有 H 判断来源保留。
+- 当前现场文件计数：原计划 123 行、演示源码 2549 行、本轮追加前周报 890 行；只核对当前相关模型/控制参数和最新记录，不声称本轮再次全文读取历史源码与周报。原五组本人插件运行证据沿用，没有新运行。
+- 本轮采用基线滚转参数，P(s)=1/[0.04*s*(1+0.05*s)]，C(s)=0.24+0.12/s，L(s)=C(s)P(s)=(0.24*s+0.12)/[0.04*s^2*(1+0.05*s)]。对象为悬停附近、单轴、小扰动、未限幅的连续近似；0.04 kg*m^2 为滚转惯量，0.05 s 为电机时间常数，Kp/Ki 为当前滚转 0.24/0.12，不沿用早先 Kp=0.08 的纯 P 数值。
+- 记号解释（G）：令 s=j*omega，j^2=-1；omega 是探测系统正弦信号的角频率，单位 rad/s，与真实滚转角速度不是同一物理量。omega_c 下标 c 表示增益交越点，满足 |L(j*omega_c)|=1，即沿回路一圈的幅值倍率为 1。
+- 幅值方程（G）：sqrt(0.12^2+(0.24*omega)^2)/[0.04*omega^2*sqrt(1+(0.05*omega)^2)]=1。离线二分求根得 omega_c=5.78520091579 rad/s，换算 f_c=omega_c/(2*pi)=0.920743322527 Hz。独立代入平方后的多项式 0.000004*omega^6+0.0016*omega^4-0.0576*omega^2-0.0144，残差约 -1.14e-15；复数直接求值得 |L|=1。
+- 相位分解（G）：对象相位=-90度-atan(0.05*omega)，PI 相位=-atan[0.12/(0.24*omega)]，反正切换算为度。在 omega_c 处分别为 -106.133043952 度、-4.93965167209 度，总相位 -111.072695624 度；相位裕度 PM=180度+angle(L)=68.9273043756 度。本轮实际解释相位裕度；没有把单个 PM 数字等同完整稳健性证明，也未补写尚未讲解的增益裕度结论。
+- 额外纯延迟解释（G）：D(s)=exp(-T_d*s)，T_d=0.020 s；其幅值为 1，所以该连续模型的交越频率保持不变，额外相位为 -omega_c*T_d rad，换算为 -6.6293519222 度；延迟后的连续近似 PM=62.2979524534 度。这些是离线模型计算，不是从五组 C++ 摘要中读出的实际数字系统裕度。
+- 适用范围（G）：上述两个裕度数未包括既有 20 ms 控制采样与命令保持、数字 PI/数字滤波、三轴耦合或限幅冻结。贴近当前代码的分析应使用相应离散模型；实际延迟组“上升更快而超调更大”的摘要不等于已测得稳定时间或裕度。C++/CTest 的执行仍由本人插件负责。
+- 定义参考：Astrom/Murray《Feedback Systems》第 9 章 Frequency Domain Analysis，9.3 节，PDF 第 12–13 页，https://www.cds.caltech.edu/~murray/books/AM08/pdf/am08-analysis_28Sep12.pdf 。本文中的具体数值由 Codex 根据现场参数独立复算，未照搬教材例题。
+- 本轮接续问题一起提出：1. omega_c 的 rad/s 表示探测信号角频率还是飞机真实滚转角速度？2. 同一 omega_c 下额外延迟从 20 ms 变为 40 ms，相位损失变为几倍？3. 能否把 62.30 度直接当作当前 C++ 采样系统的相位裕度，为什么？尚待本人回答，不预记 H。
+- 状态：原周五 C 的五组运行/对照记录继续有效，频域部分本轮已提供交越频率与相位裕度的 G 计算过程，理解判断仍待本人反馈，暂不整体收口。原周六共同向量/集成验收与十月 V0 收官仍待后续。只追加周报，历史字节前缀及源码保留；未构建/运行 C++、执行 CTest、导出 CSV、绘图或更新 LeetCode 评级。
+
+
+## 2026-11-23｜原周五 C 接续：三项频域判断通过与增益裕度解释
+
+- 本人回答“1 探测信号；2 两倍；3 不能 当前是离散系统。”三项在给定问题范围内均正确，记 H：区分探测角频率与真实滚转角速度；同频率下纯延迟翻倍导致相位损失翻倍；连续模型裕度不能直接当作当前离散实现裕度。不扩展为交越频率、裕度计算或离散模型的独立推导掌握。
+- Codex 补充第三项的具体差异（G）：刚才的连续局部模型未包括本代码的 20 ms 采样、命令保持及数字 PI 等环节；本人仅回答“当前是离散系统”，不把这些具体补充改记为本人已自行列出。
+- 接续增益裕度解释（G）：保持模型结构，用正实数 kappa 把整个开环 L(s) 乘为 kappa*L(s)，增益裕度表示在当前稳定工作点向上增加该倍率，首次到达不稳定边界的倍率。通常单交越读法是在相位 -180 度处求 GM=1/|L(j*omega_pc)|，omega_pc 为相位交越频率，单位 rad/s；GM 为无量纲倍率。示例 |L|=0.25 时 GM=4，放大到 4 倍达到临界，不记为本人计算通过。
+- 两种读法并列（G）：相位裕度先找幅值 1，再看距 -180 度的相位差；增益裕度先找相位 -180 度，再看距幅值 1 的倍率。定义来源沿用 Astrom/Murray《Feedback Systems》第 9 章 9.3 节：https://www.cds.caltech.edu/~murray/books/AM08/pdf/am08-analysis_28Sep12.pdf 。
+- 当前连续基线模型的结果（G）：L(s)=(0.24*s+0.12)/[0.04*s^2*(1+0.05*s)]，对于任意有限 omega>0，其相位=-180度+atan[(Kp/Ki)*omega]-atan(tau_m*omega)。Kp/Ki=2 s 大于 tau_m=0.05 s，因此相位严格大于 -180 度，没有有限正频率的相位交越，理想连续模型 GM=无穷大。此处均未加入采样保持、额外延迟、数字滤波或限幅。
+- Codex 离线代数复核：正倍率 kappa 下闭环特征多项式为 0.002*s^3+0.04*s^2+0.24*kappa*s+0.12*kappa，kappa>0 时三阶 Routh 条件可消去 kappa，0.04*0.24-0.002*0.12=0.00936>0，支持上述理想正倍率增益裕度结论。该额外核对为 G，不要求本人本轮学习 Routh 推导，也不是 C++ 仿真证据。
+- 适用范围与本次实验区别（G）：GM=无穷大只属于该理想连续模型，不意味着实际 C++ 采样闭环可任意增益。源码 makeBodyRateGainCase 只把 Kp 乘 1.5、Ki 不变，C_new(s)=0.36+0.12/s；而把整个 L(s) 乘 1.5 会使 PI 整体成为 0.36+0.18/s，两者并不相同。不能把本次 Kp 单因素实验称为经典整体增益倍率实验。
+- 下一组问题一起提出：1. 某回路在 -180 度处幅值为 0.2，增益裕度为几倍？2. 本局部连续模型 GM 为无穷大，能否据此把 C++ 增益任意增大？3. 只令 Kp*1.5、Ki 不变，是否等于让整个开环 L(s)*1.5？答案尚待本人提供，不预记 H。
+- 状态：原周五 C 的五组本人插件结果与响应/RMS 对照沿用；交越/相位裕度三项判断通过的范围按上文记 H，增益裕度新增解释为 G，理解判断仍待后续，不据此宣告全周或 V0 收官。仅追加周报，原 905 行字节前缀与源码保留；未构建/运行 C++、执行 CTest、导出 CSV、绘图或更新 LeetCode 评级。
+
+
+## 2026-11-23｜原周五 C 收口；原周六 A 固定首批共同输入
+
+- 本人回答“1 5倍；2 不能；3 不等于”，三项在给定题目范围内均正确，记 H：在 -180 度相位处幅值为 0.2 时，GM=1/0.2=5；理想局部连续模型的无穷增益裕度不能用于任意增加当前 C++ 增益；只改 Kp*1.5、Ki 不变不等于整个开环乘 1.5。不扩展为本人独立推导当前模型 GM、全部裕度计算或数字闭环建模掌握。
+- 原周五 C 按本轮计划口径收口：五组本人/插件定向摘要均 PASS，三类单因素对照已有上升/超调/末误差及真实角速度/力矩 RMS 数值，滤波滞后和连续模型适用范围已有 G 讲解；局部交越频率、相位裕度与增益裕度已有 G 计算/解释，本人两轮六项判断按各题范围记 H。四个变体 PASS 的 diagnostic_structure 范围继续保留，未提供的构建日志和退出码仍不补写。
+- 原周五 A 圆轨迹/阵风及 B 抗饱和反例沿用已有收口记录，因此原周五 A/B/C 的本轮任务完成；来源继续区分本人判断 H、Codex 实现/解释 G 与本人插件实际执行。此收口是固定教学工况与本轮范围，不改记成本人全部独立实现或更广控制理论掌握。
+- 原周六 A 的目的（G）：让 C++ 现有实现和独立 Python 计算接收同一份小输入，逐项比较结果，检查符号、单位、旋转及饱和积分更新；本轮只固定首批三组加速度转换输入。后续还要补非零偏航与 q/-q、三轴力矩和分配饱和时的积分更新，不能把当前准备当作共同向量验证通过。
+- 首批固定参数（G）：调用 accelerationToAttitude，质量 m=1.5 kg、参考航向 yawRefRad=0 rad、g=9.80665 m/s^2，沿用当前默认加速度/倾角限制。输入为 NED 请求加速度 [North,East,Down]，单位 m/s^2，Down 正方向向下；机体 Down 轴朝机身下方，总推力沿其反方向。
+
+| 共同输入名 | 请求加速度 NED m/s^2 | 参考航向 rad | 质量 kg |
+|---|---|---|---|
+| acceleration_hover | [0,0,0] | 0 | 1.5 |
+| acceleration_east | [0,1,0] | 0 | 1.5 |
+| acceleration_up | [0,0,-1] | 0 | 1.5 |
+
+- 本轮源码核对：三组输入在当前 Down +/-2 m/s^2、水平模长 2 m/s^2 及倾角 15 度限制范围内，目标输出为 limitedAccelerationNedMps2、totalThrustN 及 qNbRef 转换后的 B->N 旋转矩阵。按计划使用各量单位下默认 1e-9 绝对容差，旋转比较矩阵，避免将 q 与 -q 的系数差误作姿态差；具体导出/独立比较入口尚未实现或执行。
+- 下一组由本人一起预测：1. 水平平衡组所需总推力是多少 N？2. 向东组中机体 Down 轴的 East 分量应为正还是负（注意推力方向与机体 Down 轴相反）？3. 向上组总推力应比水平平衡组大还是小？当前尚待回答，不预记 H，不预填 C++ 或 Python 实际输出。
+- 原周六 A 为共同向量输入准备，尚未运行共同向量比较；B 集成 CTest、C 总验收对账及十月 V0 收官仍未完成。LeetCode 46 沿用有余量再做的计划，本轮无本人评级，不增加必做要求。仅追加周报，历史 918 行字节前缀、源码/控制器/CMake 保留；未构建/运行 C++、执行 CTest、导出 CSV、绘图或创建新测试入口。
+
+
+## 2026-11-23｜原周六 A：首批预测审查与机体 Down 轴方向补正
+
+- 本人回答“1 和重力相等；2 为正；3 大”。第 1 项正确识别水平平衡时推力大小等于重力，第 3 项正确判断向上加速所需推力更大，两项按给定问题范围记 H。第 1 项未给出牛顿数值，不把后续 Codex 数值计算记为本人计算通过。
+- 第 2 项把向东加速时机体 Down 轴的 East 分量答为正，符号错误，保留为 H 尝试；Codex 补正为负，记 G，尚未记本人正确复述通过。向东加速需要推力的 East 分量为正；总推力向量=-T*bodyDownAxisNed，T>0，因此机体 Down 轴的 East 分量应为负。NED 重力没有 East 分量，水平加速度方向由该推力分量决定。
+- 对照源码（G）：accelerationToAttitude 使用 gravityMinusAccelerationNedMps2=gravityNedMps2-limitedAccelerationNedMps2，再归一化为 bodyDownAxisNed，并将该轴放在 B->N 旋转矩阵第三列。向东请求 [0,1,0] m/s^2 对应归一化前 [0,-1,9.80665] m/s^2，East 分量保持为负。该轴是方向单位向量，分量无量纲；它与飞机受到的推力方向相反。
+- Codex 独立标量参考计算（G）：对不触发限幅的三组输入，用 s_N=[-a_N,-a_E,g-a_D]、T=m*sqrt(s_N dot s_N)、bodyDown=s_N/|s_N|、force_NED=-m*s_N 计算，不调用 C++ 函数。再以 gravity_NED+force_NED/m 重建请求加速度，三组逐分量残差均小于 1e-12 m/s^2。这是参考算式核对，不是已执行共同向量跨语言验证。
+
+| 输入组 | 独立参考推力 N | 独立参考机体 Down 轴 NED | 独立参考总推力向量 NED N |
+|---|---|---|---|
+| acceleration_hover | 14.709975 | [0,0,1] | [0,0,-14.709975] |
+| acceleration_east | 14.7862559325 | [0,-0.101445559096,0.994841092105] | [0,1.5,-14.709975] |
+| acceleration_up | 16.209975 | [0,0,1] | [0,0,-16.209975] |
+
+- 方向解释（G）：向东工况中机体 Down 轴向西、向下倾，总推力则向东、向上；正 East 推力 1.5 N 除以质量 1.5 kg，产生 +1 m/s^2 East 加速度。机体 Down 轴与推力轴的相反关系是本轮需要补正的点，不能把本人之前回答“为正”改写成正确。
+- 下一组一起判断：1. 请求改为向西 [0,-1,0] m/s^2，机体 Down 轴的 East 分量应为正还是负？2. 在相同零参考航向下，仅向上 [0,0,-1] m/s^2 与水平平衡相比，姿态是否需要改变，还是只改变推力大小？答案尚待本人提供，不预记 H。
+- 状态：原周五 A/B/C 收口沿用；原周六 A 已有三组独立算式参考，仍待 Down 轴符号确认、共同向量 C++ 导出/独立比较，以及非零偏航/q/-q、三轴请求和饱和积分组。没有 C++ 共同向量输出，不填写跨语言 PASS。仅追加周报，历史 937 行字节前缀、源码/控制器/CMake 保留；未构建/运行 C++、执行 CTest、导出 CSV 或绘图。
+
+
+## 2026-11-23｜原周六 A：方向判断通过与首批共同向量导出/比较入口准备
+
+- 本人回答“1 为正；2 只改变推力大小”，两项在给定问题范围内均正确，记 H：向西加速时机体 Down 轴的 East 分量为正；相同零参考航向下，从水平平衡改为纯向上加速，方向保持竖直，增加推力即可。此前向东工况“为正”的错误尝试仍保留，Codex 对其符号补正仍为 G，不覆盖历史答案。本轮反向工况迁移及推力/姿态区分按上述范围通过。
+- Codex 宣告并完成常规导出/比较外围准备（G），未代写新的控制律或改控制器接口：现有 quadrotor_cascade_demo 新增 --common-vectors OUTPUT.json，直接调用 accelerationToAttitude 导出三组输入和实际返回值，早于仿真入口返回。JSON 包含 schema_version、acceleration_only 范围、重力常数、限幅参数、三个具名工况的输入、limitedAccelerationNedMps2、totalThrustN 和按行排列的 B->N 旋转矩阵。
+- 输入沿用 acceleration_hover=[0,0,0]、acceleration_east=[0,1,0]、acceleration_up=[0,0,-1] m/s^2，质量 1.5 kg、参考航向 0 rad、默认限幅。所有实际转换与有限值检查先完成，再创建输出文件；已存在路径拒绝覆盖。--common-vectors 独立使用，与 --case/--validate/--trajectory-csv 混用会报参数错误；成功导出只打印路径、数量和范围，不打印跨语言 PASS。
+- 新增 python/compare_cascade_common_vectors.py（G），仅用 Python 标准库读取本人 C++ 实际 JSON。先核对三组固定输入、质量/航向、重力和限幅配置，再用纯滚转解析角 atan2(a_E,g-a_D)、sin/cos 旋转矩阵及 m*hypot(a_E,g-a_D) 独立算参考，未复制 C++ 的叉乘构架或四元数转换。该参考限于本批零 North 加速度、零航向及未限幅输入，不是一套 Python 整机仿真。
+- 比较指标：限定后加速度逐分量最大误差（m/s^2）、推力绝对误差（N）、旋转矩阵逐元素最大误差（无量纲），分别按默认绝对容差 1e-9 判断。脚本输出三条 common_vector 摘要和一条 comparison=acceleration_common_vectors 摘要，只有全部匹配才返回退出码 0。输入/结构非法、重复键/工况、非有限值及不支持的范围都拒绝，数值不符显示 FAIL 并返回非零。
+- Codex 本轮检查：Python 在内存中完成语法检查，--help 可执行；使用手工构造的独立舍入参考数据验证三组正例可接受，另外三组数值错误（East 旋转符号、向上推力、输出加速度）能检出，八组非法输入/配置/形状/重复键等反例能拒绝。上述全是比较器自检，合成数据不是本人 C++ 输出，不能据此填写跨语言 PASS。
+- 静态保留核对：剔除唯一新增导出函数和 sstream include 后，main 之前全部既有演示源码与本轮前快照逐字节一致；原测量处理、控制调度、动力学/RK4、摘要、各已有工况及 CSV 导出保留。控制器头文件/实现与 CMake SHA256 不变，C++ 括号配对、新模式分支位置及参数隔离核对通过；未配置、编译、运行 C++ 或执行 CTest。
+- 交给本人插件执行第一批：预设 windows-mingw-gcc-debug，重新构建既有目标 quadrotor_cascade_demo；启动参数替换为 --common-vectors D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/docs/week12/common_vectors/acceleration_cpp.json。若指定输出已存在，选择另一个新文件名保留原文件。导出成功后本人回传 common_vectors_json=... 一行，Codex 再读取实际文件运行独立 Python 比较，无需本人抄写矩阵。
+- 后续比较命令（从 Plan 工作区）：D:/anaconda/python.exe aerial-control-lab/python/compare_cascade_common_vectors.py --cpp-results aerial-control-lab/docs/week12/common_vectors/acceleration_cpp.json。当前实际文件尚未生成，本轮未执行该实际比较，也没有实际 JSON 输出日志。
+- 状态：原周五 A/B/C 收口沿用；原周六 A 第一批三组的参考/导出/比较源码准备完成，实际 C++ 返回值及跨语言比较仍待本人插件；非零偏航与 q/-q、三轴请求和分配饱和积分组尚待后续。原周六 B/C 与十月 V0 尚未收官。历史周报 955 行字节前缀保留，本轮新增代码均为 G，不新增本人独立实现或 LeetCode 评级记录。
+
+
+## 2026-11-23｜原周六 A：前三组实际跨语言 PASS；接续非零航向姿态输入
+
+- 本人回传导出成功行：common_vectors_json=D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/docs/week12/common_vectors/acceleration_cpp.json common_vectors=3 scope=acceleration_only。C++ 导出执行来源为本人/插件；Codex 本轮读取该实际文件并运行独立 Python 比较，未执行 C++。本人未单独提供构建日志或 C++ 进程退出码，不补写。
+- 实际证据文件：aerial-control-lab/docs/week12/common_vectors/acceleration_cpp.json，SHA256=065906da0b4139c1c88a1e005336b1f031751c176e95da3db2ff2f40028d35d2；本轮比较脚本 aerial-control-lab/python/compare_cascade_common_vectors.py，SHA256=340313c4c14ac6675ef64ffbb57a3060e4cec62499a7dc96d9b8cd92cc20120c。JSON 原件保留，未使用合成数据替代本轮实际 C++ 返回值。
+- Codex 实际运行：D:/anaconda/python.exe aerial-control-lab/python/compare_cascade_common_vectors.py --cpp-results aerial-control-lab/docs/week12/common_vectors/acceleration_cpp.json。三组输入/参数匹配，三个 common_vector 摘要及汇总均 PASS，容差按各量单位为 1e-9；本轮结果与上一轮比较器自身的合成用例自检分开记录。
+- 实际误差：三组限定后加速度逐分量最大误差与总推力绝对误差均为 0；水平/向上组的旋转矩阵逐元素最大误差为 0，向东组为 1.38777878078e-17，无量纲，均低于 1e-9。该微小差异符合不同旋转构造算法的浮点舍入范围，不作为姿态方向错误。
+- 实际推力分别为 14.709975、14.786255932474083、16.209975 N。向东组旋转矩阵第三列 [0,-0.1014455590955685,0.99484109210455696]，确认实际返回的机体 Down 轴 East 分量为负；水平/向上组均返回单位旋转矩阵，符合只改变竖直推力的参考。
+- 证据范围：仅首批三个未限幅、零 North 加速度、零航向的加速度转换函数返回值与独立解析式一致；这是原周六 A 的部分实际跨语言验证，不是整机轨迹、全量 CTest、非零航向或饱和更新通过。新增运行事实不记为新的本人独立实现或理解 H；此前回答与 G 实现归属保留。
+
+本轮实际比较标准输出：
+
+```text
+common_vector=acceleration_hover max_acceleration_error_mps2=0 thrust_error_n=0 max_rotation_matrix_error=0 validation=PASS
+common_vector=acceleration_east max_acceleration_error_mps2=0 thrust_error_n=0 max_rotation_matrix_error=1.38777878078e-17 validation=PASS
+common_vector=acceleration_up max_acceleration_error_mps2=0 thrust_error_n=0 max_rotation_matrix_error=0 validation=PASS
+comparison=acceleration_common_vectors cases=3 absolute_tolerance=1e-09 validation=PASS
+```
+
+- 接续非零航向姿态共同输入准备（G）：实际姿态 q_actual 为绕 NED Down 轴 +90 度，即机头朝东；目标 q_ref=q_actual*q_x(8度)，右乘表示在当前姿态下绕机体前轴正转 8 度。q_NB 均将机体系向量转到 NED，系数顺序 w/x/y/z，q_x 为纯机体系前轴旋转的单位四元数。沿用现有姿态 P 参数 [2,2,1.5] 1/s 及角速度参考限制 [0.8,0.8,0.6] rad/s。
+- 拟定三个姿态向量：attitude_yaw90_body_roll8 使用上述原始 q_actual/q_ref；attitude_yaw90_neg_actual 只将当前四元数四分量整体取负；attitude_yaw90_neg_reference 只将目标四元数四分量整体取负。目的是核对非零航向下误差仍落在正确机体系轴，并检查同一物理姿态的 q/-q 表示不改变控制请求。该批仅固定输入，尚未加入导出或比较器，也没有本轮 C++ 输出。
+- 下一组由本人一起判断：1. 目标绕当前机体前轴正转 8 度时，角速度参考主要落在 FRD 哪一轴、符号如何？2. 仅将当前姿态四元数四分量全取负，参考不变，控制请求是否改变？3. 仅将目标四元数四分量全取负，当前不变，控制请求是否改变？尚待回答，不预记 H。
+- 状态：原周五 A/B/C 收口沿用，原周六 A 首批三组已实际跨语言 PASS；非零航向/q/-q、三轴力矩请求及分配饱和积分组仍待后续。原周六 B 集成 CTest、C 总验收对账及十月 V0 收官尚未完成。只追加周报，历史 969 行字节前缀、实际 JSON、源码/比较器/CMake 均保留；未重跑 C++、CTest、CSV 或图表，无新增 LeetCode 评级。
+
+
+## 2026-11-23｜原周六 A：姿态预测审查与 q/-q 符号选择解释
+
+- 本人回答“1 x轴为正；2 和3我不知道，我知道有+q和-q。我认为2不改变 3不改变，或者都不改变”。第 1 项在机头朝东、目标绕当前机体前轴正转 8 度的给定范围内正确，记 H。第 2/3 项最终判断“都不改变”正确，但本人明确表示不确定，记 H（带疑问的正确判断），不改记为已独立解释四元数等价性或符号选择过程。
+- Codex 补充物理含义（G）：单位四元数 q 与四个分量整体取负后的 -q 表示同一旋转，因此只改变当前或目标姿态的这种表示方式，都应保持最终控制请求。这里是整体换号，不是仅把标量部或向量部换号。参考 MIT Manipulation 四元数课程 1.1 Double coverage：https://manipulation.csail.mit.edu/Fall2020/pset5/pset5_rotation.html 。
+- 实际调用链核对（G）：AttitudePController::compute 先调用 normalizeQuaternion 得到单位当前/目标四元数，再计算 q_error=q_actual^(-1)*q_ref，随后当 errorQuaternion.w()<0 时执行 errorQuaternion.coeffs()*=-1，最后用 2*errorQuaternion.vec() 做逐轴比例映射及限幅。rotation.cpp 的 normalizeChecked 只逐分量除以范数，不负责符号选择；单位化与选择 w 非负的等价表示是两个步骤。
+- 表示变化的代数（G）：仅当前取负时 (-q_actual)^(-1)*q_ref=-q_error；仅目标取负时 q_actual^(-1)*(-q_ref)=-q_error。原始误差系数可能整体换号，但在本次小角度、误差 w 非零的范围内，后续 w<0 分支把它们统一回同一表示，故最终角速度参考保持一致。不能把“最终请求不变”误记成所有中间系数都不变。
+- 本批解析预期（G）：q_ref=q_actual*q_x(8度)，因此 q_error=q_x(8度)=[cos(4度),sin(4度),0,0]，按 w/x/y/z 顺序约为 [0.9975640502598242,0.0697564737441253,0,0]。单独取负任一输入得到其整体负号版本；符号选择后恢复上述正 w 版本。默认姿态增益 Kx=2 1/s，原始角速度参考为 [4*sin(4度),0,0]=[0.2790258949765012,0,0] rad/s，低于 x 轴 0.8 rad/s 上限，故限幅后相同。
+- Codex 离线算式检查：核对上述三角数值、整体换号与符号选择后的恢复，结果一致；没有运行 C++ 姿态组或执行跨语言姿态比较。前三组加速度实际 PASS 及原 JSON 文件继续保留，本轮数值只是下一批 G 参考，不混写为实际输出。
+- 进一步区分（G）：w 为正而 x 为负的单位误差四元数，在本批纯滚转情况下表示反向滚转修正；w<0 分支不会触发，也不应逐分量取绝对值。整体符号选择保留旋转方向信息，和强制所有系数为正不同。
+- 接续两项一起判断：1. 误差四元数为 [-0.9976,-0.06976,0,0] 时，w<0 分支会怎样改变四个分量？2. 若误差为 [+0.9976,-0.06976,0,0]，还应把 x 强行改成正数吗？这里的小数仅用于读符号，尚待本人回答，不预记新的 H。
+- 状态：原周六 A 首批三组实际跨语言 PASS 沿用；姿态批本轮完成预测审查与疑问解释，已有解析预期，导出/比较入口尚未扩展，理解细分仍待反馈；三轴力矩与分配饱和积分组、原周六 B/C 仍待后续。仅追加周报，历史 993 行字节前缀、源码、比较器、实际 JSON 和 CMake 保留，未构建/运行 C++、执行 CTest、CSV 或图表。
+
+
+## 2026-11-23｜原周六 A：符号选择判断通过；六组共同向量入口准备
+
+- 本人表示“懂了，有这个if，所以会变成正数，+q和-q是相同的”，并回答“1 if后会变成正的；2 不用强行改成正数”。两项按给定示例与提示范围记 H：负 w、负 x 的例子整体换号后非零分量转正；正 w、负 x 的例子无需强行改变 x。保留上一轮第 2/3 项带疑问的正确判断，不回填为此前已独立掌握。
+- Codex 精确补充（G）：这个分支使误差四元数的标量部 w 非负，并让其余三个分量一起换号；其余分量仍允许为负。它不是逐分量取绝对值，也不是确保全部分量严格为正。此解释限于本批小角度误差的符号选择，不扩展为所有四元数边界情况验收。
+- 接续外围准备（G）：将现有 --common-vectors 导出扩展为原三组加速度加三组姿态，一次导出六组；内部函数改名为 writeCascadeCommonVectorsJson，直接调用既有 accelerationToAttitude 与 AttitudePController::compute（目标在前、当前在后）。控制律/控制器接口、原仿真调度及动力学不改。
+- 新姿态输入按前文固定：当前 q_actual 为 NED Down 轴 +90 度，目标 q_ref=q_actual*q_x(8度)；三组分别为原始输入、仅当前四分量全取负、仅目标四分量全取负。系数显式按 w/x/y/z 导出，记录原始/限幅后角速度参考、误差四元数与其旋转矩阵。误差四元数由实际 compute 返回，导出器只检查有限值，不替控制器做符号选择或生成预期请求。
+- 新文件格式使用 schema_version=2、scope=acceleration_and_attitude，增加实际姿态增益/限幅参数。旧 schema_version=1、scope=acceleration_only 的实际 JSON 保留；同一 Python 比较器支持两版，新导出仍拒绝覆盖已有路径。CLI 参数隔离规则及原有 --case/--validate 行为沿用。
+- 独立姿态参考（G）：Python 用解析的当前/目标四元数固定输入定义，以 Rx(8度) 的 sin/cos 矩阵和 [4*sin(4度),0,0]=[0.2790258949765012,0,0] rad/s 作为三组同一参考，不复制 C++ 的误差四元数乘法或 w<0 算法。旋转逐元素比较矩阵；另独立转换返回误差四元数核对旋转，并检查其单位范数及 w>=0 这一输出性质，避免仅矩阵相同而漏掉错误符号请求。
+- 比较器检查固定输入（含各组 q/-q 的具体整体换号）、参数、原始/限幅后请求、误差旋转、误差四元数范数与标量符号。各数值量沿用按自身单位 1e-9 的绝对容差，标量符号单独判断，只有全部通过才返回 0。新的汇总为 comparison=cascade_common_vectors cases=6；旧版实际三组仍输出原 acceleration_common_vectors 汇总。
+- Codex 检查：Python 在内存中语法检查通过；六组拼接数据的比较器自检通过，其中新增三组姿态输出为合成解析参考，不能当作实际 C++ 输出。六种数值/符号/范数错误能检出，八种输入/配置/形状/重复工况错误能拒绝。C++ 括号配对、调用参数顺序、四分量整体换号及单入口分支静态核对通过。
+- 实际兼容核对：Codex 用更新后的比较器读取上一批本人 C++ 的 acceleration_cpp.json，三组仍 PASS，最大矩阵误差仍为 1.38777878078e-17，实际 Python 命令退出码 0。这是已存在加速度实际数据的回读验证；本轮没有新增 C++ 执行，也没有六组 v2 实际比较。
+- 保留核对：导出函数之外、main 之前的全部已有演示代码与本轮前快照逐字节一致；原三组加速度数值比较函数仅改为 helper 名，函数体逐字保留。控制器头文件/实现、旋转工具、CMake 及原实际 JSON 的 SHA256 不变；历史周报 1006 行字节前缀保留。源码现为 2708 行，比较器 299 行，以上代码新增/修改均为 G。
+- 交给本人插件：windows-mingw-gcc-debug，重新构建既有 quadrotor_cascade_demo，参数替换为 --common-vectors D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/docs/week12/common_vectors/cascade_acceleration_attitude_cpp.json。成功摘要应含 common_vectors=6 scope=acceleration_and_attitude；文件生成后回传路径行，Codex 再运行独立 Python 实际比较。新文件当前未生成，不填实际六组 PASS；原加速度 JSON 不覆盖。
+- 状态：原周六 A 首批加速度三组实际 PASS 沿用；本轮符号选择判断按上述范围记 H，六组导出/比较源码准备完成，实际姿态返回值仍待本人插件；三轴力矩与分配饱和积分组尚未加入。原周六 B/C 与十月 V0 收官仍待后续，未配置/构建/运行 C++、执行 CTest、导出 CSV、绘图或新增 LeetCode 评级。
+
+
+## 2026-11-23｜原周六 A：六组实际跨语言 PASS；准备力矩与饱和积分输入
+
+- 本人回传 common_vectors_json=D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/docs/week12/common_vectors/cascade_acceleration_attitude_cpp.json common_vectors=6 scope=acceleration_and_attitude。C++ 导出来源为本人/插件；Codex 本轮读取该实际 schema_version=2 文件并执行独立 Python 比较，未构建或运行 C++，不把本人未提供的 C++ 构建日志/退出码补写为已观测。
+- 证据原件为 aerial-control-lab/docs/week12/common_vectors/cascade_acceleration_attitude_cpp.json，SHA256=a737683c51e940670e386a7c4b517ad9fcce71f568f810daa26e47cc3cedcf66；本轮比较脚本 SHA256=7cd7303f0d962bbdc56949d836cbab6828c204a748ccc6945f684bb62e1e4446。实际执行命令为 D:/anaconda/python.exe aerial-control-lab/python/compare_cascade_common_vectors.py --cpp-results aerial-control-lab/docs/week12/common_vectors/cascade_acceleration_attitude_cpp.json，Python 退出码 0。
+- 本轮实际比较：三组加速度及三组姿态共六组均 PASS，汇总 comparison=cascade_common_vectors cases=6 absolute_tolerance=1e-09 validation=PASS。加速度/推力误差仍为 0，加速度组最大旋转矩阵误差 1.38777878078e-17；三组姿态的原始/限幅后角速度参考误差及误差旋转矩阵误差均为 5.55111512313e-17，误差四元数单位范数误差为 0，canonical_error_sign_ok=true。
+- 实际姿态返回值：三组原始与限幅后角速度参考全部为 [0.27902589497650127,0,0] rad/s；误差四元数全部为 [0.9975640502598243,0.06975647374412532,0,0]，按 w/x/y/z 排列。对原始组分别与当前取负组、目标取负组逐分量比对，原始请求、限幅后请求及误差四元数的最大差均为 0，确认本次具体输入下 q/-q 选择没有改变请求。
+- 范围：这是零航向的三组加速度转换及非零航向、机体正滚转 8 度的三种符号表示的实际函数返回值比较；不把这些小向量验收写成任意姿态、180 度边界、全轨迹或全量 CTest 通过。本次没有新增本人独立实现或理解 H，既有 H/G 来源沿用；报告中的数据与上一轮合成比较器自检分开。
+
+本轮实际 Python 标准输出：
+
+```text
+common_vector=acceleration_hover max_acceleration_error_mps2=0 thrust_error_n=0 max_rotation_matrix_error=0 validation=PASS
+common_vector=acceleration_east max_acceleration_error_mps2=0 thrust_error_n=0 max_rotation_matrix_error=1.38777878078e-17 validation=PASS
+common_vector=acceleration_up max_acceleration_error_mps2=0 thrust_error_n=0 max_rotation_matrix_error=0 validation=PASS
+common_vector=attitude_yaw90_body_roll8 max_raw_rate_error_radps=5.55111512313e-17 max_limited_rate_error_radps=5.55111512313e-17 max_error_rotation_matrix_error=5.55111512313e-17 error_quaternion_norm_error=0 canonical_error_sign_ok=true validation=PASS
+common_vector=attitude_yaw90_neg_actual max_raw_rate_error_radps=5.55111512313e-17 max_limited_rate_error_radps=5.55111512313e-17 max_error_rotation_matrix_error=5.55111512313e-17 error_quaternion_norm_error=0 canonical_error_sign_ok=true validation=PASS
+common_vector=attitude_yaw90_neg_reference max_raw_rate_error_radps=5.55111512313e-17 max_limited_rate_error_radps=5.55111512313e-17 max_error_rotation_matrix_error=5.55111512313e-17 error_quaternion_norm_error=0 canonical_error_sign_ok=true validation=PASS
+comparison=cascade_common_vectors cases=6 absolute_tolerance=1e-09 validation=PASS
+```
+
+- 接续把剩余三轴力矩与饱和积分共三组输入一起准备（G），计划在同一次后续导出中核对，当前尚未加入 C++ 导出/比较器，也不要求本人立即重建。三轴组 rate_mixed_request：参考 [0.18,-0.14,0.10] rad/s，测量 [0.02,-0.04,0.01] rad/s，FRD 顺序 x/y/z；初始积分贡献为 [0,0,0] N*m，Kp=[0.24,0.18,0.24] N*m/(rad/s)，力矩上限 [0.15,0.15,0.10] N*m，调用现有 compute。
+- 两个积分组 integral_saturation_on/off 沿用原周五 B 的参数：仅 enableAntiWindup 分别开/关，参考 [0,0,1.8] rad/s、测量为零、初始积分为零，总推力请求 mg，偏航请求上限 0.035 N*m，电机命令上限 610 rad/s；compute 后调用实际静态分配，再用 reconstructedWrench 更新一次积分，dt=0.020 s、偏航 Ki=0.12 N*m/rad、积分保护界 +/-0.5 N*m。这是首拍静态共同向量，后续不推进完整 8 s 仿真。
+- 下一组本人一起计算：1. 上述三轴组的误差向量是多少？2. 初始积分为零时，原始三轴力矩是多少 N*m？3. 对给定正偏航误差 1.8 rad/s，已知静态分配的可实现正力矩小于原始请求，本拍积分增量继续扩大缺口；开启冻结/关闭冻结时，首次更新后的偏航积分分别是多少 N*m？三项尚待回答，不预记 H，不提前写本人计算通过。
+- 状态：原周六 A 已有六组实际跨语言 PASS，三轴力矩与分配饱和积分组仍待准备/运行；原周六 B 集成 CTest、C 总验收对账及十月 V0 收官未完成。仅追加周报，历史 1022 行字节前缀、两个实际 JSON、源码/比较器/CMake 均保留；未重跑 C++ 或 CTest，未导出 CSV/绘图，无新增 LeetCode 评级。
+
+
+## 2026-11-23｜原周六 A：按明确要求给出三轴请求与首拍积分参考（G）
+
+- 本人回答“1 就是两者相减，你直接给出；2 这个我不知道呀，也没给，你如果说是请求力矩的话，那就是乘Kp；3 你给出结论”。保留本人指出“相减”和“请求力矩乘 Kp”的关系判断（H，限于所述关系）；本人未自行给出误差向量的运算顺序/数值、逐轴力矩数值或本题积分结果，不回填为本人独立计算通过。本轮按明确要求由 Codex 直接给出这些结果，记 G，不再追加同轮计算题。
+- 术语澄清（G）：rawMomentNm 是 PI 在控制器力矩限幅前的请求，公式为 Kp 逐轴乘误差，再加本拍开始时的积分力矩贡献；limitedMomentNm 是逐轴限幅后送入静态分配的请求；分配静态重构力矩由 allocation.reconstructedWrench 返回。当前题目积分贡献已给为零，因此原始请求可简化为 Kp 逐轴乘误差，不能泛化为 PI 始终只有比例项。
+- 第 1 项 G 计算：e=[0.18-0.02,-0.14-(-0.04),0.10-0.01]=[0.16,-0.10,0.09] rad/s，误差方向为参考减测量。
+- 第 2 项 G 计算：rawMomentNm=[0.24*0.16,0.18*(-0.10),0.24*0.09]+[0,0,0]=[0.0384,-0.0180,0.0216] N*m。三轴绝对值均小于对应 [0.15,0.15,0.10] N*m 上限，所以本组三轴控制器限幅后请求保持同一向量；不将该请求写成实际电机力矩。
+- 第 3 项 G 计算：偏航积分增量 Ki*e*dt=0.12*1.8*0.020=0.00432 N*m。在题目已给“正积分进一步扩大饱和缺口”的条件下，开启抗饱和冻结时保持更新前 0 N*m；关闭冻结时累加到 0.00432 N*m，未达到 +/-0.5 N*m 积分保护界。冻结是保留已有积分，当前结果为零来自初始积分为零，不是饱和时清零。
+- Codex 现场核对既有 compute/updateIntegral 赋值，并用十进制定点数独立复算上述误差、逐轴乘积及积分增量；这是 G 参考算式，不是新增三组 C++ 输出或实际跨语言 PASS。原六组实际跨语言结果沿用，不重跑已通过比较。
+- 下一步已有输入与数值参考固定，将按既有 compute→静态分配→updateIntegral 的调用准备剩余共同向量导出/比较；本轮只解释明确要求的三项，不改控制核心或导出入口。当前导出仍为六组 schema_version=2，新增三组尚未接入或运行。
+- 状态：原周六 A 六组实际 PASS 沿用，三轴请求及饱和积分组三项参考由 Codex 提供 G，新增组实际验证、原周六 B/C 与十月 V0 收官仍待后续。历史周报 1048 行字节前缀、源码/比较器/CMake 与实际 JSON 保留；未构建/运行 C++、执行 CTest、CSV 或图表，无新增 LeetCode 评级。
+
+
+## 2026-11-23｜原周六 A：九组共同向量导出与独立比较准备完成（G）
+
+- 本人要求“下一步”后，Codex 接续前轮已明确给出的三组 G 数值参考，完成常规导出/比较外围（G）。本轮没有新的本人计算答题，不增加 H/I；前轮“相减、乘 Kp”的有限关系判断及 Codex 直接提供数值的来源保留。
+- 现有 --common-vectors 扩展为 schema_version=3、scope=cascade_common_vectors，共九组：原三组加速度、三组姿态及 rate_mixed_request、integral_saturation_on/off。新导出继续使用独立新路径并拒绝覆盖旧文件；Python 同时支持已有 v1 三组、v2 六组和新 v3 九组，不把旧版本的较小 PASS 当作九组完成。
+- rate_mixed_request 使用已固定参考 [0.18,-0.14,0.10] rad/s、测量 [0.02,-0.04,0.01] rad/s 及默认 PI 参数；新建控制器，记录 compute 前后积分成员，并导出实际误差、原始请求与限幅后请求。独立参考为误差 [0.16,-0.10,0.09] rad/s、原始及限幅后力矩 [0.0384,-0.018,0.0216] N*m，积分前后均为零。
+- 两个饱和积分组复用 makeAntiWindupCase 的固定参数，仅冻结开关分别开/关；每组重新构造 PI，先 compute、再调用实际 allocateStaticWrench，最后以 allocation.reconstructedWrench.momentBodyNm 调用一次 updateIntegral（0.020 s）。导出本拍实际控制器参数、参考/测量、总推力请求、执行器参数，积分更新前/compute 后/update 后三个快照，原始/限幅单桨推力、命令转速、重构总推力/力矩及 isFeasible。
+- 源码只导出已有函数的实际返回值，不填入原始请求 0.432、限幅请求 0.035 或积分 0/0.00432 等期望值冒充返回值。新模式仍在仿真入口前返回，不推进 RK4、电机实际状态或 8 s 反例轨迹，不把正常电机滞后当作饱和。
+- 独立 Python 参考（G）：固定输入/控制器/执行器参数后核对三轴请求；对纯偏航使用 gamma=k_Q/k_F=0.02 m、f_plus/minus=T/4 +/- Mz/(4*gamma)，按 [+,-,+,-] 旋向构造参考单桨推力，再按 610 rad/s 对应上限计算裁剪、命令转速及静态重构，不复制 C++ 的 4x4 LU 求解。积分参考沿用前轮算式与本题已知饱和方向，开启冻结为 0、关闭为 0.00432 N*m。
+- 十进制独立参考：T=14.709975 N，原始单桨推力 [4.11499375,3.23999375,4.11499375,3.23999375] N，上限 3.721 N，限幅后 [3.721,3.23999375,3.721,3.23999375] N；参考命令转速 [610,569.2094298235053,610,569.2094298235053] rad/s，重构总推力 13.9219875 N、偏航力矩 0.01924025 N*m。这些是本轮 G 解析预期，不是新 C++ 输出。
+- 新比较指标包含误差向量、原始/限幅请求、积分三类快照、单桨推力/转速、重构推力/力矩；按各量单位沿用 1e-9 绝对容差。两组饱和反例还必须实际观察控制器限幅、分配不可实现及裁剪，并核对原始偏航请求大于重构偏航力矩，避免将未触发饱和的正常点当作此测试通过。
+- Codex 自检：Python 在内存中语法检查通过，九组混合数据的比较器自检通过（其中新三组为合成解析数据，不是本人 C++ 输出）；十一种数值/限幅/积分错误能检出，十种输入/参数/形状错误能拒绝。新静态分配参考另外以十进制定点数算式复核，未构建 Python 整机或运行 C++。
+- 实际兼容核对：用更新后的比较器分别读取既有 acceleration_cpp.json（三组）及 cascade_acceleration_attitude_cpp.json（六组），均仍 PASS，两个实际 Python 命令退出码均为 0；误差指标与此前记录一致。这只确认旧实际数据兼容，不是九组实际验证完成。
+- 静态保留核对：导出函数之外、main 之前的全部已有演示代码与本轮前快照逐字节一致；原 Python 加速度/姿态数值比较及解析参考函数体不变。控制器、静态分配器、CMake 与两个实际 JSON 的 SHA256 不变。C++ 括号配对、逐组新建 PI、快照复制、静态重构反馈实参及单次更新顺序核对通过；源码现 2816 行，比较器 432 行，以上新增/修改为 G。
+- 交给本人插件：使用 windows-mingw-gcc-debug，重新构建 quadrotor_cascade_demo，启动参数替换为 --common-vectors D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/docs/week12/common_vectors/cascade_common_vectors_cpp.json。成功摘要应含 common_vectors=9 scope=cascade_common_vectors；新文件生成后回传 common_vectors_json 行，Codex 再读取实际 JSON 运行独立比较。保留已有三组/六组文件，当前九组文件尚未生成。
+- 状态：原周六 A 已有六组实际 PASS，九组完整共同向量源码准备完成但新三组实际比较仍待本人插件；不提前宣告 A 通过。原周六 B 集成 CTest、C 总验收对账及十月 V0 收官仍待后续。历史周报 1060 行字节前缀保留；本轮未配置/构建/运行 C++、执行 CTest、导出 CSV、绘图或新增 LeetCode 评级。
+
+
+## 2026-11-23｜原周六 A 九组实际跨语言验收收口；B 集中回归待本人插件
+
+- 本人回传 common_vectors_json=D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/docs/week12/common_vectors/cascade_common_vectors_cpp.json common_vectors=9 scope=cascade_common_vectors。C++ 实际导出来源为本人/插件；Codex 读取该实际 v3 JSON 并运行独立 Python 比较，未配置、构建或执行 C++。本人未另提供的构建日志或 C++ 退出码不补写。
+- 本轮实际 JSON SHA256=7c3435b6525e6d87acdae6d89e07723180af291c50981d59183ad15e1d6b04b5；比较器 SHA256=3ef647071232816a7ec650dcfb93f163f7705aa8d3e1f204dd46fe9033105201。命令为 D:/anaconda/python.exe aerial-control-lab/python/compare_cascade_common_vectors.py --cpp-results aerial-control-lab/docs/week12/common_vectors/cascade_common_vectors_cpp.json，实际 Python 退出码 0；九条具名摘要及汇总均 PASS，按各量单位采用 1e-9 绝对容差。
+- 原三组加速度、三组姿态继续通过；新增三轴请求误差向量的最大误差为 1.38777878078e-17 rad/s，原始/限幅后请求力矩误差均为 0，compute 前后积分均为零。实际原始和限幅后请求为 [0.0384,-0.018,0.0216] N*m，与前轮 G 参考相符。
+- 两个饱和积分组的实际原始偏航请求均为 0.432 N*m，控制器限幅后均为 0.035 N*m；静态重构偏航力矩均为 0.01924025 N*m，重构总推力均为 13.9219875 N，isFeasible=false，控制器限幅、分配裁剪及扩大饱和缺口的方向均被实际数据确认。重构滚转/俯仰力矩各为 -5.551115123125783e-17 N*m，落在逐分量容差内。
+- 积分实际快照：两组更新前/compute 后均为 [0,0,0] N*m，开启冻结后仍为 [0,0,0]，关闭冻结后为 [0,0,0.00432] N*m。积分误差均为 0；单桨推力最大误差 4.4408920985e-16 N、命令转速误差 0、静态重构力矩最大误差 5.55111512313e-17 N*m、重构总推力误差 0。
+- 原周六 A 按原计划的固定九组小向量范围收口：水平/向东/向上请求、非零航向姿态误差及 q/-q、三轴力矩请求、分配饱和时单拍积分更新均已有实际 C++ 返回值与独立 Python 参考比较。执行来源区分本人/插件 C++ 与 Codex Python；实现/参考 G、本人此前各题 H 与明确要求给出的 G 数值不因 PASS 改写为独立掌握。
+- 证据范围限于给定输入、参数及每量容差；这些向量不替代已有闭环场景或即将执行的集成 CTest，也不是任意姿态/限幅方向、连续/离散全局稳定或实飞证明。
+
+本轮实际 Python 标准输出：
+
+```text
+common_vector=acceleration_hover max_acceleration_error_mps2=0 thrust_error_n=0 max_rotation_matrix_error=0 validation=PASS
+common_vector=acceleration_east max_acceleration_error_mps2=0 thrust_error_n=0 max_rotation_matrix_error=1.38777878078e-17 validation=PASS
+common_vector=acceleration_up max_acceleration_error_mps2=0 thrust_error_n=0 max_rotation_matrix_error=0 validation=PASS
+common_vector=attitude_yaw90_body_roll8 max_raw_rate_error_radps=5.55111512313e-17 max_limited_rate_error_radps=5.55111512313e-17 max_error_rotation_matrix_error=5.55111512313e-17 error_quaternion_norm_error=0 canonical_error_sign_ok=true validation=PASS
+common_vector=attitude_yaw90_neg_actual max_raw_rate_error_radps=5.55111512313e-17 max_limited_rate_error_radps=5.55111512313e-17 max_error_rotation_matrix_error=5.55111512313e-17 error_quaternion_norm_error=0 canonical_error_sign_ok=true validation=PASS
+common_vector=attitude_yaw90_neg_reference max_raw_rate_error_radps=5.55111512313e-17 max_limited_rate_error_radps=5.55111512313e-17 max_error_rotation_matrix_error=5.55111512313e-17 error_quaternion_norm_error=0 canonical_error_sign_ok=true validation=PASS
+common_vector=rate_mixed_request max_rate_error_radps=1.38777878078e-17 max_raw_moment_error_nm=0 max_limited_moment_error_nm=0 max_integral_error_nm=0 validation=PASS
+common_vector=integral_saturation_on max_rate_error_radps=0 max_raw_moment_error_nm=0 max_limited_moment_error_nm=0 max_integral_error_nm=0 max_rotor_thrust_error_n=4.4408920985e-16 max_rotor_speed_error_radps=0 max_reconstructed_moment_error_nm=5.55111512313e-17 reconstructed_thrust_error_n=0 controller_limited_observed=true allocation_saturation_observed=true saturation_direction_ok=true validation=PASS
+common_vector=integral_saturation_off max_rate_error_radps=0 max_raw_moment_error_nm=0 max_limited_moment_error_nm=0 max_integral_error_nm=0 max_rotor_thrust_error_n=4.4408920985e-16 max_rotor_speed_error_radps=0 max_reconstructed_moment_error_nm=5.55111512313e-17 reconstructed_thrust_error_n=0 controller_limited_observed=true allocation_saturation_observed=true saturation_direction_ok=true validation=PASS
+comparison=cascade_common_vectors cases=9 absolute_tolerance=1e-09 validation=PASS
+```
+
+- 接续原周六 B：现场 CMakeLists.txt 为 443 行，BUILD_TESTING 分支已有旧测试，quadrotor_cascade_demo 可执行目标已存在，但尚未登记 quadrotor_cascade_demo.validation。按原计划第 17 行及原周六 B 分工，CMake 登记、配置、构建与 CTest 仍由本人插件执行；Codex 本轮只核对并提供具体 G 登记片段，不直接修改 CMake。
+- 登记位置建议放在 if(BUILD_TESTING) 内、现有 attitude_rate_demo.trajectory_csv 之后；新增场景只用下面一个集中入口，--validate 会运行已有全部命名仿真及适用的反例比较，不为每个场景/CSV重复登记：
+
+```cmake
+add_test(NAME quadrotor_cascade_demo.validation
+    COMMAND quadrotor_cascade_demo --validate
+)
+```
+
+- 本人插件下一次完整执行：在 aerial-control-lab 目录使用 windows-mingw-gcc-debug 重新配置、构建，再运行一次完整 CTest；回传实际 CTest 汇总及失败项输出（如有）。不预填测试总数，不清理原构建目录或旧结果，不重复 Python 整机/全量 pytest。具体命令如下：
+
+```text
+cmake --preset windows-mingw-gcc-debug
+cmake --build --preset windows-mingw-gcc-debug
+ctest --preset windows-mingw-gcc-debug --output-on-failure
+```
+
+- 当前状态：原周六 A 收口；B 处于待本人插件登记/集中回归，未填写 CTest 通过或测试数量；C 最终十月验收对账及 V0 收官仍待 B 实际结果。仅追加周报，原 1077 行字节前缀、源码/比较器/CMake 与三个实际 JSON 保留；未重跑 C++ 或执行 CTest，未创建 CSV/图表或新增 LeetCode 评级。
+
+
+## 2026-11-23｜原周六 B/C：明确委托后集中回归通过；正式第 12 周与十月 V0 收口
+
+- 本人明确要求“这部分你帮我完成”。该授权覆盖本轮 CMake 登记、配置、构建和集中 CTest，取代此前此项由本人插件执行的分工限制；本轮实际执行者为 Codex，新增登记/记录为 G。此前本人/插件的定向 C++、共同向量导出及本人各题 H 来源保留，不将本次运行归给本人或补记独立实现。
+- Codex 在 BUILD_TESTING 分支新增唯一 quadrotor_cascade_demo.validation，命令为 quadrotor_cascade_demo --validate；未按各场景或 CSV 重复登记。使用现有 windows-mingw-gcc-debug，依次完成重新配置、完整构建、完整 CTest，三条命令退出码均为 0。
+- 实际完整回归：190/190 测试通过，失败 0，CTest 总实际耗时 68.76 s；新增串级测试通过，耗时 60.36 s。本轮完整 CTest 只执行一次，没有失败重试、降低门槛或改测试预期。190 是当前预设实际登记/执行的数量，不以旧快照中的其他测试数量替代或改写历史证据。
+- 新集中入口实际输出 16 条 case 摘要及 1 条 comparison=anti_windup 摘要，全部 validation=PASS，完整输出已归档。四个诊断变体仍按 diagnostic_structure 的范围解释 PASS，基线跟踪、恢复与其他性能门槛继续按各自原判据，不把结构 PASS 写成性能必然改善。
+- 配置成功时记录 GNU 15.2.0、CMake 4.4.2、Eigen 3.4.1。Eigen CMP0146 弃用提示为非致命警告，未压制警告或改依赖。构建目录未清理，旧 CTest 日志在执行前复制保留；CTest 自带的既有 CSV 测试随完整回归执行，未额外登记/重复生成场景图表。
+- 证据目录：aerial-control-lab/docs/week12/integration_validation/run-20261123-664f223c。保留 configure.log、build.log、ctest.log、LastTest.log、CTestCostData.txt、cascade_validation.stdout.txt、selected_cascade_metrics.json、integration_result.json 与 README.md。原生日志是 Windows CP936，按原字节归档；提取的串级输出为 UTF-8，未因读取编码差异重跑 CTest。
+- 静态/保留核对：CMake 唯一变化为上述五行集中登记，剔除该块可还原本轮前文本；原演示/控制器/比较器及三个实际 JSON 的 SHA256 与执行前一致。此前未提交工作树改动保留，未 reset/clean/commit，历史周报 1122 行字节前缀保留。
+
+原周六 B：集中回归通过。原周六 C：按总体规划第 6 节及正式第 12 周计划完成以下十月验收对账；旧本人/插件证据与本轮 Codex CTest 是不同来源，均按实际范围列出。
+
+| 目标 | 复用的旧证据 | 本次工况/实际指标与范围 | 状态 |
+|---|---|---|---|
+| 刚体、电机与分配模型 | 第 11 周十三维/十七维及独立轨迹记录，明确跳过项保留 | 本轮 CTest 中相关模型/旋转/积分器单测与已有轨迹核对全部通过；不重开已跳过验收 | 通过 |
+| 三轴角速度内环与旧 P 兼容 | 原周一本人两组定向 PASS | body_rate_step 末 1 s 逐轴误差 [0.006724816665,0.005066379804,0.003104296374] rad/s，各低于 0.025；旧 P 仍按同输入请求兼容判据 | 通过 |
+| 姿态闭环 | 原周二本人 attitude_step PASS 与 H/G 方向/调用记录 | 末 1 s 姿态误差 0.0117174914 度、角速度范数 9.937960148e-5 rad/s，低于 1.5 度/0.06 rad/s | 通过 |
+| 速度与位置串级 | 原周三本人速度阶跃/位置方向 PASS | 速度末段误差 0.0003298779131 m/s；位置方向与完整位置阶跃通过，位置末段误差 3.095874483e-5 m、速度 2.210791639e-5 m/s | 通过 |
+| 30 s 带偏差悬停 | 原周四本人 PASS 及实际轨迹可视化 | 峰值位置误差 0.4094338664 m；末段位置 1.071804598e-7 m、速度 5.248735996e-8 m/s、姿态 1.519500918e-7 度，均低于原门槛 | 通过 |
+| 三轴位置阶跃 | 原周四本人完整阶跃 PASS | 20 s 位置阶跃方向正确，末 2 s 位置/速度门槛及共用调度/保持检查通过 | 通过 |
+| 圆轨迹与前馈对照 | 原周五 A 本人两组 PASS 及实际 CSV 分析 | 第二圈 RMSE 开/关 0.01647553706/0.1239904008 m，峰值 0.01647554727/0.1239904253 m，均低于 0.25/0.45 m；前馈改善按原对照记录 | 通过 |
+| 阵风恢复 | 原周五 A 本人 gust_recovery PASS | 峰值位置偏差 0.5043959208 m；撤扰后 3.064 s 形成持续恢复段，低于 0.9 m/10 s 门槛 | 通过 |
+| 两层限幅与抗积分饱和 | 原周五 B 本人比较 PASS，原粘贴缺前缀证据范围保留 | 本轮完整两组摘要补充为独立新证据；两层约束均触发，撤回前积分开/关为 0/0.3232310827 N*m；开启组 2.001 s 恢复，关闭组至 8 s 未持续恢复按预定规则记录 | 通过 |
+| 增益、延迟、噪声与滤波 | 原周五 C 本人五组实际摘要；G 局部频域解释与本人限定范围 H | 以实际上升/超调/末误差和末 2 s RMS 比较，保留提高 Kp/延迟的超调代价；局部 omega_c=5.7852 rad/s、PM=68.927度、GM=无穷大仅作连续局部说明 | 本轮实验/说明完成 |
+| Python/C++ 共同向量 | 本人三次实际导出、Codex 独立比较，首次 Down 轴符号纠正保留 | 九组覆盖平衡/东/上、非零偏航及 q/-q、三轴请求、饱和积分开/关；按每量 1e-9 实际全部 PASS，不复写为合成数据或本人独立推导 | 通过 |
+| 集中工程回归 | 既有各日定向证据继续保留 | 本轮 Codex 明确受托执行当前预设完整 CTest，190/190，串级集中入口一次覆盖 16 工况与反例比较 | 通过 |
+
+- 本人学习与代码来源：本人曾在提示下写出三轴误差、逐轴比例请求与限幅，后续控制调用实参、时序判断、误差来源、积分冻结方向、q/-q 符号选择等按各条 H 记录；动力学调度/测量处理/部分控制器、数值参考及多数验收外围依本次范围明确委托为 G。运行 PASS 不提高来源等级，不证明全部算法可由本人独立重写。
+- 一次预测/定位保留：原周六 A 向东加速时，机体 Down 轴 East 分量最初答为正，Codex 补正为负（G）；本人之后正确判断向西加速时该分量为正（H）。实际向东输入旋转矩阵第三列 East 分量为 -0.1014455590955685，与纠正后的物理方向一致。该过程保留，不把原错误答案抹掉。
+- LeetCode 只沿用本人评级：98=B、230=B；46 未提供本人结果/评级，原计划为有余量再做的可选项，不代评、不补写已做，也不将其升级为新增必做门槛。实际学习用时未提供，不填入规划的 40 小时当作实耗。
+- 收口结论：原周六 A/B/C 与正式第 12 周本轮任务完成；十月飞控 C++ V0 按固定教学参数、规定仿真场景及当前验收范围收口。此结论区分工程证据与个人独立掌握，不扩大为全局稳定、真实采样系统完整鲁棒性、PX4 接入或实飞验证。
+- 下一正式阶段回到总体规划十一月主线：线性化、连续/离散状态空间及离散 LQR，再按原预算恢复足式基础；本轮未启动新周计划、LQR 或 PX4 工作。
+
+
+## 2026-11-23｜LeetCode 46 本人评级补录
+
+- 本人明确回复“46给B”，LeetCode 46「全排列」本人评级登记为 **B**。仅记录本人自评，不补写解题过程、独立实现或测试证据。
+- 正式第 12 周 LeetCode 本人评级现为：98=B、230=B、46=B。此前“46 未提供结果/评级”为当时状态，历史记录保留；本条为最新补录。原周六 A/B/C 及十月 C++ V0 收口结论沿用。

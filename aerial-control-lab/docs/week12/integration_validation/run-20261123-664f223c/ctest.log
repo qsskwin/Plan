@@ -1,0 +1,389 @@
+Test project D:/Qss/Qss/HNU/Private/Plan/aerial-control-lab/build/windows-mingw-gcc-debug
+        Start   1: ActuatedRigidBodyDynamicsTest.HoverSpeedsAndCommandsGiveZeroDerivative
+  1/190 Test   #1: ActuatedRigidBodyDynamicsTest.HoverSpeedsAndCommandsGiveZeroDerivative ...........................................   Passed    0.03 sec
+        Start   2: ActuatedRigidBodyDynamicsTest.ZeroSpeedStartupHasGravityAndPositiveMotorDerivative
+  2/190 Test   #2: ActuatedRigidBodyDynamicsTest.ZeroSpeedStartupHasGravityAndPositiveMotorDerivative ...............................   Passed    0.01 sec
+        Start   3: ActuatedRigidBodyDynamicsTest.ChangingCommandOnlyChangesMotorDerivativeAtSameState
+  3/190 Test   #3: ActuatedRigidBodyDynamicsTest.ChangingCommandOnlyChangesMotorDerivativeAtSameState ...............................   Passed    0.01 sec
+        Start   4: ActuatedRigidBodyDynamicsTest.ActualRotorPatternControlsRigidBodyDerivative
+  4/190 Test   #4: ActuatedRigidBodyDynamicsTest.ActualRotorPatternControlsRigidBodyDerivative ......................................   Passed    0.01 sec
+        Start   5: ActuatedRigidBodyDynamicsTest.AllowsNonunitStageQuaternionWithoutModifyingInputs
+  5/190 Test   #5: ActuatedRigidBodyDynamicsTest.AllowsNonunitStageQuaternionWithoutModifyingInputs .................................   Passed    0.01 sec
+        Start   6: ActuatedRigidBodyDynamicsTest.EnforcesCommandBoundsWithoutClampingActualSpeed
+  6/190 Test   #6: ActuatedRigidBodyDynamicsTest.EnforcesCommandBoundsWithoutClampingActualSpeed ....................................   Passed    0.01 sec
+        Start   7: ActuatedRigidBodyDynamicsTest.RejectsWrongDimensionsAndNonfiniteInputs
+  7/190 Test   #7: ActuatedRigidBodyDynamicsTest.RejectsWrongDimensionsAndNonfiniteInputs ...........................................   Passed    0.01 sec
+        Start   8: ActuatedRigidBodyDynamicsTest.RejectsInvalidSubmodelParametersAndOverflow
+  8/190 Test   #8: ActuatedRigidBodyDynamicsTest.RejectsInvalidSubmodelParametersAndOverflow ........................................   Passed    0.01 sec
+        Start   9: QuadrotorActuatorTest.ZeroSpeedsProduceZeroThrustAndMoment
+  9/190 Test   #9: QuadrotorActuatorTest.ZeroSpeedsProduceZeroThrustAndMoment .......................................................   Passed    0.01 sec
+        Start  10: QuadrotorActuatorTest.EqualSpeedsProduceExpectedThrustAndCancelMoments
+ 10/190 Test  #10: QuadrotorActuatorTest.EqualSpeedsProduceExpectedThrustAndCancelMoments ...........................................   Passed    0.01 sec
+        Start  11: QuadrotorActuatorTest.EachRotorMatchesIndependentGeometryAndReactionMoment
+ 11/190 Test  #11: QuadrotorActuatorTest.EachRotorMatchesIndependentGeometryAndReactionMoment .......................................   Passed    0.01 sec
+        Start  12: QuadrotorActuatorTest.MapsUnequalActualSpeedsWithoutCommandClipping
+ 12/190 Test  #12: QuadrotorActuatorTest.MapsUnequalActualSpeedsWithoutCommandClipping ..............................................   Passed    0.01 sec
+        Start  13: QuadrotorActuatorTest.RejectsInvalidParameters
+ 13/190 Test  #13: QuadrotorActuatorTest.RejectsInvalidParameters ...................................................................   Passed    0.01 sec
+        Start  14: QuadrotorActuatorTest.RejectsNegativeOrNonFiniteActualSpeeds
+ 14/190 Test  #14: QuadrotorActuatorTest.RejectsNegativeOrNonFiniteActualSpeeds .....................................................   Passed    0.01 sec
+        Start  15: QuadrotorActuatorTest.RejectsNonFiniteComputedResultsFromFiniteInputs
+ 15/190 Test  #15: QuadrotorActuatorTest.RejectsNonFiniteComputedResultsFromFiniteInputs ............................................   Passed    0.01 sec
+        Start  16: StaticAllocationTest.FeasibleRequestsMatchIndependentThrustPatterns
+ 16/190 Test  #16: StaticAllocationTest.FeasibleRequestsMatchIndependentThrustPatterns ..............................................   Passed    0.01 sec
+        Start  17: StaticAllocationTest.NegativeRawThrustIsClippedAndResidualKeepsItsSign
+ 17/190 Test  #17: StaticAllocationTest.NegativeRawThrustIsClippedAndResidualKeepsItsSign ...........................................   Passed    0.01 sec
+        Start  18: StaticAllocationTest.ExcessiveCollectiveThrustIsClippedAtUpperLimit
+ 18/190 Test  #18: StaticAllocationTest.ExcessiveCollectiveThrustIsClippedAtUpperLimit ..............................................   Passed    0.01 sec
+        Start  19: StaticAllocationTest.NonzeroMomentResidualIsInfeasibleEvenWhenThrustResidualIsZero
+ 19/190 Test  #19: StaticAllocationTest.NonzeroMomentResidualIsInfeasibleEvenWhenThrustResidualIsZero ...............................   Passed    0.01 sec
+        Start  20: StaticAllocationTest.FeasibilityUsesPerComponentTolerance
+ 20/190 Test  #20: StaticAllocationTest.FeasibilityUsesPerComponentTolerance ........................................................   Passed    0.01 sec
+        Start  21: StaticAllocationTest.RejectsInvalidParameters
+ 21/190 Test  #21: StaticAllocationTest.RejectsInvalidParameters ....................................................................   Passed    0.01 sec
+        Start  22: StaticAllocationTest.RejectsNonFiniteRequests
+ 22/190 Test  #22: StaticAllocationTest.RejectsNonFiniteRequests ....................................................................   Passed    0.01 sec
+        Start  23: StaticAllocationTest.RejectsDegenerateAndOverflowingCalculations
+ 23/190 Test  #23: StaticAllocationTest.RejectsDegenerateAndOverflowingCalculations .................................................   Passed    0.01 sec
+        Start  24: MotorLagTest.ComputesEachRotorDerivativeAndTimeConstantScaling
+ 24/190 Test  #24: MotorLagTest.ComputesEachRotorDerivativeAndTimeConstantScaling ...................................................   Passed    0.01 sec
+        Start  25: MotorLagTest.EqualCommandsAndSpeedsProduceZeroDerivative
+ 25/190 Test  #25: MotorLagTest.EqualCommandsAndSpeedsProduceZeroDerivative .........................................................   Passed    0.01 sec
+        Start  26: MotorLagTest.RejectsWrongStateDimension
+ 26/190 Test  #26: MotorLagTest.RejectsWrongStateDimension ..........................................................................   Passed    0.01 sec
+        Start  27: MotorLagTest.RejectsNonPositiveOrNonFiniteTimeConstant
+ 27/190 Test  #27: MotorLagTest.RejectsNonPositiveOrNonFiniteTimeConstant ...........................................................   Passed    0.01 sec
+        Start  28: MotorLagTest.RejectsNonFiniteTimeStateOrCommand
+ 28/190 Test  #28: MotorLagTest.RejectsNonFiniteTimeStateOrCommand ..................................................................   Passed    0.01 sec
+        Start  29: MotorLagTest.RejectsDerivativeOverflowFromFiniteInputs
+ 29/190 Test  #29: MotorLagTest.RejectsDerivativeOverflowFromFiniteInputs ...........................................................   Passed    0.01 sec
+        Start  30: RollRatePControllerTest.ZeroErrorProducesZeroMoment
+ 30/190 Test  #30: RollRatePControllerTest.ZeroErrorProducesZeroMoment ..............................................................   Passed    0.01 sec
+        Start  31: RollRatePControllerTest.TracksErrorSignWithoutSaturation
+ 31/190 Test  #31: RollRatePControllerTest.TracksErrorSignWithoutSaturation .........................................................   Passed    0.01 sec
+        Start  32: RollRatePControllerTest.SaturatesBothDirectionsAndPreservesRawMoment
+ 32/190 Test  #32: RollRatePControllerTest.SaturatesBothDirectionsAndPreservesRawMoment .............................................   Passed    0.01 sec
+        Start  33: RollRatePControllerTest.PreservesCommandsExactlyAtBothLimits
+ 33/190 Test  #33: RollRatePControllerTest.PreservesCommandsExactlyAtBothLimits .....................................................   Passed    0.01 sec
+        Start  34: RollRatePControllerTest.SavesItsOwnParameterValues
+ 34/190 Test  #34: RollRatePControllerTest.SavesItsOwnParameterValues ...............................................................   Passed    0.01 sec
+        Start  35: RollRatePControllerTest.RejectsNonPositiveOrNonFiniteParameters
+ 35/190 Test  #35: RollRatePControllerTest.RejectsNonPositiveOrNonFiniteParameters ..................................................   Passed    0.01 sec
+        Start  36: RollRatePControllerTest.RejectsNonFiniteComputeInputs
+ 36/190 Test  #36: RollRatePControllerTest.RejectsNonFiniteComputeInputs ............................................................   Passed    0.01 sec
+        Start  37: RollRatePControllerTest.RejectsErrorOverflowFromFiniteInputs
+ 37/190 Test  #37: RollRatePControllerTest.RejectsErrorOverflowFromFiniteInputs .....................................................   Passed    0.01 sec
+        Start  38: RollRatePControllerTest.RejectsRawMomentOverflowBeforeSaturation
+ 38/190 Test  #38: RollRatePControllerTest.RejectsRawMomentOverflowBeforeSaturation .................................................   Passed    0.01 sec
+        Start  39: RigidBodyDynamicsTest.MixedStateMatchesThirteenElementReference
+ 39/190 Test  #39: RigidBodyDynamicsTest.MixedStateMatchesThirteenElementReference ..................................................   Passed    0.01 sec
+        Start  40: RigidBodyDynamicsTest.ZeroThrustGivesGravityAndLevelThrustBalancesIt
+ 40/190 Test  #40: RigidBodyDynamicsTest.ZeroThrustGivesGravityAndLevelThrustBalancesIt .............................................   Passed    0.01 sec
+        Start  41: RigidBodyDynamicsTest.CurrentTiltedAttitudeChangesThrustProjection
+ 41/190 Test  #41: RigidBodyDynamicsTest.CurrentTiltedAttitudeChangesThrustProjection ...............................................   Passed    0.01 sec
+        Start  42: RigidBodyDynamicsTest.ChangingPositionDoesNotChangeDerivative
+ 42/190 Test  #42: RigidBodyDynamicsTest.ChangingPositionDoesNotChangeDerivative ....................................................   Passed    0.01 sec
+        Start  43: RigidBodyDynamicsTest.ChangingVelocityChangesOnlyPositionDerivative
+ 43/190 Test  #43: RigidBodyDynamicsTest.ChangingVelocityChangesOnlyPositionDerivative ..............................................   Passed    0.01 sec
+        Start  44: RigidBodyDynamicsTest.NonunitQuaternionScalesOnlyQuaternionDerivative
+ 44/190 Test  #44: RigidBodyDynamicsTest.NonunitQuaternionScalesOnlyQuaternionDerivative ............................................   Passed    0.01 sec
+        Start  45: RigidBodyDynamicsTest.DoesNotModifyStateParametersOrInput
+ 45/190 Test  #45: RigidBodyDynamicsTest.DoesNotModifyStateParametersOrInput ........................................................   Passed    0.01 sec
+        Start  46: RigidBodyDynamicsTest.RejectsIncorrectDimensionsAndNonfiniteState
+ 46/190 Test  #46: RigidBodyDynamicsTest.RejectsIncorrectDimensionsAndNonfiniteState ................................................   Passed    0.01 sec
+        Start  47: RigidBodyDynamicsTest.RejectsNonfiniteTime
+ 47/190 Test  #47: RigidBodyDynamicsTest.RejectsNonfiniteTime .......................................................................   Passed    0.01 sec
+        Start  48: RigidBodyDynamicsTest.RejectsInvalidMassAndThrust
+ 48/190 Test  #48: RigidBodyDynamicsTest.RejectsInvalidMassAndThrust ................................................................   Passed    0.01 sec
+        Start  49: RigidBodyDynamicsTest.RejectsInvalidInertiaAndMoment
+ 49/190 Test  #49: RigidBodyDynamicsTest.RejectsInvalidInertiaAndMoment .............................................................   Passed    0.01 sec
+        Start  50: RigidBodyDynamicsTest.RejectsZeroQuaternion
+ 50/190 Test  #50: RigidBodyDynamicsTest.RejectsZeroQuaternion ......................................................................   Passed    0.01 sec
+        Start  51: RigidBodyDynamicsTest.RejectsTranslationalOverflowFromFiniteInputs
+ 51/190 Test  #51: RigidBodyDynamicsTest.RejectsTranslationalOverflowFromFiniteInputs ...............................................   Passed    0.01 sec
+        Start  52: AttitudeRateDynamicsTest.ZeroRateAndZeroMomentGiveZeroDerivative
+ 52/190 Test  #52: AttitudeRateDynamicsTest.ZeroRateAndZeroMomentGiveZeroDerivative .................................................   Passed    0.01 sec
+        Start  53: AttitudeRateDynamicsTest.MixedAngularRateGivesExpectedDerivative
+ 53/190 Test  #53: AttitudeRateDynamicsTest.MixedAngularRateGivesExpectedDerivative .................................................   Passed    0.01 sec
+        Start  54: AttitudeRateDynamicsTest.DoublingQuaternionDoublesOnlyQuaternionDerivative
+ 54/190 Test  #54: AttitudeRateDynamicsTest.DoublingQuaternionDoublesOnlyQuaternionDerivative .......................................   Passed    0.01 sec
+        Start  55: AttitudeRateDynamicsTest.RejectsIncorrectStateDimension
+ 55/190 Test  #55: AttitudeRateDynamicsTest.RejectsIncorrectStateDimension ..........................................................   Passed    0.01 sec
+        Start  56: AttitudeRateDynamicsTest.RejectsZeroQuaternion
+ 56/190 Test  #56: AttitudeRateDynamicsTest.RejectsZeroQuaternion ...................................................................   Passed    0.01 sec
+        Start  57: AttitudeRateDynamicsTest.RejectsNonfiniteTimeStateAndMoment
+ 57/190 Test  #57: AttitudeRateDynamicsTest.RejectsNonfiniteTimeStateAndMoment ......................................................   Passed    0.01 sec
+        Start  58: AttitudeRateDynamicsTest.RejectsInvalidPrincipalInertia
+ 58/190 Test  #58: AttitudeRateDynamicsTest.RejectsInvalidPrincipalInertia ..........................................................   Passed    0.01 sec
+        Start  59: AttitudeRateDynamicsTest.RejectsNonfiniteDerivativeFromFiniteInputs
+ 59/190 Test  #59: AttitudeRateDynamicsTest.RejectsNonfiniteDerivativeFromFiniteInputs ..............................................   Passed    0.01 sec
+        Start  60: AttitudeRateDynamicsTest.DoesNotModifyStateParametersOrInput
+ 60/190 Test  #60: AttitudeRateDynamicsTest.DoesNotModifyStateParametersOrInput .....................................................   Passed    0.01 sec
+        Start  61: RotationalDynamicsTest.ZeroRateAndZeroMomentGiveZeroAcceleration
+ 61/190 Test  #61: RotationalDynamicsTest.ZeroRateAndZeroMomentGiveZeroAcceleration .................................................   Passed    0.01 sec
+        Start  62: RotationalDynamicsTest.PrincipalAxisRotationHasNoTorqueFreeCoupling
+ 62/190 Test  #62: RotationalDynamicsTest.PrincipalAxisRotationHasNoTorqueFreeCoupling ..............................................   Passed    0.01 sec
+        Start  63: RotationalDynamicsTest.UnequalInertiaMatchesCheckedMixedRateReference
+ 63/190 Test  #63: RotationalDynamicsTest.UnequalInertiaMatchesCheckedMixedRateReference ............................................   Passed    0.01 sec
+        Start  64: RotationalDynamicsTest.EqualInertiaHasZeroTorqueFreeAcceleration
+ 64/190 Test  #64: RotationalDynamicsTest.EqualInertiaHasZeroTorqueFreeAcceleration .................................................   Passed    0.01 sec
+        Start  65: RotationalDynamicsTest.AppliesExternalMomentWithBothSigns
+ 65/190 Test  #65: RotationalDynamicsTest.AppliesExternalMomentWithBothSigns ........................................................   Passed    0.01 sec
+        Start  66: RotationalDynamicsTest.DoesNotModifyStateParametersOrInput
+ 66/190 Test  #66: RotationalDynamicsTest.DoesNotModifyStateParametersOrInput .......................................................   Passed    0.01 sec
+        Start  67: RotationalDynamicsTest.RejectsIncorrectStateDimensions
+ 67/190 Test  #67: RotationalDynamicsTest.RejectsIncorrectStateDimensions ...........................................................   Passed    0.01 sec
+        Start  68: RotationalDynamicsTest.RejectsNonfiniteTimeStateAndMoment
+ 68/190 Test  #68: RotationalDynamicsTest.RejectsNonfiniteTimeStateAndMoment ........................................................   Passed    0.01 sec
+        Start  69: RotationalDynamicsTest.RejectsNonpositiveAndNonfinitePrincipalInertias
+ 69/190 Test  #69: RotationalDynamicsTest.RejectsNonpositiveAndNonfinitePrincipalInertias ...........................................   Passed    0.01 sec
+        Start  70: RotationalDynamicsTest.RejectsNonfiniteResultFromFiniteInputs
+ 70/190 Test  #70: RotationalDynamicsTest.RejectsNonfiniteResultFromFiniteInputs ....................................................   Passed    0.01 sec
+        Start  71: AttitudeKinematicsTest.ZeroAngularRateGivesZeroDerivative
+ 71/190 Test  #71: AttitudeKinematicsTest.ZeroAngularRateGivesZeroDerivative ........................................................   Passed    0.01 sec
+        Start  72: AttitudeKinematicsTest.IdentityAttitudeTracksAngularRateSign
+ 72/190 Test  #72: AttitudeKinematicsTest.IdentityAttitudeTracksAngularRateSign .....................................................   Passed    0.01 sec
+        Start  73: AttitudeKinematicsTest.NonidentityAttitudePreservesBodyRateOrder
+ 73/190 Test  #73: AttitudeKinematicsTest.NonidentityAttitudePreservesBodyRateOrder .................................................   Passed    0.01 sec
+        Start  74: AttitudeKinematicsTest.NonunitIntermediateStateIsNotNormalized
+ 74/190 Test  #74: AttitudeKinematicsTest.NonunitIntermediateStateIsNotNormalized ...................................................   Passed    0.01 sec
+        Start  75: AttitudeKinematicsTest.RejectsInvalidInputs
+ 75/190 Test  #75: AttitudeKinematicsTest.RejectsInvalidInputs ......................................................................   Passed    0.01 sec
+        Start  76: AltitudePdControllerTest.ZeroErrorAndZeroSpeedProducesHoverThrust
+ 76/190 Test  #76: AltitudePdControllerTest.ZeroErrorAndZeroSpeedProducesHoverThrust ................................................   Passed    0.01 sec
+        Start  77: AltitudePdControllerTest.BelowReferenceIncreasesThrust
+ 77/190 Test  #77: AltitudePdControllerTest.BelowReferenceIncreasesThrust ...........................................................   Passed    0.01 sec
+        Start  78: AltitudePdControllerTest.UpwardSpeedReducesThrust
+ 78/190 Test  #78: AltitudePdControllerTest.UpwardSpeedReducesThrust ................................................................   Passed    0.01 sec
+        Start  79: AltitudePdControllerTest.ClampsThrustToUpperAndLowerLimits
+ 79/190 Test  #79: AltitudePdControllerTest.ClampsThrustToUpperAndLowerLimits .......................................................   Passed    0.01 sec
+        Start  80: AltitudePdControllerTest.RejectsOutOfRangeParameters
+ 80/190 Test  #80: AltitudePdControllerTest.RejectsOutOfRangeParameters .............................................................   Passed    0.01 sec
+        Start  81: AltitudePdControllerTest.RejectsNonFiniteParameters
+ 81/190 Test  #81: AltitudePdControllerTest.RejectsNonFiniteParameters ..............................................................   Passed    0.01 sec
+        Start  82: AltitudePdControllerTest.RejectsNonFiniteComputeInputs
+ 82/190 Test  #82: AltitudePdControllerTest.RejectsNonFiniteComputeInputs ...........................................................   Passed    0.01 sec
+        Start  83: PointMassDerivativeTest.PositionDerivativeEqualsVelocity
+ 83/190 Test  #83: PointMassDerivativeTest.PositionDerivativeEqualsVelocity .........................................................   Passed    0.01 sec
+        Start  84: PointMassDerivativeTest.ZeroThrustProducesNedGravity
+ 84/190 Test  #84: PointMassDerivativeTest.ZeroThrustProducesNedGravity .............................................................   Passed    0.01 sec
+        Start  85: PointMassDerivativeTest.HoverThrustCancelsNedGravity
+ 85/190 Test  #85: PointMassDerivativeTest.HoverThrustCancelsNedGravity .............................................................   Passed    0.01 sec
+        Start  86: PointMassDerivativeTest.PositiveRollProducesExpectedEastAcceleration
+ 86/190 Test  #86: PointMassDerivativeTest.PositiveRollProducesExpectedEastAcceleration .............................................   Passed    0.01 sec
+        Start  87: PointMassDerivativeTest.ZeroMassIsRejected
+ 87/190 Test  #87: PointMassDerivativeTest.ZeroMassIsRejected .......................................................................   Passed    0.01 sec
+        Start  88: PointMassDerivativeTest.NegativeThrustIsRejected
+ 88/190 Test  #88: PointMassDerivativeTest.NegativeThrustIsRejected .................................................................   Passed    0.01 sec
+        Start  89: PointMassDerivativeTest.InvalidStateDimensionIsRejected
+ 89/190 Test  #89: PointMassDerivativeTest.InvalidStateDimensionIsRejected ..........................................................   Passed    0.01 sec
+        Start  90: PointMassDerivativeTest.DoesNotModifyInputState
+ 90/190 Test  #90: PointMassDerivativeTest.DoesNotModifyInputState ..................................................................   Passed    0.01 sec
+        Start  91: PointMassDerivativeTest.NegativeAndNonfiniteMassesAreRejected
+ 91/190 Test  #91: PointMassDerivativeTest.NegativeAndNonfiniteMassesAreRejected ....................................................   Passed    0.01 sec
+        Start  92: PointMassDerivativeTest.NonfiniteThrustsAreRejected
+ 92/190 Test  #92: PointMassDerivativeTest.NonfiniteThrustsAreRejected ..............................................................   Passed    0.01 sec
+        Start  93: PointMassDerivativeTest.NonfiniteStatesAreRejected
+ 93/190 Test  #93: PointMassDerivativeTest.NonfiniteStatesAreRejected ...............................................................   Passed    0.02 sec
+        Start  94: PointMassDerivativeTest.InvalidQuaternionsAreRejected
+ 94/190 Test  #94: PointMassDerivativeTest.InvalidQuaternionsAreRejected ............................................................   Passed    0.02 sec
+        Start  95: PointMassDerivativeTest.NonunitQuaternionIsNormalized
+ 95/190 Test  #95: PointMassDerivativeTest.NonunitQuaternionIsNormalized ............................................................   Passed    0.01 sec
+        Start  96: PointMassDerivativeTest.FreeFallTrajectoryMatchesAnalyticSolution
+ 96/190 Test  #96: PointMassDerivativeTest.FreeFallTrajectoryMatchesAnalyticSolution ................................................   Passed    0.02 sec
+        Start  97: PointMassDerivativeTest.HoverTrajectoryRemainsStationary
+ 97/190 Test  #97: PointMassDerivativeTest.HoverTrajectoryRemainsStationary .........................................................   Passed    0.04 sec
+        Start  98: PointMassDerivativeTest.PositiveRollTrajectoryMatchesAnalyticSolution
+ 98/190 Test  #98: PointMassDerivativeTest.PositiveRollTrajectoryMatchesAnalyticSolution ............................................   Passed    0.01 sec
+        Start  99: RotationUtilitiesTest.IdentityRotationMatchesPythonFixedVector
+ 99/190 Test  #99: RotationUtilitiesTest.IdentityRotationMatchesPythonFixedVector ...................................................   Passed    0.01 sec
+        Start 100: RotationUtilitiesTest.QuarterTurnAboutDownAxisRotatesNorthToEast
+100/190 Test #100: RotationUtilitiesTest.QuarterTurnAboutDownAxisRotatesNorthToEast .................................................   Passed    0.01 sec
+        Start 101: RotationUtilitiesTest.CompositionAppliesFirstRotationThenSecond
+101/190 Test #101: RotationUtilitiesTest.CompositionAppliesFirstRotationThenSecond ..................................................   Passed    0.01 sec
+        Start 102: RotationUtilitiesTest.BodyAndNedTransformsAreMutualInverses
+102/190 Test #102: RotationUtilitiesTest.BodyAndNedTransformsAreMutualInverses ......................................................   Passed    0.01 sec
+        Start 103: RotationUtilitiesTest.NormalizationUsesScalarFirstConstructorOrder
+103/190 Test #103: RotationUtilitiesTest.NormalizationUsesScalarFirstConstructorOrder ...............................................   Passed    0.01 sec
+        Start 104: RotationUtilitiesTest.QuaternionAndNegationRotateIdentically
+104/190 Test #104: RotationUtilitiesTest.QuaternionAndNegationRotateIdentically .....................................................   Passed    0.01 sec
+        Start 105: RotationUtilitiesTest.RejectsInvalidQuaternionAndVectorInputs
+105/190 Test #105: RotationUtilitiesTest.RejectsInvalidQuaternionAndVectorInputs ....................................................   Passed    0.01 sec
+        Start 106: CoreIntegratorTest.EulerIntegratesConstantDerivative
+106/190 Test #106: CoreIntegratorTest.EulerIntegratesConstantDerivative .............................................................   Passed    0.01 sec
+        Start 107: CoreIntegratorTest.Rk4IntegratesConstantDerivative
+107/190 Test #107: CoreIntegratorTest.Rk4IntegratesConstantDerivative ...............................................................   Passed    0.01 sec
+        Start 108: CoreIntegratorTest.EulerUsesStateDependentDerivative
+108/190 Test #108: CoreIntegratorTest.EulerUsesStateDependentDerivative .............................................................   Passed    0.01 sec
+        Start 109: CoreIntegratorTest.Rk4MatchesOscillatorForOneSmallStep
+109/190 Test #109: CoreIntegratorTest.Rk4MatchesOscillatorForOneSmallStep ...........................................................   Passed    0.01 sec
+        Start 110: CoreIntegratorTest.Rk4ErrorIsSmallerThanEulerAtSameStepSize
+110/190 Test #110: CoreIntegratorTest.Rk4ErrorIsSmallerThanEulerAtSameStepSize ......................................................   Passed    0.01 sec
+        Start 111: CoreIntegratorTest.EulerErrorFallsWhenStepSizeIsHalved
+111/190 Test #111: CoreIntegratorTest.EulerErrorFallsWhenStepSizeIsHalved ...........................................................   Passed    0.01 sec
+        Start 112: CoreIntegratorTest.Rk4ErrorFallsWhenStepSizeIsHalved
+112/190 Test #112: CoreIntegratorTest.Rk4ErrorFallsWhenStepSizeIsHalved .............................................................   Passed    0.01 sec
+        Start 113: CoreIntegratorTest.Rk4UsesIntermediateTimes
+113/190 Test #113: CoreIntegratorTest.Rk4UsesIntermediateTimes ......................................................................   Passed    0.01 sec
+        Start 114: CoreIntegratorTest.DoesNotModifyInputState
+114/190 Test #114: CoreIntegratorTest.DoesNotModifyInputState .......................................................................   Passed    0.01 sec
+        Start 115: CoreIntegratorValidationTest.RejectsNonPositiveStepSize
+115/190 Test #115: CoreIntegratorValidationTest.RejectsNonPositiveStepSize ..........................................................   Passed    0.01 sec
+        Start 116: CoreIntegratorValidationTest.RejectsNonFiniteStepSize
+116/190 Test #116: CoreIntegratorValidationTest.RejectsNonFiniteStepSize ............................................................   Passed    0.01 sec
+        Start 117: CoreIntegratorValidationTest.RejectsEmptyState
+117/190 Test #117: CoreIntegratorValidationTest.RejectsEmptyState ...................................................................   Passed    0.01 sec
+        Start 118: CoreIntegratorValidationTest.RejectsNonFiniteState
+118/190 Test #118: CoreIntegratorValidationTest.RejectsNonFiniteState ...............................................................   Passed    0.01 sec
+        Start 119: CoreIntegratorValidationTest.EulerRejectsWrongDerivativeDimension
+119/190 Test #119: CoreIntegratorValidationTest.EulerRejectsWrongDerivativeDimension ................................................   Passed    0.01 sec
+        Start 120: CoreIntegratorValidationTest.Rk4ChecksEveryDerivativeDimension
+120/190 Test #120: CoreIntegratorValidationTest.Rk4ChecksEveryDerivativeDimension ...................................................   Passed    0.01 sec
+        Start 121: CoreIntegratorValidationTest.EulerRejectsNonFiniteDerivative
+121/190 Test #121: CoreIntegratorValidationTest.EulerRejectsNonFiniteDerivative .....................................................   Passed    0.01 sec
+        Start 122: CoreIntegratorValidationTest.Rk4ChecksEveryDerivativeForFiniteValues
+122/190 Test #122: CoreIntegratorValidationTest.Rk4ChecksEveryDerivativeForFiniteValues .............................................   Passed    0.01 sec
+        Start 123: EigenVectorTest.AddsThreeDimensionalVectors
+123/190 Test #123: EigenVectorTest.AddsThreeDimensionalVectors ......................................................................   Passed    0.01 sec
+        Start 124: EigenVectorTest.ComputesDotProductAndNorm
+124/190 Test #124: EigenVectorTest.ComputesDotProductAndNorm ........................................................................   Passed    0.01 sec
+        Start 125: aerial_core.smoke
+125/190 Test #125: aerial_core.smoke ................................................................................................   Passed    0.04 sec
+        Start 126: attitude_rate_demo.validation
+126/190 Test #126: attitude_rate_demo.validation ....................................................................................   Passed    0.22 sec
+        Start 127: attitude_rate_demo.trajectory_csv
+127/190 Test #127: attitude_rate_demo.trajectory_csv ................................................................................   Passed    0.04 sec
+        Start 128: quadrotor_cascade_demo.validation
+128/190 Test #128: quadrotor_cascade_demo.validation ................................................................................   Passed   60.36 sec
+        Start 129: rigid_body_demo.validation
+129/190 Test #129: rigid_body_demo.validation .......................................................................................   Passed    0.29 sec
+        Start 130: roll_rate_local_demo.validation
+130/190 Test #130: roll_rate_local_demo.validation ..................................................................................   Passed    0.28 sec
+        Start 131: roll_rate_local_demo.trajectory_csv
+131/190 Test #131: roll_rate_local_demo.trajectory_csv ..............................................................................   Passed    0.95 sec
+        Start 132: rigid_body_demo.trajectory_csv
+132/190 Test #132: rigid_body_demo.trajectory_csv ...................................................................................   Passed    0.22 sec
+        Start 133: rigid_body_demo.coupled_trajectory_csv
+133/190 Test #133: rigid_body_demo.coupled_trajectory_csv ...........................................................................   Passed    2.46 sec
+        Start 134: exercises.week1.tue.task_a
+134/190 Test #134: exercises.week1.tue.task_a .......................................................................................   Passed    0.08 sec
+        Start 135: exercises.week1.wed.task_a
+135/190 Test #135: exercises.week1.wed.task_a .......................................................................................   Passed    0.04 sec
+        Start 136: ClampValueTest.ReturnsValueWithinBounds
+136/190 Test #136: ClampValueTest.ReturnsValueWithinBounds ..........................................................................   Passed    0.22 sec
+        Start 137: ClampValueTest.ReturnsLowerBoundAtLowerBound
+137/190 Test #137: ClampValueTest.ReturnsLowerBoundAtLowerBound .....................................................................   Passed    0.01 sec
+        Start 138: ClampValueTest.ReturnsUpperBoundAtUpperBound
+138/190 Test #138: ClampValueTest.ReturnsUpperBoundAtUpperBound .....................................................................   Passed    0.01 sec
+        Start 139: ClampValueTest.ClampsValueBelowLowerBound
+139/190 Test #139: ClampValueTest.ClampsValueBelowLowerBound ........................................................................   Passed    0.01 sec
+        Start 140: ClampValueTest.ClampsValueAboveUpperBound
+140/190 Test #140: ClampValueTest.ClampsValueAboveUpperBound ........................................................................   Passed    0.01 sec
+        Start 141: ClampValueTest.ThrowsForReversedBounds
+141/190 Test #141: ClampValueTest.ThrowsForReversedBounds ...........................................................................   Passed    0.01 sec
+        Start 142: IsFiniteVectorTest.ReturnsTrueForFiniteVector
+142/190 Test #142: IsFiniteVectorTest.ReturnsTrueForFiniteVector ....................................................................   Passed    0.01 sec
+        Start 143: IsFiniteVectorTest.ReturnsFalseForNanComponent
+143/190 Test #143: IsFiniteVectorTest.ReturnsFalseForNanComponent ...................................................................   Passed    0.01 sec
+        Start 144: IsFiniteVectorTest.ReturnsFalseForPositiveInfinity
+144/190 Test #144: IsFiniteVectorTest.ReturnsFalseForPositiveInfinity ...............................................................   Passed    0.01 sec
+        Start 145: IsFiniteVectorTest.ReturnsFalseForNegativeInfinity
+145/190 Test #145: IsFiniteVectorTest.ReturnsFalseForNegativeInfinity ...............................................................   Passed    0.01 sec
+        Start 146: FreeFallDerivativeTest.ReturnsVelocityAndConstantGravity
+146/190 Test #146: FreeFallDerivativeTest.ReturnsVelocityAndConstantGravity .........................................................   Passed    0.22 sec
+        Start 147: EulerStepTest.AdvancesOneStepFromRest
+147/190 Test #147: EulerStepTest.AdvancesOneStepFromRest ............................................................................   Passed    0.01 sec
+        Start 148: Rk4StepTest.MatchesAnalyticalSolutionForOneStep
+148/190 Test #148: Rk4StepTest.MatchesAnalyticalSolutionForOneStep ..................................................................   Passed    0.01 sec
+        Start 149: FreeFallSimulationTest.BothMethodsMatchFinalVelocityAtTwoSeconds
+149/190 Test #149: FreeFallSimulationTest.BothMethodsMatchFinalVelocityAtTwoSeconds .................................................   Passed    0.01 sec
+        Start 150: IntegratorAccuracyTest.Rk4PositionErrorIsSmallerThanEulerAtTwoSeconds
+150/190 Test #150: IntegratorAccuracyTest.Rk4PositionErrorIsSmallerThanEulerAtTwoSeconds ............................................   Passed    0.01 sec
+        Start 151: IntegratorValidationTest.RejectsNonpositiveDt
+151/190 Test #151: IntegratorValidationTest.RejectsNonpositiveDt ....................................................................   Passed    0.01 sec
+        Start 152: IntegratorOutputTest.RemainsFiniteDuringSimulation
+152/190 Test #152: IntegratorOutputTest.RemainsFiniteDuringSimulation ...............................................................   Passed    0.01 sec
+        Start 153: exercises.week3.mon.task_c.SampleBufferTest.DefaultConstructedBufferIsEmpty
+153/190 Test #153: exercises.week3.mon.task_c.SampleBufferTest.DefaultConstructedBufferIsEmpty ......................................   Passed    0.19 sec
+        Start 154: exercises.week3.mon.task_c.SampleBufferTest.AddUpdatesEmptyAndSize
+154/190 Test #154: exercises.week3.mon.task_c.SampleBufferTest.AddUpdatesEmptyAndSize ...............................................   Passed    0.02 sec
+        Start 155: exercises.week3.mon.task_c.SampleBufferTest.AtReturnsSamplesInInsertionOrder
+155/190 Test #155: exercises.week3.mon.task_c.SampleBufferTest.AtReturnsSamplesInInsertionOrder .....................................   Passed    0.02 sec
+        Start 156: exercises.week3.mon.task_c.SampleBufferTest.AtThrowsForOutOfRangeIndex
+156/190 Test #156: exercises.week3.mon.task_c.SampleBufferTest.AtThrowsForOutOfRangeIndex ...........................................   Passed    0.01 sec
+        Start 157: exercises.week3.mon.task_c.SampleBufferTest.CopyCreatesIndependentBuffer
+157/190 Test #157: exercises.week3.mon.task_c.SampleBufferTest.CopyCreatesIndependentBuffer .........................................   Passed    0.01 sec
+        Start 158: exercises.week3.mon.task_c.SampleBufferTest.MoveTransfersSamplesToDestination
+158/190 Test #158: exercises.week3.mon.task_c.SampleBufferTest.MoveTransfersSamplesToDestination ....................................   Passed    0.02 sec
+        Start 159: exercises.week3.tue.task_b.ThreeAxisStateTest.MakeThreeAxisState
+159/190 Test #159: exercises.week3.tue.task_b.ThreeAxisStateTest.MakeThreeAxisState .................................................   Passed    0.20 sec
+        Start 160: exercises.week3.tue.task_b.VectorMeanTest.ComputesMeanForDynamicallyAddedSamples
+160/190 Test #160: exercises.week3.tue.task_b.VectorMeanTest.ComputesMeanForDynamicallyAddedSamples .................................   Passed    0.01 sec
+        Start 161: exercises.week3.tue.task_b.VectorMeanTest.RejectsEmptySamples
+161/190 Test #161: exercises.week3.tue.task_b.VectorMeanTest.RejectsEmptySamples ....................................................   Passed    0.01 sec
+        Start 162: exercises.week3.tue.task_b.RollingBufferTest.KeepsNewestSamplesWithinCapacity
+162/190 Test #162: exercises.week3.tue.task_b.RollingBufferTest.KeepsNewestSamplesWithinCapacity ....................................   Passed    0.01 sec
+        Start 163: exercises.week3.tue.task_b.RollingBufferTest.LeavesBufferEmptyWhenCapacityIsZero
+163/190 Test #163: exercises.week3.tue.task_b.RollingBufferTest.LeavesBufferEmptyWhenCapacityIsZero .................................   Passed    0.01 sec
+        Start 164: exercises.week3.tue.task_b.StateCountsTest.CountsRepeatedStates
+164/190 Test #164: exercises.week3.tue.task_b.StateCountsTest.CountsRepeatedStates ..................................................   Passed    0.01 sec
+        Start 165: exercises.week3.tue.task_b.StateCountsTest.ReturnsEmptyCountsForEmptyStates
+165/190 Test #165: exercises.week3.tue.task_b.StateCountsTest.ReturnsEmptyCountsForEmptyStates ......................................   Passed    0.01 sec
+        Start 166: exercises.week3.tue.task_b.PriorityQueueTest.ReturnsLargestErrorsInDescendingOrder
+166/190 Test #166: exercises.week3.tue.task_b.PriorityQueueTest.ReturnsLargestErrorsInDescendingOrder ...............................   Passed    0.01 sec
+        Start 167: exercises.week3.tue.task_b.PriorityQueueTest.ReturnsEmptyWhenCountIsZero
+167/190 Test #167: exercises.week3.tue.task_b.PriorityQueueTest.ReturnsEmptyWhenCountIsZero .........................................   Passed    0.01 sec
+        Start 168: exercises.week3.tue.task_b.PriorityQueueTest.RejectsCountGreaterThanErrorCount
+168/190 Test #168: exercises.week3.tue.task_b.PriorityQueueTest.RejectsCountGreaterThanErrorCount ...................................   Passed    0.01 sec
+        Start 169: exercises.week3.tue.task_c.AlgorithmSortTest.SortsValuesAscending
+169/190 Test #169: exercises.week3.tue.task_c.AlgorithmSortTest.SortsValuesAscending ................................................   Passed    0.23 sec
+        Start 170: exercises.week3.tue.task_c.AlgorithmFindTest.ReportsWhetherValueExists
+170/190 Test #170: exercises.week3.tue.task_c.AlgorithmFindTest.ReportsWhetherValueExists ...........................................   Passed    0.02 sec
+        Start 171: exercises.week3.tue.task_c.AlgorithmHasValueAboveTest.ReportsWhetherAnyValueIsAboveThreshold
+171/190 Test #171: exercises.week3.tue.task_c.AlgorithmHasValueAboveTest.ReportsWhetherAnyValueIsAboveThreshold .....................   Passed    0.01 sec
+        Start 172: exercises.week3.tue.task_c.AlgorithmCountTest.CountsMatchingValues
+172/190 Test #172: exercises.week3.tue.task_c.AlgorithmCountTest.CountsMatchingValues ...............................................   Passed    0.01 sec
+        Start 173: exercises.week3.tue.task_c.AlgorithmCountIfTest.CountsValuesStrictlyAboveThreshold
+173/190 Test #173: exercises.week3.tue.task_c.AlgorithmCountIfTest.CountsValuesStrictlyAboveThreshold ...............................   Passed    0.01 sec
+        Start 174: exercises.week3.tue.task_c.AlgorithmTransformTest.ReturnsScaledCopyWithoutChangingInput
+174/190 Test #174: exercises.week3.tue.task_c.AlgorithmTransformTest.ReturnsScaledCopyWithoutChangingInput ..........................   Passed    0.01 sec
+        Start 175: exercises.week3.tue.task_c.AlgorithmEraseRemoveTest.ErasesNegativeValues
+175/190 Test #175: exercises.week3.tue.task_c.AlgorithmEraseRemoveTest.ErasesNegativeValues .........................................   Passed    0.01 sec
+        Start 176: exercises.week3.tue.task_d.VectorInvalidationTest.ReallocationChangesStorage
+176/190 Test #176: exercises.week3.tue.task_d.VectorInvalidationTest.ReallocationChangesStorage .....................................   Passed    0.19 sec
+        Start 177: exercises.week3.tue.task_d.VectorInvalidationTest.EraseKeepsOnlyEarlierIteratorsValid
+177/190 Test #177: exercises.week3.tue.task_d.VectorInvalidationTest.EraseKeepsOnlyEarlierIteratorsValid ............................   Passed    0.01 sec
+        Start 178: exercises.week3.tue.task_d.ListInvalidationTest.InsertKeepsExistingIteratorsValid
+178/190 Test #178: exercises.week3.tue.task_d.ListInvalidationTest.InsertKeepsExistingIteratorsValid ................................   Passed    0.01 sec
+        Start 179: exercises.week3.tue.task_d.UnorderedMapInvalidationTest.RehashInvalidatesIteratorsButKeepsElementPointersValid
+179/190 Test #179: exercises.week3.tue.task_d.UnorderedMapInvalidationTest.RehashInvalidatesIteratorsButKeepsElementPointersValid ...   Passed    0.02 sec
+        Start 180: exercises.week3.tue.task_d.VectorEraseTraversalTest.UsesEraseReturnValueToContinueSafely
+180/190 Test #180: exercises.week3.tue.task_d.VectorEraseTraversalTest.UsesEraseReturnValueToContinueSafely .........................   Passed    0.01 sec
+        Start 181: exercises.week3.wed.task_b.ControllerTest.ZeroControllerReturnsZeroForZeroError
+181/190 Test #181: exercises.week3.wed.task_b.ControllerTest.ZeroControllerReturnsZeroForZeroError ..................................   Passed    0.22 sec
+        Start 182: exercises.week3.wed.task_b.ControllerTest.ProportionalControllerReturnsZeroForZeroError
+182/190 Test #182: exercises.week3.wed.task_b.ControllerTest.ProportionalControllerReturnsZeroForZeroError ..........................   Passed    0.02 sec
+        Start 183: exercises.week3.wed.task_b.ControllerTest.ProportionalControllerScalesPositiveError
+183/190 Test #183: exercises.week3.wed.task_b.ControllerTest.ProportionalControllerScalesPositiveError ..............................   Passed    0.02 sec
+        Start 184: exercises.week3.wed.task_b.ControllerTest.ProportionalControllerScalesNegativeError
+184/190 Test #184: exercises.week3.wed.task_b.ControllerTest.ProportionalControllerScalesNegativeError ..............................   Passed    0.01 sec
+        Start 185: exercises.week3.wed.task_b.ControllerTest.ProportionalControllerRejectsNonFiniteGain
+185/190 Test #185: exercises.week3.wed.task_b.ControllerTest.ProportionalControllerRejectsNonFiniteGain .............................   Passed    0.01 sec
+        Start 186: exercises.week3.wed.task_b.ControllerTest.ZeroControllerRejectsNonFiniteError
+186/190 Test #186: exercises.week3.wed.task_b.ControllerTest.ZeroControllerRejectsNonFiniteError ....................................   Passed    0.01 sec
+        Start 187: exercises.week3.wed.task_b.ControllerTest.ProportionalControllerRejectsNonFiniteError
+187/190 Test #187: exercises.week3.wed.task_b.ControllerTest.ProportionalControllerRejectsNonFiniteError ............................   Passed    0.01 sec
+        Start 188: exercises.week3.wed.task_b.ControllerTest.CallsDerivedImplementationThroughBaseInterface
+188/190 Test #188: exercises.week3.wed.task_b.ControllerTest.CallsDerivedImplementationThroughBaseInterface .........................   Passed    0.01 sec
+        Start 189: exercises.week3.Thu.task_D.CoordinateConversionsTest.ConvertsNedBasisVectorsToEnu
+189/190 Test #189: exercises.week3.Thu.task_D.CoordinateConversionsTest.ConvertsNedBasisVectorsToEnu ................................   Passed    0.19 sec
+        Start 190: exercises.week3.Thu.task_D.CoordinateConversionsTest.ConvertsFrdToFlu
+190/190 Test #190: exercises.week3.Thu.task_D.CoordinateConversionsTest.ConvertsFrdToFlu ............................................   Passed    0.01 sec
+
+100% tests passed out of 190
+
+Label Time Summary:
+local_roll    =   1.23 sec*proc (2 tests)
+week12        =   1.23 sec*proc (2 tests)
+
+Total Test time (real) =  68.76 sec

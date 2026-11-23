@@ -29,6 +29,7 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -110,6 +111,108 @@ namespace aerial_control
     double lowPassTimeConstantS = 0.040;
   };
 
+  // 原周五 C 的状态与返回记录骨架（G），各向量均为 FRD 三轴角速度，rad/s。
+  struct RateMeasurementState
+  {
+    bool initialized = false;
+    Eigen::Vector3d previousRawRateRadps = Eigen::Vector3d::Zero(); // 上一控制拍的含噪原始测量。
+    Eigen::Vector3d filteredRateRadps = Eigen::Vector3d::Zero(); // 上一控制拍的滤波输出。
+  };
+
+  struct RateMeasurementResult
+  {
+    Eigen::Vector3d rawRateRadps = Eigen::Vector3d::Zero(); // 当前真值加本拍噪声。
+    Eigen::Vector3d selectedRateRadps = Eigen::Vector3d::Zero(); // 选择当前或上一控制拍测量。
+    Eigen::Vector3d measuredRateRadps = Eigen::Vector3d::Zero(); // 最终准备送入 PI 的测量。
+  };
+
+  // 仅由 20 ms 角速度控制拍调用，状态由每个工况单独持有，不在 RK4 回调中更新。
+  // 三段测量处理核心按本次明确委托由 Codex 完成（G）；此前概念判断保留 H。
+  RateMeasurementResult processRateMeasurementForControlSample(
+      const Eigen::Vector3d &actualRateRadps, double timeS, double controlPeriodS,
+      const RateMeasurementDiagnostics &diagnostics, RateMeasurementState &measurementState)
+  {
+    if (!actualRateRadps.allFinite() || !std::isfinite(timeS) || timeS < 0.0 ||
+        !std::isfinite(controlPeriodS) || controlPeriodS <= 0.0 ||
+        !measurementState.previousRawRateRadps.allFinite() || !measurementState.filteredRateRadps.allFinite())
+    {
+      throw std::invalid_argument("rate measurement requires finite rates, time and a positive control period");
+    }
+    RateMeasurementResult result;
+    result.rawRateRadps = actualRateRadps; // 复制真值；本函数不接收可写的真实 state。
+    RateMeasurementState nextState = measurementState;
+
+    if (diagnostics.enableRollNoise)
+    {
+      if (!std::isfinite(diagnostics.rollNoiseAmplitudeRadps) || diagnostics.rollNoiseAmplitudeRadps < 0.0 ||
+          !std::isfinite(diagnostics.rollNoiseFrequencyHz) || diagnostics.rollNoiseFrequencyHz <= 0.0)
+      {
+        throw std::invalid_argument("roll noise requires a nonnegative amplitude and positive frequency");
+      }
+      const double phaseRad = 2.0 * kPi * diagnostics.rollNoiseFrequencyHz * timeS;
+      if (!std::isfinite(phaseRad))
+      {
+        throw std::invalid_argument("roll noise phase must be finite");
+      }
+      // 原 TODO 27（G）：正弦噪声只叠加到局部滚转测量，不改真实 state。
+      const double noiseRadps = diagnostics.rollNoiseAmplitudeRadps * std::sin(phaseRad);
+      result.rawRateRadps(0) += noiseRadps;
+    }
+
+    if (!nextState.initialized)
+    {
+      // 第一拍用当前测量初始化历史，避免读取不存在的上一拍或凭空制造初始滤波误差。
+      nextState.previousRawRateRadps = result.rawRateRadps;
+      nextState.filteredRateRadps = result.rawRateRadps;
+      nextState.initialized = true;
+    }
+
+    result.selectedRateRadps = result.rawRateRadps;
+    if (diagnostics.usePreviousControlSample)
+    {
+      // 原 TODO 28（G）：先读旧值；下方公共语句随后保存本拍原始测量。
+      result.selectedRateRadps = nextState.previousRawRateRadps;
+    }
+    // 按本人正确判断，选出旧值后才保存当前值；这份历史供下一控制拍读取。
+    nextState.previousRawRateRadps = result.rawRateRadps;
+    result.measuredRateRadps = result.selectedRateRadps;
+
+    if (diagnostics.enableLowPass)
+    {
+      if (!std::isfinite(diagnostics.lowPassTimeConstantS) || diagnostics.lowPassTimeConstantS <= 0.0)
+      {
+        throw std::invalid_argument("measurement low-pass time constant must be positive and finite");
+      }
+      // 一阶模型后向欧拉离散：本周 dt=20 ms、tau=40 ms，filterWeight=1/3。
+      const double filterWeight = controlPeriodS / (diagnostics.lowPassTimeConstantS + controlPeriodS);
+      if (!std::isfinite(filterWeight) || filterWeight <= 0.0 || filterWeight > 1.0)
+      {
+        throw std::invalid_argument("measurement low-pass weight must be in (0,1]");
+      }
+      // 原 TODO 29（G）：上一输出加上本拍差值的 filterWeight 倍。
+      result.measuredRateRadps = nextState.filteredRateRadps +
+                                filterWeight * (result.selectedRateRadps - nextState.filteredRateRadps);
+    }
+
+    if (!result.rawRateRadps.allFinite() || !result.selectedRateRadps.allFinite() || !result.measuredRateRadps.allFinite())
+    {
+      throw std::runtime_error("processed rate measurement must remain finite");
+    }
+    nextState.filteredRateRadps = result.measuredRateRadps;
+    measurementState = nextState;
+    return result;
+  }
+
+  // 原周五 C 的固定诊断类别（G），用于选择相应指标与验收范围。
+  enum class RateDiagnosticKind
+  {
+    None,
+    Baseline,
+    Gain,
+    Delay,
+    Noise
+  };
+
   // 每个工况列出要启用的环、最外层的参考和模型参数。
   // caseDefinition 是该配置的只读引用。下文同名的局部控制器对象持有参数并执行 compute。
   struct BodyRateCase
@@ -126,6 +229,7 @@ namespace aerial_control
     Eigen::Quaterniond initialQNb = Eigen::Quaterniond::Identity(); // 实际初始 B->N 姿态。
     BodyRatePiParameters controller; // 三轴角速度 PI 的增益、力矩上限和积分设置。
     RateMeasurementDiagnostics rateMeasurement; // 默认全部关闭，公共 compute 接口保持不变。
+    RateDiagnosticKind rateDiagnostic = RateDiagnosticKind::None;
     Eigen::Vector3d referenceAfterStepRadps = Eigen::Vector3d::Zero(); // 直接角速度工况的阶跃目标，FRD，rad/s。
     std::size_t referenceStartStep = 0U; // 阶跃时刻用积分步索引表示，由最外侧启用环在更新时读入。
     // 原周五 B 的撤回边界（G）；只用于直接角速度参考，默认保持到工况结束。
@@ -164,7 +268,7 @@ namespace aerial_control
     bool validateHoverRecovery = false; // 悬停采用峰值及末 2 s 门槛。
     bool validatePositionStep = false; // 位置阶跃在方向检查外，验收末 2 s 的位置和实际速度。
     bool validateGustRecovery = false; // 定点阵风采用峰值及撤去后的持续恢复时间门槛。
-    bool validateAntiWindup = false; // 原周五 B 的专用摘要开关；性能验收按 TODO 26 继续。
+    bool validateAntiWindup = false; // 原周五 B 的专用摘要与验收开关。
   };
 
   // 跨积分步保存各层最近一次的结果。控制拍到期时只覆盖对应成员，其他成员继续保持。
@@ -174,6 +278,7 @@ namespace aerial_control
   {
     Eigen::Vector3d referenceRateRadps = Eigen::Vector3d::Zero(); // 当前保持的 FRD 三轴角速度参考，rad/s。
     BodyRateMomentCommand command; // 内环误差，以及原始、限幅后的力矩请求。
+    RateMeasurementResult rateMeasurement; // 本拍 raw、selected、measured 三份测量快照。
     StaticAllocationResult allocation{}; // 最近一次分配的四桨命令、静态重构受力及可实现性。
     Eigen::Vector3d integralBeforeNm = Eigen::Vector3d::Zero(); // 本拍 compute 读取的累计积分力矩副本，N*m。
     Eigen::Vector3d integralAfterNm = Eigen::Vector3d::Zero(); // 本拍分配后更新得到的积分力矩副本，N*m。
@@ -341,7 +446,7 @@ namespace aerial_control
   }
 
   // 原周五 B 的共用参数工厂（G），两组只切换冻结开关，名称用于区分输出。
-  // 暂不加入 makeBodyRateCases；摘要逐步接入，性能门槛与两组积分比较仍待完成。
+  // --case anti_windup_comparison 只运行这两组，并复用返回的统计进行比较。
   BodyRateCase makeAntiWindupCase(bool enableAntiWindup)
   {
     BodyRateCase antiWindup;
@@ -365,6 +470,52 @@ namespace aerial_control
     return antiWindup;
   }
 
+  // 原周五 C 的配置准备（G）。抽取既有三轴阶跃配置，作为单因素对照的共同基线。
+  BodyRateCase makeBodyRateStepCase()
+  {
+    BodyRateCase bodyRateStep;
+    bodyRateStep.name = "body_rate_step";
+    bodyRateStep.rateDiagnostic = RateDiagnosticKind::Baseline;
+    bodyRateStep.model = makeBodyRateModelParameters();
+    bodyRateStep.referenceAfterStepRadps = Eigen::Vector3d{0.18, -0.14, 0.10};
+    bodyRateStep.referenceStartStep = 1000U;
+    bodyRateStep.numIntegrationSteps = 4000U;
+    return bodyRateStep;
+  }
+
+  // 原周五 C 单因素变体，沿用同一基线的模型、初态和调度（G）。
+  BodyRateCase makeBodyRateGainCase()
+  {
+    BodyRateCase gainCase = makeBodyRateStepCase();
+    gainCase.name = "body_rate_gain_1p5";
+    gainCase.rateDiagnostic = RateDiagnosticKind::Gain;
+    gainCase.controller.kpNmPerRadps *= 1.5; // 只直接改变 P 增益，Ki 及限值沿用基线。
+    return gainCase;
+  }
+
+  BodyRateCase makeBodyRateDelayCase()
+  {
+    BodyRateCase delayCase = makeBodyRateStepCase();
+    delayCase.name = "body_rate_delay_20ms";
+    delayCase.rateDiagnostic = RateDiagnosticKind::Delay;
+    delayCase.rateMeasurement.usePreviousControlSample = true;
+    return delayCase;
+  }
+
+  BodyRateCase makeRollNoiseCase(bool enableLowPass)
+  {
+    BodyRateCase noiseCase = makeBodyRateStepCase();
+    noiseCase.name = enableLowPass ? "roll_noise_lpf_40ms" : "roll_noise_raw";
+    noiseCase.rateDiagnostic = RateDiagnosticKind::Noise;
+    noiseCase.referenceAfterStepRadps.setZero(); // 零角速度参考，两组都从第 0 步开始。
+    noiseCase.referenceStartStep = 0U;
+    noiseCase.rateMeasurement.enableRollNoise = true;
+    noiseCase.rateMeasurement.enableLowPass = enableLowPass;
+    // 噪声幅值 0.05 rad/s、频率 12.5 Hz；低通时间常数 40 ms，沿用诊断参数。
+    // 两组均运行 4 s，后续比较末 2 s 的力矩请求与真实滚转角速度 RMS。
+    return noiseCase;
+  }
+
   std::vector<BodyRateCase> makeBodyRateCases()
   {
     // 旧 P 请求兼容性工况。令 Ki=0，只对滚转轴保留原 Kp=0.08 和 0.1 N*m 上限。
@@ -383,12 +534,7 @@ namespace aerial_control
 
     // 三轴 PI 工况。沿用 BodyRatePiParameters 的默认增益，在 1 s 给混合阶跃，
     // 运行 4 s，末 1 s 按每个轴的绝对角速度误差验收。
-    BodyRateCase mixedStep;
-    mixedStep.name = "body_rate_step";
-    mixedStep.model = makeBodyRateModelParameters();
-    mixedStep.referenceAfterStepRadps = Eigen::Vector3d{0.18, -0.14, 0.10};
-    mixedStep.referenceStartStep = 1000U;
-    mixedStep.numIntegrationSteps = 4000U;
+    BodyRateCase mixedStep = makeBodyRateStepCase();
 
     // 姿态串级工况。参考在 1 s 切换，仿真运行 10 s。
     // 目标采用项目的 ZYX 约定，q_NB 对应 Rz(yaw)*Ry(pitch)*Rx(roll)。
@@ -435,7 +581,10 @@ namespace aerial_control
 
     return {compatibility, mixedStep, attitudeStep, velocityStep, positionDirection,
             makeHoverRecoveryCase(), makePositionStepCase(),
-            makeCircleTrajectoryCase(true), makeCircleTrajectoryCase(false), makeGustRecoveryCase()};
+            makeCircleTrajectoryCase(true), makeCircleTrajectoryCase(false), makeGustRecoveryCase(),
+            makeAntiWindupCase(true), makeAntiWindupCase(false),
+            makeBodyRateGainCase(), makeBodyRateDelayCase(),
+            makeRollNoiseCase(false), makeRollNoiseCase(true)};
   }
 
   // 从控制循环复制当前状态与保持量。三个更新标记描述本拍动作，累计次数保存在 control 内。
@@ -480,6 +629,12 @@ namespace aerial_control
 
   std::vector<BodyRateSample> runBodyRateCase(const BodyRateCase &caseDefinition)
   {
+    if (caseDefinition.rateDiagnostic != RateDiagnosticKind::None &&
+        (caseDefinition.enableAttitudeControl || caseDefinition.enableVelocityControl ||
+         caseDefinition.enablePositionControl || caseDefinition.validateAntiWindup))
+    {
+      throw std::invalid_argument("rate diagnostics require rate-only control");
+    }
     // 每轮以 state 作为 t 时刻的反馈，先执行到期的控制，再记录 t 样本，最后积分到 t+dt。
     // 四环同拍时顺序为位置 P -> 速度 P -> 加速度转换 -> 姿态 P -> 角速度 PI -> 分配。
     // 到期条件只决定本拍做哪些计算。每层计算完立即保存输出，同拍下游会读到新值。
@@ -497,18 +652,13 @@ namespace aerial_control
     {
       throw std::invalid_argument("circle trajectory requires position control");
     }
-    if (caseDefinition.rateMeasurement.usePreviousControlSample ||
-        caseDefinition.rateMeasurement.enableRollNoise || caseDefinition.rateMeasurement.enableLowPass)
-    {
-      // 原周五 C 完成测量处理后再撤除此保护，避免把未接线的选项当成有效对照。
-      throw std::logic_error("rate measurement diagnostic processing is not implemented yet");
-    }
     // 每个工况重新构造整步状态、控制器及其积分状态。工况中的成员只保存参数。
     StateVector state = makeBodyRateInitialState(caseDefinition);
     BodyRatePiController controller(caseDefinition.controller);
     AttitudePController attitudeController(caseDefinition.attitudeController);
     VelocityPController velocityController(caseDefinition.velocityController);
     PositionPController positionController(caseDefinition.positionController);
+    RateMeasurementState rateMeasurementState; // 每工况独立，仅在角速度控制拍更新。
     // PI 的积分增量按内环周期累计，默认 0.001 s*20=0.020 s。
     // RK4 的积分步长由 integrationStepS 单独提供。
     const double controlPeriodS =
@@ -559,7 +709,7 @@ namespace aerial_control
 
     // position_direction 在 0.400 s 执行全部四环，0.420 s 只更新角速度和分配，
     // 0.440 s 还运行姿态环以刷新角速度参考，0.480 s 才用新的位置和速度反馈重算外层。
-    // 两次更新之间，上游参考保持，下游每次调用仍读取当时的真实状态。
+    // 两次更新之间，上游参考保持；内环先读当前真值，再按工况生成测量输入。
     // 循环处理第 0 到 N-1 步，推进至第 N 个状态时刻后再单独记录终点。
     for (std::size_t step = 0U;
          step < caseDefinition.numIntegrationSteps;
@@ -710,7 +860,10 @@ namespace aerial_control
 
         // 每个内环采样点都重新读取当前实际角速度，FRD 三轴，单位 rad/s。
         // 先保存控制器本拍将使用的积分贡献，便于和分配后的积分结果比较。
-        const Eigen::Vector3d measuredRateRadps = state.segment<3>(10);
+        const Eigen::Vector3d actualRateRadps = state.segment<3>(10);
+        heldControl.rateMeasurement = processRateMeasurementForControlSample(
+            actualRateRadps, timeS, controlPeriodS, caseDefinition.rateMeasurement, rateMeasurementState);
+        const Eigen::Vector3d &measuredRateRadps = heldControl.rateMeasurement.measuredRateRadps;
         heldControl.integralBeforeNm = controller.integralMomentNm();
 
         // 角速度 PI 对参考减实测得到的 FRD 角速度误差做比例映射，加上本拍开始时的积分力矩。
@@ -998,17 +1151,110 @@ namespace aerial_control
     return statistics;
   }
 
+  // 原周五 C 的响应与噪声指标（G），性能量读取真实状态，力矩请求读取控制快照。
+  struct RateDiagnosticStatistics
+  {
+    Eigen::Vector3d riseTime10To90S = Eigen::Vector3d::Constant(-1.0); // 未到达相应阈值时保留 -1。
+    Eigen::Vector3d overshootPercent = Eigen::Vector3d::Zero();
+    double rollRawMomentRmsNm = 0.0;
+    double rollLimitedMomentRmsNm = 0.0;
+    double rollTrueRateRmsRadps = 0.0;
+    std::size_t rmsControlSamples = 0U;
+    std::size_t rmsStateSamples = 0U;
+  };
+
+  RateDiagnosticStatistics collectRateDiagnosticStatistics(
+      const BodyRateCase &caseDefinition, const std::vector<BodyRateSample> &samples)
+  {
+    const double durationS = static_cast<double>(caseDefinition.numIntegrationSteps) * caseDefinition.integrationStepS;
+    if (samples.empty() || caseDefinition.referenceStartStep >= samples.size() ||
+        samples[caseDefinition.referenceStartStep].state.size() != 17 ||
+        !samples[caseDefinition.referenceStartStep].state.allFinite() ||
+        !std::isfinite(durationS) || durationS < 2.0)
+    {
+      throw std::invalid_argument("rate diagnostics require a valid step sample and at least two seconds");
+    }
+    const bool noiseCase = caseDefinition.rateDiagnostic == RateDiagnosticKind::Noise;
+    const Eigen::Vector3d initialRateRadps = samples[caseDefinition.referenceStartStep].state.segment<3>(10);
+    const Eigen::Vector3d stepAmplitudeRadps = caseDefinition.referenceAfterStepRadps - initialRateRadps;
+    if (!noiseCase && (!stepAmplitudeRadps.allFinite() || (stepAmplitudeRadps.cwiseAbs().array() <= 1e-12).any()))
+    {
+      throw std::invalid_argument("step-response diagnostics require a nonzero step on each axis");
+    }
+    const double stepTimeS = static_cast<double>(caseDefinition.referenceStartStep) * caseDefinition.integrationStepS;
+    Eigen::Vector3d first10TimeS = Eigen::Vector3d::Constant(-1.0);
+    Eigen::Vector3d first90TimeS = Eigen::Vector3d::Constant(-1.0);
+    Eigen::Vector3d maximumProgress = Eigen::Vector3d::Zero();
+    double squaredRawMomentSum = 0.0;
+    double squaredLimitedMomentSum = 0.0;
+    double squaredTrueRateSum = 0.0;
+    RateDiagnosticStatistics statistics;
+    for (const BodyRateSample &sample : samples)
+    {
+      if (!std::isfinite(sample.timeS) || sample.state.size() != 17 || !sample.state.allFinite())
+      {
+        throw std::runtime_error("rate diagnostics require finite state samples");
+      }
+      if (!noiseCase && sample.timeS >= stepTimeS)
+      {
+        for (int axis = 0; axis < 3; ++axis)
+        {
+          // 除以带符号的阶跃幅值，使负俯仰阶跃也按从 0 到 1 的进度计算。
+          const double progress = (sample.state(10 + axis) - initialRateRadps(axis)) / stepAmplitudeRadps(axis);
+          maximumProgress(axis) = std::max(maximumProgress(axis), progress);
+          if (first10TimeS(axis) < 0.0 && progress >= 0.1)
+          {
+            first10TimeS(axis) = sample.timeS;
+          }
+          if (first90TimeS(axis) < 0.0 && progress >= 0.9)
+          {
+            first90TimeS(axis) = sample.timeS;
+          }
+        }
+      }
+      if (sample.timeS >= durationS - 2.0)
+      {
+        const double actualRollRateRadps = sample.state(10);
+        squaredTrueRateSum += actualRollRateRadps * actualRollRateRadps;
+        ++statistics.rmsStateSamples;
+        if (sample.controlUpdated)
+        {
+          const double rawMomentNm = sample.control.command.rawMomentNm(0);
+          const double limitedMomentNm = sample.control.command.limitedMomentNm(0);
+          squaredRawMomentSum += rawMomentNm * rawMomentNm;
+          squaredLimitedMomentSum += limitedMomentNm * limitedMomentNm;
+          ++statistics.rmsControlSamples;
+        }
+      }
+    }
+    if (statistics.rmsControlSamples == 0U || statistics.rmsStateSamples == 0U ||
+        !std::isfinite(squaredRawMomentSum) || !std::isfinite(squaredLimitedMomentSum) ||
+        !std::isfinite(squaredTrueRateSum) || !maximumProgress.allFinite())
+    {
+      throw std::runtime_error("rate diagnostic windows and squared sums must be valid");
+    }
+    for (int axis = 0; axis < 3; ++axis)
+    {
+      if (first10TimeS(axis) >= 0.0 && first90TimeS(axis) >= first10TimeS(axis))
+      {
+        statistics.riseTime10To90S(axis) = first90TimeS(axis) - first10TimeS(axis);
+      }
+      statistics.overshootPercent(axis) = 100.0 * std::max(0.0, maximumProgress(axis) - 1.0);
+    }
+    statistics.rollRawMomentRmsNm = std::sqrt(squaredRawMomentSum / static_cast<double>(statistics.rmsControlSamples));
+    statistics.rollLimitedMomentRmsNm = std::sqrt(squaredLimitedMomentSum / static_cast<double>(statistics.rmsControlSamples));
+    statistics.rollTrueRateRmsRadps = std::sqrt(squaredTrueRateSum / static_cast<double>(statistics.rmsStateSamples));
+    return statistics;
+  }
+
   // 仿真结束后读样本做检查并打印一行摘要。先核对调度、数据传递、保持和边界，再按工况判断响应。
   // 位置短程工况看三轴位移和误差是否减小，悬停检查全程峰值及末 2 s 最大值。
   // 速度与姿态阶跃看末 1 s 的实际状态误差，
   // 直接角速度工况检查初始转向，并按工况检查旧 P 兼容性或末段逐轴误差。
-  bool summarizeBodyRateCase(const BodyRateCase &caseDefinition, const std::vector<BodyRateSample> &samples, bool validate)
+  // 可选输出参数只返回已计算的反例统计，供入口比较两组，不重复扫描或仿真（G）。
+  bool summarizeBodyRateCase(const BodyRateCase &caseDefinition, const std::vector<BodyRateSample> &samples,
+                             bool validate, AntiWindupStatistics *antiWindupStatisticsOutput = nullptr)
   {
-    if (caseDefinition.validateAntiWindup && validate)
-    {
-      // TODO 26 及两组比较接完后再撤除此保护，当前只准备诊断摘要。
-      throw std::logic_error("anti-windup performance validation is not implemented yet");
-    }
     // 先校验样本数量，再按索引访问初态、阶跃时刻及终点。
     if (samples.size() != caseDefinition.numIntegrationSteps + 1U)
     {
@@ -1027,6 +1273,7 @@ namespace aerial_control
                                                   ? (caseDefinition.numIntegrationSteps + caseDefinition.velocityEveryNSteps - 1U) / caseDefinition.velocityEveryNSteps
                                                   : 0U;
     const double durationS = static_cast<double>(caseDefinition.numIntegrationSteps) * caseDefinition.integrationStepS;
+    const double controlPeriodS = caseDefinition.integrationStepS * static_cast<double>(caseDefinition.controlEveryNSteps);
     // 末段性能指标。直接角速度工况逐轴记录误差，姿态和速度工况记录对应范数。
     Eigen::Vector3d maxTailErrorRadps = Eigen::Vector3d::Zero();
     double maxTailAttitudeErrorRad = 0.0;
@@ -1042,6 +1289,8 @@ namespace aerial_control
     CirclePositionErrorStatistics circlePositionStatistics;
     GustRecoveryStatistics gustRecoveryStatistics;
     AntiWindupStatistics antiWindupStatistics;
+    RateDiagnosticStatistics rateDiagnosticStatistics;
+    bool antiWindupRecoveryOk = false;
     std::size_t expectedGustActiveSteps = 0U;
     bool gustOnsetResponseOk = false;
     Eigen::Vector3d expectedGustAccelerationNedMps2 = Eigen::Vector3d::Zero();
@@ -1058,6 +1307,10 @@ namespace aerial_control
     double maxTotalThrustHoldDifferenceN = 0.0;
     double maxAccelerationConversionErrorMps2 = 0.0;
     double maxReferenceTiltRad = 0.0;
+    double maxRateMeasurementReconstructionErrorRadps = 0.0;
+    double maxRateMeasurementHoldDifferenceRadps = 0.0;
+    Eigen::Vector3d previousExpectedFilteredRateRadps = Eigen::Vector3d::Zero();
+    bool expectedFilterInitialized = false;
     // observed*Updates 在遍历样本时按时间网格累加，并与仿真实际记录的标记与累计次数逐点核对。
     // 限幅计数只在各层更新拍增加，同一拍有多个轴受限仍计一次。
     std::size_t observedUpdates = 0U;
@@ -1164,6 +1417,12 @@ namespace aerial_control
       if (sample.state.size() != 17 || !sample.state.allFinite() || !std::isfinite(sample.timeS) || !std::isfinite(sample.rawQuaternionNormError) || sample.rawQuaternionNormError < 0.0 || !sample.control.referenceRateRadps.allFinite() || !sample.control.command.rateErrorRadps.allFinite() || !sample.control.command.rawMomentNm.allFinite() || !sample.control.command.limitedMomentNm.allFinite() || !sample.control.integralBeforeNm.allFinite() || !sample.control.integralAfterNm.allFinite() || !sample.control.allocation.commandRotorSpeedRadps.allFinite() || !std::isfinite(sample.control.totalThrustN) || sample.control.totalThrustN <= 0.0)
       {
         throw std::runtime_error("sample state and control diagnostics must be finite");
+      }
+      if (!sample.control.rateMeasurement.rawRateRadps.allFinite() ||
+          !sample.control.rateMeasurement.selectedRateRadps.allFinite() ||
+          !sample.control.rateMeasurement.measuredRateRadps.allFinite())
+      {
+        throw std::runtime_error("recorded rate measurements must remain finite");
       }
       // 按整数索引重建本时刻应执行的更新，终点 index=N 的三个标记都应为 false。
       // 这也检查 step=0 是否执行了首次更新，以及终点是否额外执行了一次控制。
@@ -1374,6 +1633,16 @@ namespace aerial_control
       // 同时检查归一化前后的误差，保留 RK4 原始姿态积分结果的数值信息。
       maxQuaternionNormError = std::max(maxQuaternionNormError, std::abs(sample.state.segment<4>(6).norm() - 1.0));
       maxRawQuaternionNormError = std::max(maxRawQuaternionNormError, sample.rawQuaternionNormError);
+      if (index > 0U && !expectedControlUpdated)
+      {
+        const RateMeasurementResult &currentMeasurement = sample.control.rateMeasurement;
+        const RateMeasurementResult &previousMeasurement = samples[index - 1U].control.rateMeasurement;
+        maxRateMeasurementHoldDifferenceRadps = std::max({
+            maxRateMeasurementHoldDifferenceRadps,
+            (currentMeasurement.rawRateRadps - previousMeasurement.rawRateRadps).norm(),
+            (currentMeasurement.selectedRateRadps - previousMeasurement.selectedRateRadps).norm(),
+            (currentMeasurement.measuredRateRadps - previousMeasurement.measuredRateRadps).norm()});
+      }
       if (caseDefinition.validateHoverRecovery)
       {
         // 全程位置误差包含初态和终点。目标固定为原点，误差单位为 m。
@@ -1437,10 +1706,52 @@ namespace aerial_control
       }
       if (expectedControlUpdated)
       {
-        // 从本样本的参考和真实状态重新计算误差，核对内环 compute 的两份输入。
-        // 在外环、内环同时更新的时刻，此条件也核对新参考是否及时交给内环。
-        const Eigen::Vector3d expectedRateErrorRadps = sample.control.referenceRateRadps - sample.state.segment<3>(10);
+        // G：用真实样本和解析噪声独立重建测量链，不读取处理函数的历史状态。
+        const RateMeasurementDiagnostics &diagnostics = caseDefinition.rateMeasurement;
+        const RateMeasurementResult &measurement = sample.control.rateMeasurement;
+        Eigen::Vector3d expectedRawRateRadps = sample.state.segment<3>(10);
+        if (diagnostics.enableRollNoise)
+        {
+          expectedRawRateRadps(0) += diagnostics.rollNoiseAmplitudeRadps *
+                                     std::sin(2.0 * kPi * diagnostics.rollNoiseFrequencyHz * sample.timeS);
+        }
+        Eigen::Vector3d expectedSelectedRateRadps = expectedRawRateRadps;
+        if (diagnostics.usePreviousControlSample && index >= caseDefinition.controlEveryNSteps)
+        {
+          const BodyRateSample &previousControlSample = samples[index - caseDefinition.controlEveryNSteps];
+          expectedSelectedRateRadps = previousControlSample.state.segment<3>(10);
+          if (diagnostics.enableRollNoise)
+          {
+            expectedSelectedRateRadps(0) += diagnostics.rollNoiseAmplitudeRadps *
+                                          std::sin(2.0 * kPi * diagnostics.rollNoiseFrequencyHz * previousControlSample.timeS);
+          }
+        }
+        Eigen::Vector3d expectedMeasuredRateRadps = expectedSelectedRateRadps;
+        if (diagnostics.enableLowPass && expectedFilterInitialized)
+        {
+          // 与实现采用不同的代数形式：tau*y_previous+dt*x，再除以 tau+dt。
+          expectedMeasuredRateRadps =
+              (diagnostics.lowPassTimeConstantS * previousExpectedFilteredRateRadps +
+               controlPeriodS * expectedSelectedRateRadps) /
+              (diagnostics.lowPassTimeConstantS + controlPeriodS);
+        }
+        previousExpectedFilteredRateRadps = expectedMeasuredRateRadps;
+        expectedFilterInitialized = true;
+        maxRateMeasurementReconstructionErrorRadps = std::max({
+            maxRateMeasurementReconstructionErrorRadps,
+            (measurement.rawRateRadps - expectedRawRateRadps).norm(),
+            (measurement.selectedRateRadps - expectedSelectedRateRadps).norm(),
+            (measurement.measuredRateRadps - expectedMeasuredRateRadps).norm()});
+        // 本人已正确指出内部误差应使用处理后的测量（H），具体快照接线为 G。
+        const Eigen::Vector3d expectedRateErrorRadps = sample.control.referenceRateRadps - measurement.measuredRateRadps;
         checksOk = checksOk && (sample.control.command.rateErrorRadps - expectedRateErrorRadps).norm() <= 1e-12;
+        if (caseDefinition.validateAntiWindup)
+        {
+          const double hoverThrustN = caseDefinition.model.rigidBody.translation.massKg * kStandardGravityMps2;
+          checksOk = checksOk && std::abs(sample.control.totalThrustN - hoverThrustN) <= 1e-10 &&
+                     std::abs(sample.control.allocation.requestedWrench.totalThrustN - hoverThrustN) <= 1e-10 &&
+                     (sample.control.allocation.requestedWrench.momentBodyNm - sample.control.command.limitedMomentNm).norm() <= 1e-12;
+        }
         // 内环力矩限幅与分配的静态可实现性分别计数，保持两种约束的诊断来源。
         if ((sample.control.command.rawMomentNm - sample.control.command.limitedMomentNm).cwiseAbs().maxCoeff() > 1e-10)
         {
@@ -1464,9 +1775,20 @@ namespace aerial_control
       }
     }
 
+    if (caseDefinition.rateDiagnostic != RateDiagnosticKind::None)
+    {
+      rateDiagnosticStatistics = collectRateDiagnosticStatistics(caseDefinition, samples);
+    }
     if (caseDefinition.validateAntiWindup)
     {
       antiWindupStatistics = collectAntiWindupStatistics(samples, caseDefinition.referenceEndStep, 0.05);
+      antiWindupRecoveryOk = antiWindupStatistics.recovered &&
+                             antiWindupStatistics.recoveryDurationS >= 0.0 &&
+                             antiWindupStatistics.recoveryDurationS <= 3.0 + 1e-12;
+      if (antiWindupStatisticsOutput != nullptr)
+      {
+        *antiWindupStatisticsOutput = antiWindupStatistics;
+      }
     }
 
     if (caseDefinition.enableCircleTrajectory)
@@ -1514,7 +1836,9 @@ namespace aerial_control
                observedUpdates == expectedUpdates && observedAttitudeUpdates == expectedAttitudeUpdates &&
                observedVelocityUpdates == expectedVelocityUpdates &&
                maxQuaternionNormError <= 1e-12 && maxRawQuaternionNormError <= 1e-12 &&
-               maxCommandHoldDifferenceRadps <= 1e-12;
+               maxCommandHoldDifferenceRadps <= 1e-12 &&
+               maxRateMeasurementReconstructionErrorRadps <= 1e-12 &&
+               maxRateMeasurementHoldDifferenceRadps <= 1e-12;
     const Eigen::Vector3d finalPositionNedM = samples.back().state.segment<3>(0);
     Eigen::Vector3d finalReferencePositionNedM = caseDefinition.referencePositionAfterStepNedM;
     if (caseDefinition.enableCircleTrajectory)
@@ -1596,23 +1920,102 @@ namespace aerial_control
       // 内部角度统一用 rad 比较，打印时再转为度。
       checksOk = checksOk && maxTailAttitudeErrorRad <= 1.5 * kDegreesToRadians && maxTailRateNormRadps <= 0.06 && maxRateReferenceHoldDifferenceRadps <= 1e-12;
     }
+    else if (caseDefinition.rateDiagnostic != RateDiagnosticKind::None)
+    {
+      const bool noiseCase = caseDefinition.rateDiagnostic == RateDiagnosticKind::Noise;
+      const bool gainCase = caseDefinition.rateDiagnostic == RateDiagnosticKind::Gain;
+      const bool delayCase = caseDefinition.rateDiagnostic == RateDiagnosticKind::Delay;
+      const BodyRatePiParameters expectedController;
+      const Eigen::Vector3d expectedKp = expectedController.kpNmPerRadps * (gainCase ? 1.5 : 1.0);
+      Eigen::Vector3d expectedReferenceRadps{0.18, -0.14, 0.10};
+      if (noiseCase)
+      {
+        expectedReferenceRadps.setZero();
+      }
+      const Eigen::Vector3d expectedFirstRawMomentNm = expectedKp.cwiseProduct(expectedReferenceRadps);
+      const StateVector &initialState = samples.front().state;
+      const Eigen::Quaterniond initialQNb{initialState(6), initialState(7), initialState(8), initialState(9)};
+      const RigidBodyInput initialWrench = rotorSpeedsToWrench(initialState.tail<4>(), caseDefinition.model.actuator);
+      const double hoverThrustN = caseDefinition.model.rigidBody.translation.massKg * kStandardGravityMps2;
+      initialStateOk = initialState.segment<3>(0).norm() <= 1e-12 &&
+                       initialState.segment<3>(3).norm() <= 1e-12 &&
+                       initialState.segment<3>(10).norm() <= 1e-12 &&
+                       shortestAttitudeErrorRad(Eigen::Quaterniond::Identity(), initialQNb) <= 1e-12 &&
+                       std::abs(initialWrench.totalThrustN - hoverThrustN) <= 1e-10 &&
+                       initialWrench.momentBodyNm.norm() <= 1e-10;
+      checksOk = checksOk && initialStateOk && caseDefinition.numIntegrationSteps == 4000U &&
+                 std::abs(caseDefinition.integrationStepS - 0.001) <= 1e-12 &&
+                 caseDefinition.controlEveryNSteps == 20U && observedUpdates == 200U &&
+                 observedAttitudeUpdates == 0U && observedVelocityUpdates == 0U &&
+                 caseDefinition.referenceStartStep == (noiseCase ? 0U : 1000U) &&
+                 caseDefinition.referenceEndStep == std::numeric_limits<std::size_t>::max() &&
+                 (caseDefinition.referenceAfterStepRadps - expectedReferenceRadps).norm() <= 1e-12 &&
+                 (caseDefinition.controller.kpNmPerRadps - expectedKp).norm() <= 1e-12 &&
+                 (caseDefinition.controller.kiNmPerRad - expectedController.kiNmPerRad).norm() <= 1e-12 &&
+                 (caseDefinition.controller.maxAbsMomentNm - expectedController.maxAbsMomentNm).norm() <= 1e-12 &&
+                 (caseDefinition.controller.maxAbsIntegralMomentNm - expectedController.maxAbsIntegralMomentNm).norm() <= 1e-12 &&
+                 caseDefinition.controller.enableAntiWindup &&
+                 std::abs(caseDefinition.model.actuator.maxRotorSpeedRadps - 1000.0) <= 1e-12 &&
+                 !caseDefinition.enableGust && !caseDefinition.enableCircleTrajectory &&
+                 caseDefinition.rateMeasurement.usePreviousControlSample == delayCase &&
+                 caseDefinition.rateMeasurement.enableRollNoise == noiseCase &&
+                 (!caseDefinition.rateMeasurement.enableLowPass || noiseCase) &&
+                 (firstStepSample.control.command.rawMomentNm - expectedFirstRawMomentNm).norm() <= 1e-10;
+      if (noiseCase)
+      {
+        checksOk = checksOk && std::abs(caseDefinition.rateMeasurement.rollNoiseAmplitudeRadps - 0.05) <= 1e-12 &&
+                   std::abs(caseDefinition.rateMeasurement.rollNoiseFrequencyHz - 12.5) <= 1e-12 &&
+                   std::abs(caseDefinition.rateMeasurement.lowPassTimeConstantS - 0.040) <= 1e-12 &&
+                   rateDiagnosticStatistics.rmsControlSamples == 100U && rateDiagnosticStatistics.rmsStateSamples == 2001U;
+      }
+      if (caseDefinition.rateDiagnostic == RateDiagnosticKind::Baseline)
+      {
+        // 保留既有 body_rate_step 的末段门槛；变体只核对诊断结构，实际改善不预设。
+        checksOk = checksOk && (maxTailErrorRadps.array() <= 0.025).all();
+        const std::size_t directionIndex = caseDefinition.referenceStartStep + caseDefinition.controlEveryNSteps;
+        for (int axis = 0; axis < 3; ++axis)
+        {
+          checksOk = checksOk && samples[directionIndex].state(10 + axis) * expectedReferenceRadps(axis) > 0.0;
+        }
+      }
+    }
     else if (caseDefinition.validateAntiWindup)
     {
-      // G：只核对固定工况、首拍接线及两层限幅，恢复性能与两组积分比较留下一步。
+      // G：固定工况、首拍接线、两层限幅及开启组恢复性能。
       const BodyRateSample &releaseSample = samples[caseDefinition.referenceEndStep];
+      const StateVector &initialState = samples.front().state;
+      const Eigen::Quaterniond initialQNb{initialState(6), initialState(7), initialState(8), initialState(9)};
+      const RigidBodyInput initialWrench = rotorSpeedsToWrench(initialState.tail<4>(), caseDefinition.model.actuator);
+      const double hoverThrustN = caseDefinition.model.rigidBody.translation.massKg * kStandardGravityMps2;
+      initialStateOk = initialState.segment<3>(0).norm() <= 1e-12 &&
+                       initialState.segment<3>(3).norm() <= 1e-12 &&
+                       initialState.segment<3>(10).norm() <= 1e-12 &&
+                       shortestAttitudeErrorRad(Eigen::Quaterniond::Identity(), initialQNb) <= 1e-12 &&
+                       std::abs(initialWrench.totalThrustN - hoverThrustN) <= 1e-10 &&
+                       initialWrench.momentBodyNm.norm() <= 1e-10;
+      const BodyRatePiParameters expectedController;
       const Eigen::Vector3d expectedFirstRawMomentNm{0.0, 0.0, 0.432};
       const Eigen::Vector3d expectedFirstLimitedMomentNm{0.0, 0.0, 0.035};
       const Eigen::Vector3d expectedFirstStaticMomentNm{0.0, 0.0, 0.01924025};
-      checksOk = checksOk && !caseDefinition.enableAttitudeControl &&
-                 !caseDefinition.enableVelocityControl && !caseDefinition.enablePositionControl &&
-                 !caseDefinition.enableGust && !caseDefinition.enableCircleTrajectory &&
-                 !caseDefinition.compareWithLegacyRollP &&
+      const double expectedFirstYawIntegralAfterNm = caseDefinition.controller.enableAntiWindup ? 0.0 : 0.00432;
+      checksOk = checksOk && initialStateOk &&
+                 !caseDefinition.enableAttitudeControl && !caseDefinition.enableVelocityControl &&
+                 !caseDefinition.enablePositionControl && !caseDefinition.enableGust &&
+                 !caseDefinition.enableCircleTrajectory && !caseDefinition.compareWithLegacyRollP &&
+                 !caseDefinition.validateHoverRecovery && !caseDefinition.validatePositionStep &&
+                 !caseDefinition.validateGustRecovery &&
+                 !caseDefinition.rateMeasurement.usePreviousControlSample &&
+                 !caseDefinition.rateMeasurement.enableRollNoise && !caseDefinition.rateMeasurement.enableLowPass &&
                  caseDefinition.numIntegrationSteps == 8000U &&
                  caseDefinition.referenceStartStep == 400U && caseDefinition.referenceEndStep == 2400U &&
                  std::abs(caseDefinition.integrationStepS - 0.001) <= 1e-12 &&
                  caseDefinition.controlEveryNSteps == 20U &&
                  std::abs(caseDefinition.model.actuator.maxRotorSpeedRadps - 610.0) <= 1e-12 &&
-                 std::abs(caseDefinition.controller.maxAbsMomentNm(2) - 0.035) <= 1e-12 &&
+                 (caseDefinition.controller.maxAbsMomentNm - Eigen::Vector3d{0.15, 0.15, 0.035}).norm() <= 1e-12 &&
+                 (caseDefinition.controller.kpNmPerRadps - expectedController.kpNmPerRadps).norm() <= 1e-12 &&
+                 (caseDefinition.controller.kiNmPerRad - expectedController.kiNmPerRad).norm() <= 1e-12 &&
+                 (caseDefinition.controller.maxAbsIntegralMomentNm - expectedController.maxAbsIntegralMomentNm).norm() <= 1e-12 &&
+                 caseDefinition.controller.momentGapToleranceNm == expectedController.momentGapToleranceNm &&
                  (caseDefinition.referenceAfterStepRadps - Eigen::Vector3d{0.0, 0.0, 1.8}).norm() <= 1e-12 &&
                  observedUpdates == 400U && observedAttitudeUpdates == 0U && observedVelocityUpdates == 0U &&
                  antiWindupStatistics.postReleaseSamples == 5601U &&
@@ -1620,10 +2023,14 @@ namespace aerial_control
                  (firstStepSample.control.command.limitedMomentNm - expectedFirstLimitedMomentNm).norm() <= 1e-10 &&
                  (firstStepSample.control.allocation.reconstructedWrench.momentBodyNm - expectedFirstStaticMomentNm).norm() <= 1e-10 &&
                  firstStepSample.control.integralBeforeNm.norm() <= 1e-12 &&
+                 std::abs(firstStepSample.control.integralAfterNm(2) - expectedFirstYawIntegralAfterNm) <= 1e-12 &&
                  releaseSample.control.referenceRateRadps.norm() <= 1e-12 &&
                  controllerLimitedUpdates > 0U && allocationClippedUpdates > 0U;
-      // TODO 26：开启组须 recovered=true 且恢复耗时在 3 s 内（时间比较保留 1e-12 s 容差）。
-      // 当前函数入口的未完成保护仍拦截此工况的 --validate，不能把诊断准备当作性能通过。
+      // 原 TODO 26 按本次明确委托完成（G）；-1 的未恢复哨兵不会被判为 3 s 内恢复。
+      if (caseDefinition.controller.enableAntiWindup)
+      {
+        checksOk = checksOk && antiWindupRecoveryOk;
+      }
     }
     else
     {
@@ -1767,6 +2174,36 @@ namespace aerial_control
                 << " max_rate_reference_hold_difference_radps=" << maxRateReferenceHoldDifferenceRadps
                 << " attitude_limited_updates=" << attitudeLimitedUpdates;
     }
+    else if (caseDefinition.rateDiagnostic != RateDiagnosticKind::None)
+    {
+      const char *kindName = caseDefinition.rateDiagnostic == RateDiagnosticKind::Baseline ? "baseline" :
+                             caseDefinition.rateDiagnostic == RateDiagnosticKind::Gain ? "gain" :
+                             caseDefinition.rateDiagnostic == RateDiagnosticKind::Delay ? "delay" : "noise";
+      std::cout << " diagnostic_kind=" << kindName
+                << " validation_scope=" << (caseDefinition.rateDiagnostic == RateDiagnosticKind::Baseline ? "baseline_tracking" : "diagnostic_structure")
+                << " initial_state_ok=" << (initialStateOk ? "true" : "false")
+                << " kp_multiplier=" << (caseDefinition.rateDiagnostic == RateDiagnosticKind::Gain ? 1.5 : 1.0)
+                << " measurement_delay_s=" << (caseDefinition.rateMeasurement.usePreviousControlSample ? controlPeriodS : 0.0)
+                << " roll_noise_enabled=" << (caseDefinition.rateMeasurement.enableRollNoise ? "true" : "false")
+                << " low_pass_enabled=" << (caseDefinition.rateMeasurement.enableLowPass ? "true" : "false")
+                << " max_measurement_reconstruction_error_radps=" << maxRateMeasurementReconstructionErrorRadps
+                << " max_measurement_hold_difference_radps=" << maxRateMeasurementHoldDifferenceRadps;
+      if (caseDefinition.rateDiagnostic == RateDiagnosticKind::Noise)
+      {
+        std::cout << " rms_window_start_s=" << durationS - 2.0 << " rms_window_end_s=" << durationS
+                  << " rms_control_samples=" << rateDiagnosticStatistics.rmsControlSamples
+                  << " rms_state_samples=" << rateDiagnosticStatistics.rmsStateSamples
+                  << " roll_raw_moment_rms_nm=" << rateDiagnosticStatistics.rollRawMomentRmsNm
+                  << " roll_limited_moment_rms_nm=" << rateDiagnosticStatistics.rollLimitedMomentRmsNm
+                  << " roll_true_rate_rms_radps=" << rateDiagnosticStatistics.rollTrueRateRmsRadps;
+      }
+      else
+      {
+        std::cout << " rise_time_10_90_s=[" << rateDiagnosticStatistics.riseTime10To90S.transpose() << ']'
+                  << " overshoot_pct=[" << rateDiagnosticStatistics.overshootPercent.transpose() << ']'
+                  << " max_tail_error_radps=[" << maxTailErrorRadps.transpose() << ']';
+      }
+    }
     else if (caseDefinition.validateAntiWindup)
     {
       const BodyRateSample &releaseSample = samples[caseDefinition.referenceEndStep];
@@ -1774,6 +2211,7 @@ namespace aerial_control
           releaseSample.state.tail<4>(), caseDefinition.model.actuator);
       // 四元组顺序明确为原始、控制器限幅后、静态重构、实际电机力矩，均为 N*m。
       std::cout << " anti_windup_enabled=" << (caseDefinition.controller.enableAntiWindup ? "true" : "false")
+                << " initial_state_ok=" << (initialStateOk ? "true" : "false")
                 << " reference_start_time_s=" << firstStepSample.timeS
                 << " reference_release_time_s=" << releaseSample.timeS
                 << " yaw_moment_order=[raw limited static actual]"
@@ -1795,7 +2233,8 @@ namespace aerial_control
                 << " post_release_samples=" << antiWindupStatistics.postReleaseSamples
                 << " recovered=" << (antiWindupStatistics.recovered ? "true" : "false")
                 << " recovered_at_time_s=" << antiWindupStatistics.recoveredAtTimeS
-                << " recovery_duration_s=" << antiWindupStatistics.recoveryDurationS;
+                << " recovery_duration_s=" << antiWindupStatistics.recoveryDurationS
+                << " recovery_within_3s=" << (antiWindupRecoveryOk ? "true" : "false");
     }
     else
     {
@@ -1819,6 +2258,315 @@ namespace aerial_control
     // checksOk 返回给 main，由入口决定启用验收时的最终退出码。
     std::cout << " validation=" << (validate ? (checksOk ? "PASS" : "FAIL") : "NOT_REQUESTED") << '\n';
     return checksOk;
+  }
+
+  // 原周五 B 的两组比较外围按本次明确委托补齐（G），只读同一次运行返回的统计。
+  bool summarizeAntiWindupComparison(
+      const BodyRateCase &onCase, const AntiWindupStatistics &onStatistics,
+      const BodyRateCase &offCase, const AntiWindupStatistics &offStatistics,
+      bool individualChecksOk, bool validate)
+  {
+    const BodyRatePiParameters &onController = onCase.controller;
+    const BodyRatePiParameters &offController = offCase.controller;
+    const ActuatedRigidBodyParameters &onModel = onCase.model;
+    const ActuatedRigidBodyParameters &offModel = offCase.model;
+    // 名称及冻结开关以外，实际使用的模型、控制、参考、初态与调度须相同。
+    const bool sameInputs =
+        onCase.validateAntiWindup && offCase.validateAntiWindup &&
+        onController.enableAntiWindup && !offController.enableAntiWindup &&
+        (onController.kpNmPerRadps - offController.kpNmPerRadps).norm() <= 1e-12 &&
+        (onController.kiNmPerRad - offController.kiNmPerRad).norm() <= 1e-12 &&
+        (onController.maxAbsMomentNm - offController.maxAbsMomentNm).norm() <= 1e-12 &&
+        (onController.maxAbsIntegralMomentNm - offController.maxAbsIntegralMomentNm).norm() <= 1e-12 &&
+        onController.momentGapToleranceNm == offController.momentGapToleranceNm &&
+        onModel.rigidBody.translation.massKg == offModel.rigidBody.translation.massKg &&
+        (onModel.rigidBody.rotation.principalInertiaKgM2 - offModel.rigidBody.rotation.principalInertiaKgM2).norm() <= 1e-12 &&
+        onModel.motor.timeConstantS == offModel.motor.timeConstantS &&
+        onModel.actuator.armLengthM == offModel.actuator.armLengthM &&
+        onModel.actuator.thrustCoefficientNPerRadpsSquared == offModel.actuator.thrustCoefficientNPerRadpsSquared &&
+        onModel.actuator.torqueCoefficientNmPerRadpsSquared == offModel.actuator.torqueCoefficientNmPerRadpsSquared &&
+        onModel.actuator.maxRotorSpeedRadps == offModel.actuator.maxRotorSpeedRadps &&
+        (onCase.initialPositionNedM - offCase.initialPositionNedM).norm() <= 1e-12 &&
+        (onCase.initialVelocityNedMps - offCase.initialVelocityNedMps).norm() <= 1e-12 &&
+        shortestAttitudeErrorRad(onCase.initialQNb, offCase.initialQNb) <= 1e-12 &&
+        (onCase.referenceAfterStepRadps - offCase.referenceAfterStepRadps).norm() <= 1e-12 &&
+        onCase.referenceStartStep == offCase.referenceStartStep &&
+        onCase.referenceEndStep == offCase.referenceEndStep &&
+        onCase.numIntegrationSteps == offCase.numIntegrationSteps &&
+        onCase.integrationStepS == offCase.integrationStepS &&
+        onCase.controlEveryNSteps == offCase.controlEveryNSteps;
+    // 本人此前选择 Before；比较撤回前累计积分的绝对值，峰值同时输出作诊断。
+    const double onIntegralMagnitudeNm = std::abs(onStatistics.yawIntegralBeforeReleaseNm);
+    const double offIntegralMagnitudeNm = std::abs(offStatistics.yawIntegralBeforeReleaseNm);
+    constexpr double integralComparisonToleranceNm = 1e-12;
+    const bool integralAccumulationSmaller =
+        onIntegralMagnitudeNm + integralComparisonToleranceNm < offIntegralMagnitudeNm;
+    const bool onRecoveryOk = onStatistics.recovered &&
+                              onStatistics.recoveryDurationS >= 0.0 &&
+                              onStatistics.recoveryDurationS <= 3.0 + 1e-12;
+    // 关闭组未恢复仍按原计划记录；它的结构与限幅检查须通过。
+    const bool checksOk = individualChecksOk && sameInputs &&
+                          integralAccumulationSmaller && onRecoveryOk;
+    std::cout << std::setprecision(10)
+              << "comparison=anti_windup"
+              << " individual_cases_ok=" << (individualChecksOk ? "true" : "false")
+              << " same_inputs=" << (sameInputs ? "true" : "false")
+              << " on_abs_integral_before_release_nm=" << onIntegralMagnitudeNm
+              << " off_abs_integral_before_release_nm=" << offIntegralMagnitudeNm
+              << " on_peak_abs_integral_before_release_nm=" << onStatistics.maxAbsYawIntegralBeforeReleaseNm
+              << " off_peak_abs_integral_before_release_nm=" << offStatistics.maxAbsYawIntegralBeforeReleaseNm
+              << " integral_accumulation_smaller=" << (integralAccumulationSmaller ? "true" : "false")
+              << " on_recovered=" << (onStatistics.recovered ? "true" : "false")
+              << " on_recovery_duration_s=" << onStatistics.recoveryDurationS
+              << " off_recovered=" << (offStatistics.recovered ? "true" : "false")
+              << " off_recovery_duration_s=" << offStatistics.recoveryDurationS
+              << " validation=" << (validate ? (checksOk ? "PASS" : "FAIL") : "NOT_REQUESTED") << '\n';
+    return checksOk;
+  }
+
+  // 原周六 A 共同向量的导出外围（G）。调用已有函数，记录输入与实际返回值。
+  // 三组加速度、三组姿态、一组三轴请求和两组饱和积分；此处只导出实际返回值。
+  void writeCascadeCommonVectorsJson(const std::filesystem::path &outputPath)
+  {
+    if (outputPath.empty() || std::filesystem::exists(outputPath))
+    {
+      throw std::invalid_argument("common-vector JSON requires a new output file path");
+    }
+    struct AccelerationInput
+    {
+      const char *name;
+      Eigen::Vector3d requestedAccelerationNedMps2;
+    };
+    const std::vector<AccelerationInput> inputs{
+        {"acceleration_hover", Eigen::Vector3d{0.0, 0.0, 0.0}},
+        {"acceleration_east", Eigen::Vector3d{0.0, 1.0, 0.0}},
+        {"acceleration_up", Eigen::Vector3d{0.0, 0.0, -1.0}}};
+    const double massKg = 1.5;
+    const double yawRefRad = 0.0;
+    const AccelerationAttitudeParameters parameters;
+    const AttitudePParameters attitudeParameters;
+    const AttitudePController attitudeController(attitudeParameters);
+    struct AttitudeInput
+    {
+      const char *name;
+      Eigen::Quaterniond actualQNb;
+      Eigen::Quaterniond referenceQNb;
+    };
+    // 当前机头朝东；右乘正 8 度滚转，表示绕当前机体前轴转动。
+    const Eigen::Quaterniond actualQNb{Eigen::AngleAxisd(90.0 * kDegreesToRadians, Eigen::Vector3d::UnitZ())};
+    const Eigen::Quaterniond bodyRoll{Eigen::AngleAxisd(8.0 * kDegreesToRadians, Eigen::Vector3d::UnitX())};
+    const Eigen::Quaterniond referenceQNb = actualQNb * bodyRoll;
+    Eigen::Quaterniond negativeActualQNb = actualQNb;
+    negativeActualQNb.coeffs() *= -1.0; // 四个分量整体换号，不是改变物理姿态。
+    Eigen::Quaterniond negativeReferenceQNb = referenceQNb;
+    negativeReferenceQNb.coeffs() *= -1.0;
+    const std::vector<AttitudeInput> attitudeInputs{
+        {"attitude_yaw90_body_roll8", actualQNb, referenceQNb},
+        {"attitude_yaw90_neg_actual", negativeActualQNb, referenceQNb},
+        {"attitude_yaw90_neg_reference", actualQNb, negativeReferenceQNb}};
+
+    // 先在内存中组织完整数据；全部调用和有限值检查完成后才创建输出文件。
+    std::ostringstream json;
+    json << std::setprecision(17);
+    const auto writeVector = [&json](const Eigen::Vector3d &value)
+    {
+      json << '[' << value(0) << ',' << value(1) << ',' << value(2) << ']';
+    };
+    const auto writeQuaternion = [&json](const Eigen::Quaterniond &value)
+    {
+      // 文件显式使用 w/x/y/z；Eigen coeffs() 的存储顺序是 x/y/z/w。
+      json << '[' << value.w() << ',' << value.x() << ',' << value.y() << ',' << value.z() << ']';
+    };
+    const auto writeMatrix = [&json](const Eigen::Matrix3d &value)
+    {
+      json << '[';
+      for (int row = 0; row < 3; ++row)
+      {
+        if (row > 0)
+        {
+          json << ',';
+        }
+        json << '[' << value(row, 0) << ',' << value(row, 1) << ',' << value(row, 2) << ']';
+      }
+      json << ']';
+    };
+    const auto writeRotorVector = [&json](const Eigen::Vector4d &value)
+    {
+      json << '[' << value(0) << ',' << value(1) << ',' << value(2) << ',' << value(3) << ']';
+    };
+    const auto writeRateInput = [&json, &writeVector](const BodyRatePiParameters &controllerParameters,
+                                                    const Eigen::Vector3d &referenceRateRadps,
+                                                    const Eigen::Vector3d &measuredRateRadps)
+    {
+      json << "\"reference_rate_radps\":";
+      writeVector(referenceRateRadps);
+      json << ",\"measured_rate_radps\":";
+      writeVector(measuredRateRadps);
+      json << ",\"controller_parameters\":{\"kp_nm_per_radps\":";
+      writeVector(controllerParameters.kpNmPerRadps);
+      json << ",\"ki_nm_per_rad\":";
+      writeVector(controllerParameters.kiNmPerRad);
+      json << ",\"max_abs_moment_nm\":";
+      writeVector(controllerParameters.maxAbsMomentNm);
+      json << ",\"max_abs_integral_moment_nm\":";
+      writeVector(controllerParameters.maxAbsIntegralMomentNm);
+      json << ",\"moment_gap_tolerance_nm\":" << controllerParameters.momentGapToleranceNm
+           << ",\"enable_anti_windup\":" << (controllerParameters.enableAntiWindup ? "true" : "false") << '}';
+    };
+    const auto writeRateOutput = [&json, &writeVector](const BodyRateMomentCommand &command,
+                                                     const Eigen::Vector3d &integralBeforeNm,
+                                                     const Eigen::Vector3d &integralAfterComputeNm)
+    {
+      if (!command.rateErrorRadps.allFinite() || !command.rawMomentNm.allFinite() ||
+          !command.limitedMomentNm.allFinite() || !integralBeforeNm.allFinite() || !integralAfterComputeNm.allFinite())
+      {
+        throw std::runtime_error("common-vector rate outputs must remain finite");
+      }
+      json << "\"rate_error_radps\":";
+      writeVector(command.rateErrorRadps);
+      json << ",\"raw_moment_nm\":";
+      writeVector(command.rawMomentNm);
+      json << ",\"limited_moment_nm\":";
+      writeVector(command.limitedMomentNm);
+      json << ",\"integral_before_nm\":";
+      writeVector(integralBeforeNm);
+      json << ",\"integral_after_compute_nm\":";
+      writeVector(integralAfterComputeNm);
+    };
+    json << "{\n  \"schema_version\":3,\n  \"scope\":\"cascade_common_vectors\",\n"
+         << "  \"gravity_mps2\":" << kStandardGravityMps2 << ",\n"
+         << "  \"limits\":{\"max_horizontal_acceleration_mps2\":" << parameters.maxHorizontalAccelerationMps2
+         << ",\"max_abs_down_acceleration_mps2\":" << parameters.maxAbsDownAccelerationMps2
+         << ",\"max_tilt_rad\":" << parameters.maxTiltRad << "},\n"
+         << "  \"attitude_parameters\":{\"kp_per_s\":";
+    writeVector(attitudeParameters.kpPerS);
+    json << ",\"max_abs_reference_rate_radps\":";
+    writeVector(attitudeParameters.maxAbsReferenceRateRadps);
+    json << "},\n  \"cases\":[\n";
+    for (std::size_t index = 0U; index < inputs.size(); ++index)
+    {
+      const AccelerationInput &input = inputs[index];
+      const AccelerationAttitudeCommand command = accelerationToAttitude(
+          input.requestedAccelerationNedMps2, yawRefRad, massKg, parameters);
+      const Eigen::Matrix3d rotationNb = command.qNbRef.toRotationMatrix();
+      if (!command.limitedAccelerationNedMps2.allFinite() || !rotationNb.allFinite() ||
+          !std::isfinite(command.totalThrustN) || command.totalThrustN <= 0.0)
+      {
+        throw std::runtime_error("common-vector outputs must be finite with positive thrust");
+      }
+      json << "    {\"name\":\"" << input.name << "\",\"input\":{\"requested_acceleration_ned_mps2\":";
+      writeVector(input.requestedAccelerationNedMps2);
+      json << ",\"yaw_ref_rad\":" << yawRefRad << ",\"mass_kg\":" << massKg
+           << "},\"output\":{\"limited_acceleration_ned_mps2\":";
+      writeVector(command.limitedAccelerationNedMps2);
+      json << ",\"total_thrust_n\":" << command.totalThrustN << ",\"rotation_nb\":";
+      // 按行输出 B->N 矩阵；第三列仍是机体 Down 轴在 NED 中的方向。
+      writeMatrix(rotationNb);
+      json << "}},\n"; // 后面还接三组姿态输入。
+    }
+    for (std::size_t index = 0U; index < attitudeInputs.size(); ++index)
+    {
+      const AttitudeInput &input = attitudeInputs[index];
+      // compute 的参数顺序为目标在前、当前在后；直接记录控制器的实际返回值。
+      const AttitudeRateCommand command = attitudeController.compute(input.referenceQNb, input.actualQNb);
+      const Eigen::Matrix3d errorRotationBody = command.errorQuaternion.toRotationMatrix();
+      if (!command.errorQuaternion.coeffs().allFinite() || !errorRotationBody.allFinite() ||
+          !command.rawReferenceRateRadps.allFinite() || !command.limitedReferenceRateRadps.allFinite())
+      {
+        throw std::runtime_error("common-vector attitude outputs must remain finite");
+      }
+      json << "    {\"name\":\"" << input.name << "\",\"input\":{\"q_nb_wxyz\":";
+      writeQuaternion(input.actualQNb);
+      json << ",\"q_nb_ref_wxyz\":";
+      writeQuaternion(input.referenceQNb);
+      json << "},\"output\":{\"error_quaternion_wxyz\":";
+      writeQuaternion(command.errorQuaternion);
+      json << ",\"error_rotation_body\":";
+      writeMatrix(errorRotationBody);
+      json << ",\"raw_reference_rate_radps\":";
+      writeVector(command.rawReferenceRateRadps);
+      json << ",\"limited_reference_rate_radps\":";
+      writeVector(command.limitedReferenceRateRadps);
+      json << "}},\n"; // 后面还接三轴请求与饱和积分。
+    }
+
+    // 三轴请求只调用 compute，前后都记录积分成员，以核对 compute 没有更新积分。
+    const BodyRatePiParameters rateParameters;
+    BodyRatePiController rateController(rateParameters);
+    const Eigen::Vector3d rateReferenceRadps{0.18, -0.14, 0.10};
+    const Eigen::Vector3d rateMeasurementRadps{0.02, -0.04, 0.01};
+    const Eigen::Vector3d rateIntegralBeforeNm = rateController.integralMomentNm();
+    const BodyRateMomentCommand rateCommand = rateController.compute(rateReferenceRadps, rateMeasurementRadps);
+    const Eigen::Vector3d rateIntegralAfterComputeNm = rateController.integralMomentNm();
+    json << "    {\"name\":\"rate_mixed_request\",\"input\":{";
+    writeRateInput(rateParameters, rateReferenceRadps, rateMeasurementRadps);
+    json << "},\"output\":{";
+    writeRateOutput(rateCommand, rateIntegralBeforeNm, rateIntegralAfterComputeNm);
+    json << "}},\n";
+
+    // 首拍静态链：每组新建 PI，compute -> 实际静态分配 -> updateIntegral，仅更新一次。
+    // 复用原周五 B 参数；不推进动力学，也不把实际电机滞后力矩当作饱和判据。
+    const double controlPeriodS = 0.020;
+    for (std::size_t index = 0U; index < 2U; ++index)
+    {
+      const bool enableAntiWindup = index == 0U;
+      const BodyRateCase caseDefinition = makeAntiWindupCase(enableAntiWindup);
+      const char *name = enableAntiWindup ? "integral_saturation_on" : "integral_saturation_off";
+      const QuadrotorActuatorParameters &actuator = caseDefinition.model.actuator;
+      const Eigen::Vector3d measuredRateRadps = Eigen::Vector3d::Zero();
+      BodyRatePiController controller(caseDefinition.controller);
+      const Eigen::Vector3d integralBeforeNm = controller.integralMomentNm();
+      const BodyRateMomentCommand command = controller.compute(caseDefinition.referenceAfterStepRadps, measuredRateRadps);
+      const Eigen::Vector3d integralAfterComputeNm = controller.integralMomentNm();
+      RigidBodyInput requestedWrench;
+      requestedWrench.totalThrustN = caseDefinition.model.rigidBody.translation.massKg * kStandardGravityMps2;
+      requestedWrench.momentBodyNm = command.limitedMomentNm;
+      const StaticAllocationResult allocation = allocateStaticWrench(requestedWrench, actuator);
+      controller.updateIntegral(command, allocation.reconstructedWrench.momentBodyNm, controlPeriodS);
+      const Eigen::Vector3d integralAfterUpdateNm = controller.integralMomentNm();
+      if (!allocation.rawRotorThrustN.allFinite() || !allocation.limitedRotorThrustN.allFinite() ||
+          !allocation.commandRotorSpeedRadps.allFinite() || !allocation.reconstructedWrench.momentBodyNm.allFinite() ||
+          !std::isfinite(allocation.reconstructedWrench.totalThrustN) || !integralAfterUpdateNm.allFinite())
+      {
+        throw std::runtime_error("common-vector allocation and integral outputs must remain finite");
+      }
+      json << "    {\"name\":\"" << name << "\",\"input\":{";
+      writeRateInput(caseDefinition.controller, caseDefinition.referenceAfterStepRadps, measuredRateRadps);
+      json << ",\"control_period_s\":" << controlPeriodS
+           << ",\"mass_kg\":" << caseDefinition.model.rigidBody.translation.massKg
+           << ",\"requested_total_thrust_n\":" << requestedWrench.totalThrustN
+           << ",\"actuator_parameters\":{\"arm_length_m\":" << actuator.armLengthM
+           << ",\"thrust_coefficient_n_per_radps_squared\":" << actuator.thrustCoefficientNPerRadpsSquared
+           << ",\"torque_coefficient_nm_per_radps_squared\":" << actuator.torqueCoefficientNmPerRadpsSquared
+           << ",\"max_rotor_speed_radps\":" << actuator.maxRotorSpeedRadps << "}},\"output\":{";
+      writeRateOutput(command, integralBeforeNm, integralAfterComputeNm);
+      json << ",\"integral_after_update_nm\":";
+      writeVector(integralAfterUpdateNm);
+      json << ",\"raw_rotor_thrust_n\":";
+      writeRotorVector(allocation.rawRotorThrustN);
+      json << ",\"limited_rotor_thrust_n\":";
+      writeRotorVector(allocation.limitedRotorThrustN);
+      json << ",\"command_rotor_speed_radps\":";
+      writeRotorVector(allocation.commandRotorSpeedRadps);
+      json << ",\"reconstructed_total_thrust_n\":" << allocation.reconstructedWrench.totalThrustN
+           << ",\"reconstructed_moment_nm\":";
+      writeVector(allocation.reconstructedWrench.momentBodyNm);
+      json << ",\"allocation_is_feasible\":" << (allocation.isFeasible ? "true" : "false")
+           << "}}" << (index + 1U < 2U ? ",\n" : "\n");
+    }
+    json << "  ]\n}\n";
+    if (outputPath.has_parent_path())
+    {
+      std::filesystem::create_directories(outputPath.parent_path());
+    }
+    std::ofstream output;
+    output.exceptions(std::ios::failbit | std::ios::badbit);
+    output.open(outputPath);
+    output << json.str();
+    output.close();
+    // 导出成功不等于跨语言比较通过；PASS 由独立比较脚本读取真实导出文件后给出。
+    std::cout << "common_vectors_json=" << std::filesystem::absolute(outputPath).string()
+              << " common_vectors=" << inputs.size() + attitudeInputs.size() + 3U << " scope=cascade_common_vectors\n";
   }
 
   // 按本人本次查看演化曲线的要求添加（G）。仅导出已生成的样本，不重新推进动力学。
@@ -1910,6 +2658,7 @@ int main(int argc, char *argv[])
     bool validate = false;
     std::string selectedCase;
     std::filesystem::path trajectoryCsvPath;
+    std::filesystem::path commonVectorsJsonPath;
     // 从 argv[1] 开始解析选项，argv[0] 是程序名称。
     for (int index = 1; index < argc; ++index)
     {
@@ -1917,8 +2666,13 @@ int main(int argc, char *argv[])
       if (argument == "--help")
       {
         std::cout << "quadrotor_cascade_demo [--case NAME] [--validate] [--trajectory-csv OUTPUT.csv]\n"
+                  << "quadrotor_cascade_demo --common-vectors OUTPUT.json\n"
                   << "Cases: rate_p_compatibility, body_rate_step, attitude_step, velocity_step, position_direction, "
-                  << "hover_recovery, position_step, circle_ff_on, circle_ff_off, gust_recovery\n"
+                  << "hover_recovery, position_step, circle_ff_on, circle_ff_off, gust_recovery, anti_windup_on, anti_windup_off, "
+                  << "body_rate_gain_1p5, body_rate_delay_20ms, roll_noise_raw, roll_noise_lpf_40ms\n"
+                  << "Group: --case anti_windup_comparison runs both anti-windup cases and their comparison.\n"
+                  << "Group: --case rate_diagnostics runs the baseline, gain, delay and two noise cases.\n"
+                  << "--common-vectors exports nine acceleration, attitude, rate and integral cases without a simulation.\n"
                   << "No arguments: body_rate_step summary. --validate alone: all cases.\n";
         return 0;
       }
@@ -1930,6 +2684,15 @@ int main(int argc, char *argv[])
       {
         // 将下一个参数读取为工况名，递增索引使主循环继续处理后续选项。
         selectedCase = argv[++index];
+      }
+      else if (argument == "--common-vectors" && commonVectorsJsonPath.empty() && index + 1 < argc)
+      {
+        const std::string outputArgument = argv[++index];
+        if (outputArgument.empty() || outputArgument.rfind("--", 0U) == 0U)
+        {
+          throw std::invalid_argument("--common-vectors requires an output JSON path");
+        }
+        commonVectorsJsonPath = outputArgument;
       }
       else if (argument == "--trajectory-csv" && trajectoryCsvPath.empty() && index + 1 < argc)
       {
@@ -1945,9 +2708,21 @@ int main(int argc, char *argv[])
         throw std::invalid_argument("unknown or incomplete argument: " + argument);
       }
     }
-    if (!trajectoryCsvPath.empty() && selectedCase.empty())
+    if (!commonVectorsJsonPath.empty())
     {
-      throw std::invalid_argument("--trajectory-csv requires an explicit --case NAME");
+      if (!selectedCase.empty() || validate || !trajectoryCsvPath.empty())
+      {
+        throw std::invalid_argument("--common-vectors must be used without --case, --validate or --trajectory-csv");
+      }
+      aerial_control::writeCascadeCommonVectorsJson(commonVectorsJsonPath);
+      return 0;
+    }
+    const bool runAntiWindupComparison = selectedCase == "anti_windup_comparison";
+    const bool runRateDiagnostics = selectedCase == "rate_diagnostics";
+    const bool runNamedGroup = runAntiWindupComparison || runRateDiagnostics;
+    if (!trajectoryCsvPath.empty() && (selectedCase.empty() || runNamedGroup))
+    {
+      throw std::invalid_argument("--trajectory-csv requires a single explicit --case NAME");
     }
     // 无参数时打印 body_rate_step 摘要。
     // 单独使用 --validate 时工况名保持为空，下方循环依次运行全部工况。
@@ -1957,19 +2732,52 @@ int main(int argc, char *argv[])
     }
     bool found = false; // 是否找到了需要运行的命名工况。
     bool allPassed = true; // 汇总所有选中工况的检查结果。
+    // cases 在比较结束前保持存在，两个指针只引用此只读列表中的配置。
+    const std::vector<aerial_control::BodyRateCase> cases = aerial_control::makeBodyRateCases();
+    const aerial_control::BodyRateCase *antiWindupOnCase = nullptr;
+    const aerial_control::BodyRateCase *antiWindupOffCase = nullptr;
+    aerial_control::AntiWindupStatistics antiWindupOnStatistics;
+    aerial_control::AntiWindupStatistics antiWindupOffStatistics;
+    bool antiWindupOnPassed = false;
+    bool antiWindupOffPassed = false;
     // caseDefinition 引用工况列表中的当前配置，再以 const 引用传给仿真函数。
     // 主调用链在这里连接，先生成样本，再交给摘要函数验收。
-    for (const aerial_control::BodyRateCase &caseDefinition : aerial_control::makeBodyRateCases())
+    for (const aerial_control::BodyRateCase &caseDefinition : cases)
     {
-      // 指定名称时筛选一个工况，空名称表示运行整个工况列表。
-      if (!selectedCase.empty() && selectedCase != caseDefinition.name)
+      // 命名组按诊断类别选择；普通名称选择单个工况，空名称运行全部。
+      if (runAntiWindupComparison && !caseDefinition.validateAntiWindup)
+      {
+        continue;
+      }
+      if (runRateDiagnostics && caseDefinition.rateDiagnostic == aerial_control::RateDiagnosticKind::None)
+      {
+        continue;
+      }
+      if (!runNamedGroup && !selectedCase.empty() && selectedCase != caseDefinition.name)
       {
         continue;
       }
       found = true;
       const std::vector<aerial_control::BodyRateSample> samples = aerial_control::runBodyRateCase(caseDefinition);
-      const bool passed = aerial_control::summarizeBodyRateCase(caseDefinition, samples, validate);
+      aerial_control::AntiWindupStatistics antiWindupStatistics;
+      const bool passed = aerial_control::summarizeBodyRateCase(
+          caseDefinition, samples, validate, &antiWindupStatistics);
       allPassed = allPassed && passed;
+      if (caseDefinition.validateAntiWindup)
+      {
+        if (caseDefinition.controller.enableAntiWindup)
+        {
+          antiWindupOnCase = &caseDefinition;
+          antiWindupOnStatistics = antiWindupStatistics;
+          antiWindupOnPassed = passed;
+        }
+        else
+        {
+          antiWindupOffCase = &caseDefinition;
+          antiWindupOffStatistics = antiWindupStatistics;
+          antiWindupOffPassed = passed;
+        }
+      }
       if (!trajectoryCsvPath.empty())
       {
         aerial_control::writeBodyRateTrajectoryCsv(trajectoryCsvPath, caseDefinition, samples);
@@ -1980,7 +2788,23 @@ int main(int argc, char *argv[])
     {
       throw std::invalid_argument("unknown case: " + selectedCase);
     }
-    // 显式验收中任一工况失败则返回 1，全部通过返回 0。
+    if (antiWindupOnCase != nullptr && antiWindupOffCase != nullptr)
+    {
+      const bool comparisonPassed = aerial_control::summarizeAntiWindupComparison(
+          *antiWindupOnCase, antiWindupOnStatistics,
+          *antiWindupOffCase, antiWindupOffStatistics,
+          antiWindupOnPassed && antiWindupOffPassed, validate);
+      allPassed = allPassed && comparisonPassed;
+    }
+    else if (antiWindupOnCase != nullptr || antiWindupOffCase != nullptr)
+    {
+      std::cout << "comparison=anti_windup validation=NOT_RUN reason=both_cases_required\n";
+      if (runAntiWindupComparison)
+      {
+        throw std::runtime_error("anti-windup comparison requires both cases");
+      }
+    }
+    // 显式验收中任一工况或两组比较失败则返回 1，全部通过返回 0。
     return validate && !allPassed ? 1 : 0;
   }
   catch (const std::exception &error)

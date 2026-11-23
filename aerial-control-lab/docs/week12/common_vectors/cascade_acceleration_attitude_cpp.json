@@ -1,0 +1,15 @@
+{
+  "schema_version":2,
+  "scope":"acceleration_and_attitude",
+  "gravity_mps2":9.8066499999999994,
+  "limits":{"max_horizontal_acceleration_mps2":2,"max_abs_down_acceleration_mps2":2,"max_tilt_rad":0.26179938779914941},
+  "attitude_parameters":{"kp_per_s":[2,2,1.5],"max_abs_reference_rate_radps":[0.80000000000000004,0.80000000000000004,0.59999999999999998]},
+  "cases":[
+    {"name":"acceleration_hover","input":{"requested_acceleration_ned_mps2":[0,0,0],"yaw_ref_rad":0,"mass_kg":1.5},"output":{"limited_acceleration_ned_mps2":[0,0,0],"total_thrust_n":14.709975,"rotation_nb":[[1,0,0],[0,1,0],[0,0,1]]}},
+    {"name":"acceleration_east","input":{"requested_acceleration_ned_mps2":[0,1,0],"yaw_ref_rad":0,"mass_kg":1.5},"output":{"limited_acceleration_ned_mps2":[0,1,0],"total_thrust_n":14.786255932474083,"rotation_nb":[[1,0,0],[0,0.99484109210455696,-0.1014455590955685],[0,0.1014455590955685,0.99484109210455696]]}},
+    {"name":"acceleration_up","input":{"requested_acceleration_ned_mps2":[0,0,-1],"yaw_ref_rad":0,"mass_kg":1.5},"output":{"limited_acceleration_ned_mps2":[0,0,-1],"total_thrust_n":16.209975,"rotation_nb":[[1,0,0],[0,1,0],[0,0,1]]}},
+    {"name":"attitude_yaw90_body_roll8","input":{"q_nb_wxyz":[0.70710678118654757,0,0,0.70710678118654757],"q_nb_ref_wxyz":[0.7053843046066397,0.049325275616132362,0.049325275616132362,0.7053843046066397]},"output":{"error_quaternion_wxyz":[0.99756405025982431,0.069756473744125316,0,0],"error_rotation_body":[[1,0,0],[0,0.99026806874157036,-0.13917310096006549],[0,0.13917310096006549,0.99026806874157036]],"raw_reference_rate_radps":[0.27902589497650127,0,0],"limited_reference_rate_radps":[0.27902589497650127,0,0]}},
+    {"name":"attitude_yaw90_neg_actual","input":{"q_nb_wxyz":[-0.70710678118654757,-0,-0,-0.70710678118654757],"q_nb_ref_wxyz":[0.7053843046066397,0.049325275616132362,0.049325275616132362,0.7053843046066397]},"output":{"error_quaternion_wxyz":[0.99756405025982431,0.069756473744125316,-0,-0],"error_rotation_body":[[1,0,-0],[-0,0.99026806874157036,-0.13917310096006549],[0,0.13917310096006549,0.99026806874157036]],"raw_reference_rate_radps":[0.27902589497650127,-0,-0],"limited_reference_rate_radps":[0.27902589497650127,-0,-0]}},
+    {"name":"attitude_yaw90_neg_reference","input":{"q_nb_wxyz":[0.70710678118654757,0,0,0.70710678118654757],"q_nb_ref_wxyz":[-0.7053843046066397,-0.049325275616132362,-0.049325275616132362,-0.7053843046066397]},"output":{"error_quaternion_wxyz":[0.99756405025982431,0.069756473744125316,-0,-0],"error_rotation_body":[[1,0,-0],[-0,0.99026806874157036,-0.13917310096006549],[0,0.13917310096006549,0.99026806874157036]],"raw_reference_rate_radps":[0.27902589497650127,-0,-0],"limited_reference_rate_radps":[0.27902589497650127,-0,-0]}}
+  ]
+}

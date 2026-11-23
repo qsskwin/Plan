@@ -1,0 +1,72 @@
+{
+  "rate_p_compatibility": {
+    "max_tail_error_radps": "[  0.05704804776 3.556414422e-15 1.210594666e-15]"
+  },
+  "body_rate_step": {
+    "rise_time_10_90_s": "[0.219  0.22 0.221]",
+    "overshoot_pct": "[8.580465778  8.26555629 7.113447443]",
+    "max_tail_error_radps": "[0.006724816665 0.005066379804 0.003104296374]"
+  },
+  "attitude_step": {
+    "max_tail_attitude_error_deg": "0.0117174914",
+    "max_tail_rate_norm_radps": "9.937960148e-05"
+  },
+  "velocity_step": {
+    "max_tail_velocity_error_mps": "0.0003298779131"
+  },
+  "position_direction": {},
+  "hover_recovery": {
+    "peak_position_error_m": "0.4094338664",
+    "max_tail_position_error_m": "1.071804598e-07",
+    "max_tail_velocity_norm_mps": "5.248735996e-08",
+    "max_tail_attitude_error_deg": "1.519500918e-07",
+    "max_tail_attitude_tracking_error_deg": "1.588663598e-07"
+  },
+  "position_step": {
+    "max_tail_position_error_m": "3.095874483e-05",
+    "max_tail_velocity_norm_mps": "2.210791639e-05"
+  },
+  "circle_ff_on": {
+    "second_lap_position_rmse_m": "0.01647553706",
+    "second_lap_peak_position_error_m": "0.01647554727"
+  },
+  "circle_ff_off": {
+    "second_lap_position_rmse_m": "0.1239904008",
+    "second_lap_peak_position_error_m": "0.1239904253"
+  },
+  "gust_recovery": {
+    "peak_position_error_m": "0.5043959208",
+    "recovered": "true",
+    "recovery_duration_s": "3.064"
+  },
+  "anti_windup_on": {
+    "release_yaw_integral_before_after_nm": "[0 0]",
+    "recovered": "true",
+    "recovery_duration_s": "2.001"
+  },
+  "anti_windup_off": {
+    "release_yaw_integral_before_after_nm": "[0.3232310827 0.3209791502]",
+    "recovered": "false",
+    "recovery_duration_s": "-1"
+  },
+  "body_rate_gain_1p5": {
+    "rise_time_10_90_s": "[0.147  0.15 0.149]",
+    "overshoot_pct": "[ 9.65373255 9.244241247 8.713851314]",
+    "max_tail_error_radps": "[0.003922479005 0.002930361146 0.001640527831]"
+  },
+  "body_rate_delay_20ms": {
+    "rise_time_10_90_s": "[0.191 0.192 0.192]",
+    "overshoot_pct": "[12.00677685 11.61063735 10.48389524]",
+    "max_tail_error_radps": "[0.006552916168 0.004945047877 0.003034242898]"
+  },
+  "roll_noise_raw": {
+    "roll_raw_moment_rms_nm": "0.008563792344",
+    "roll_limited_moment_rms_nm": "0.008563792344",
+    "roll_true_rate_rms_radps": "0.0006061002098"
+  },
+  "roll_noise_lpf_40ms": {
+    "roll_raw_moment_rms_nm": "0.002346309468",
+    "roll_limited_moment_rms_nm": "0.002346309468",
+    "roll_true_rate_rms_radps": "0.0001662108988"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "client_date": "2026-11-23",
+  "timezone": "Asia/Shanghai",
+  "executor": "Codex under explicit user delegation for CMake registration, configure, build and CTest",
+  "git_head": "c16744d685739c0a1f2a409ec8af6fd6e4252156",
+  "preset": "windows-mingw-gcc-debug",
+  "working_directory": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab",
+  "commands": [
+    {
+      "command": "cmake --preset windows-mingw-gcc-debug",
+      "exit_code": 0,
+      "log": "configure.log"
+    },
+    {
+      "command": "cmake --build --preset windows-mingw-gcc-debug",
+      "exit_code": 0,
+      "log": "build.log"
+    },
+    {
+      "command": "ctest --preset windows-mingw-gcc-debug --output-on-failure",
+      "exit_code": 0,
+      "log": "ctest.log"
+    }
+  ],
+  "ctest": {
+    "total": 190,
+    "passed": 190,
+    "failed": 0,
+    "total_real_seconds": 68.76,
+    "full_suite_runs": 1
+  },
+  "cascade_validation": {
+    "test_name": "quadrotor_cascade_demo.validation",
+    "seconds": 60.36,
+    "case_count": 16,
+    "case_status": {
+      "rate_p_compatibility": "PASS",
+      "body_rate_step": "PASS",
+      "attitude_step": "PASS",
+      "velocity_step": "PASS",
+      "position_direction": "PASS",
+      "hover_recovery": "PASS",
+      "position_step": "PASS",
+      "circle_ff_on": "PASS",
+      "circle_ff_off": "PASS",
+      "gust_recovery": "PASS",
+      "anti_windup_on": "PASS",
+      "anti_windup_off": "PASS",
+      "body_rate_gain_1p5": "PASS",
+      "body_rate_delay_20ms": "PASS",
+      "roll_noise_raw": "PASS",
+      "roll_noise_lpf_40ms": "PASS"
+    },
+    "anti_windup_comparison": "PASS",
+    "stdout": "cascade_validation.stdout.txt"
+  },
+  "preservation": {
+    "protected_sha256": {
+      "aerial-control-lab/cpp/New_apps/apps/quadrotor_cascade_demo.cpp": "7ed1cd0a67ed232408cf16515ad7518ca09ba881f6de1b889f406af11db1ae6b",
+      "aerial-control-lab/cpp/New_apps/src/cascade_control.cpp": "bc6c2934d2b32b7b91ab412d587dc5399e745f4c96a3cbc40469a5ffdc6cba50",
+      "aerial-control-lab/cpp/New_apps/include/core/cascade_control.hpp": "95741aef05ce58801cddd11d1b38287937f6066f0a46b5e4cd9ec54d37781ba1",
+      "aerial-control-lab/python/compare_cascade_common_vectors.py": "3ef647071232816a7ec650dcfb93f163f7705aa8d3e1f204dd46fe9033105201",
+      "aerial-control-lab/docs/week12/common_vectors/acceleration_cpp.json": "065906da0b4139c1c88a1e005336b1f031751c176e95da3db2ff2f40028d35d2",
+      "aerial-control-lab/docs/week12/common_vectors/cascade_acceleration_attitude_cpp.json": "a737683c51e940670e386a7c4b517ad9fcce71f568f810daa26e47cc3cedcf66",
+      "aerial-control-lab/docs/week12/common_vectors/cascade_common_vectors_cpp.json": "7c3435b6525e6d87acdae6d89e07723180af291c50981d59183ad15e1d6b04b5"
+    },
+    "cmake_before_sha256": "fc6e71e1cf1d2745b588f42b1993231f24bab53aae27a0e93a451e421a5740d0",
+    "cmake_after_sha256": "8b436d96cb0009a965c4d18ff10327e136f16c1b5c2868175dc8d8d3969f055f",
+    "prior_ctest_logs": "previous_ctest_logs",
+    "native_last_test_log_encoding": "cp936"
+  },
+  "common_vector_evidence": "../../common_vectors/cascade_common_vectors_cpp.json",
+  "quadrotor_binary_sha256": "1646d2169977c660692f37d37d578b7ec9247fc51b32bede31a57ad25b96b114",
+  "weekly_report": "week_plan/week12/week12_done.md",
+  "weekly_report_final_lines": 1156,
+  "artifact_sha256": {
+    "build.log": "6f48190a30db1baa04be17eebcc142b85fcbd4703d296d2266ca584ff2dcb1d1",
+    "cascade_validation.stdout.txt": "65f370398e2be76d92489f30839bee3bac269cbd15f4f3f548b1385d3adac248",
+    "configure.log": "c247486ad6aca3a13935edd00f0b302d75b5ad577e88cb893f78b79a41ad9e3d",
+    "ctest.log": "8b6dc77ef6065e55a12524c7b3adeec1da130283692a8bf432705f0d9b2f8603",
+    "CTestCostData.txt": "3fb54d51a1e90c6df0fac40599da870862e422a3fc14e1c11dd7839cea4ab513",
+    "LastTest.log": "ddc3f45137d2ac6ef242dc2c537255817085751097a6ed0316a53903d0d73683",
+    "LastTestsFailed.log": "935ac12499eed6d870cdf185c7a86da78bf86cf0dec5541124d6a4ce25afa252",
+    "README.md": "154110b20195030a53b8c915a51c10292789f72142cd51d251517c58cf0a5684",
+    "selected_cascade_metrics.json": "7712eefe70496e0ff4c43d0d13a985b64e6dd99278f28a76f486f88502b02bf8"
+  }
+}
