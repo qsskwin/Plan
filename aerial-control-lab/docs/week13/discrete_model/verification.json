@@ -1,0 +1,81 @@
+{
+  "executor": "Codex offline Python",
+  "scope": "closed-form formulas vs independent augmented matrix exponential",
+  "cpp_executed": false,
+  "cpp_source_sha256": "362fa3b01658b1a85f15aac9dd88a60e2f97b6706f16ea971d23cd72e5537a3c",
+  "scipy_version": "1.13.1",
+  "parameters": {
+    "inertia_kg_m2": 0.04,
+    "time_constant_s": 0.05,
+    "control_period_s": 0.02
+  },
+  "continuous_a": [
+    [
+      0.0,
+      25.0
+    ],
+    [
+      0.0,
+      -20.0
+    ]
+  ],
+  "continuous_b": [
+    0.0,
+    20.0
+  ],
+  "closed_form_discrete_a": [
+    [
+      1.0,
+      0.4120999424554509
+    ],
+    [
+      0.0,
+      0.6703200460356393
+    ]
+  ],
+  "closed_form_discrete_b": [
+    0.08790005754454912,
+    0.3296799539643607
+  ],
+  "matrix_exponential_discrete_a": [
+    [
+      1.0,
+      0.41209994245545084
+    ],
+    [
+      0.0,
+      0.6703200460356392
+    ]
+  ],
+  "matrix_exponential_discrete_b": [
+    0.08790005754454913,
+    0.3296799539643608
+  ],
+  "max_absolute_error_a": 1.1102230246251565e-16,
+  "max_absolute_error_b": 1.1102230246251565e-16,
+  "absolute_tolerance": 1e-12,
+  "example": {
+    "initial_state": [
+      0.1,
+      0.004
+    ],
+    "held_request_nm": 0.02,
+    "initial_derivative": [
+      0.1,
+      0.32
+    ],
+    "reference_endpoint_after_0_02_s": [
+      0.1034064009207128,
+      0.009274879263429773
+    ],
+    "state_component_units": [
+      "rad/s",
+      "N*m"
+    ],
+    "derivative_component_units": [
+      "rad/s^2",
+      "N*m/s"
+    ]
+  },
+  "passed": true
+}
