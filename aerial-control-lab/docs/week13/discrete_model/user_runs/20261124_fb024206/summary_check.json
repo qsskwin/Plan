@@ -1,0 +1,91 @@
+{
+  "execution_attribution": "C++ output supplied by user/plugin; Codex did not execute C++",
+  "review_executor": "Codex offline review of the supplied summary",
+  "reported_fields": {
+    "case": "zoh_one_interval",
+    "control_period_s": 0.02,
+    "integration_step_s": 0.001,
+    "integration_steps": 20.0,
+    "held_moment_request_nm": 0.02,
+    "initial_state": [
+      0.1,
+      0.004
+    ],
+    "continuous_a": [
+      [
+        0.0,
+        25.0
+      ],
+      [
+        0.0,
+        -20.0
+      ]
+    ],
+    "continuous_b": [
+      0.0,
+      20.0
+    ],
+    "discrete_a": [
+      [
+        1.0,
+        0.4120999424554509
+      ],
+      [
+        0.0,
+        0.6703200460356393
+      ]
+    ],
+    "discrete_b": [
+      0.08790005754454912,
+      0.3296799539643607
+    ],
+    "discrete_endpoint": [
+      0.1034064009207128,
+      0.00927487926342977
+    ],
+    "rk4_endpoint": [
+      0.10340640092798309,
+      0.009274879257613548
+    ],
+    "rate_difference_radps": 7.270295476757838e-12,
+    "moment_difference_nm": 5.816222503618462e-12,
+    "rate_difference_tolerance_radps": 1e-10,
+    "moment_difference_tolerance_nm": 1e-10,
+    "validation": "NOT_REQUESTED"
+  },
+  "configuration_matches_expected": true,
+  "matrix_max_absolute_errors_vs_independent_reference": {
+    "continuous_a": 0.0,
+    "continuous_b": 0.0,
+    "discrete_a": 1.1102230246251565e-16,
+    "discrete_b": 1.1102230246251565e-16
+  },
+  "discrete_endpoint_absolute_error_vs_reference": [
+    0.0,
+    1.734723475976807e-18
+  ],
+  "rk4_endpoint_absolute_error_vs_reference": [
+    7.270295476757838e-12,
+    5.816224238341938e-12
+  ],
+  "endpoint_component_units": [
+    "rad/s",
+    "N*m"
+  ],
+  "recomputed_discrete_rk4_difference": [
+    7.270295476757838e-12,
+    5.816222503618462e-12
+  ],
+  "numeric_criteria_passed": true,
+  "program_validation_status": "NOT_REQUESTED",
+  "explicit_program_validation_pass": false,
+  "cpp_process_exit_code": null,
+  "reference_artifact": "aerial-control-lab\\docs\\week13\\discrete_model\\verification.json",
+  "current_git_head": "e4777bad91a3dcd022498431e6efae355699b5b1",
+  "current_source_hashes_for_context_only": {
+    "aerial-control-lab\\CMakeLists.txt": "1205d4949fa5521a25c01e282e0b9dfefc07d72be8891add78e8944dfbff2fd9",
+    "aerial-control-lab\\cpp\\New_apps\\src\\roll_rate_lqr.cpp": "362fa3b01658b1a85f15aac9dd88a60e2f97b6706f16ea971d23cd72e5537a3c",
+    "aerial-control-lab\\cpp\\New_apps\\apps\\roll_rate_lqr_demo.cpp": "6b823d1a34c7efa3025bb16a151f3584563a500b20f7d586b2227986456330fc",
+    "aerial-control-lab\\cpp\\src\\integrators.cpp": "7c0a22e45a920b8720d65a55a6fe98a133ded9356d647b244f38b7bed65289b9"
+  }
+}

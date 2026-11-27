@@ -1,0 +1,21 @@
+case=zoh_one_interval
+control_period_s=0.02
+integration_step_s=0.001
+integration_steps=20
+held_moment_request_nm=0.02
+initial_state=[  0.10000000000000001 0.0040000000000000001]
+continuous_a:
+  0  25
+  0 -20
+continuous_b=[ 0 20]
+discrete_a:
+                  1  0.4120999424554509
+                  0 0.67032004603563933
+discrete_b=[0.087900057544549118  0.32967995396436067]
+discrete_endpoint=[  0.10340640092071279 0.0092748792634297708]
+rk4_endpoint=[  0.10340640092798309 0.0092748792576135483]
+rate_difference_radps=7.2702954767578376e-12
+moment_difference_nm=5.8162225036184623e-12
+rate_difference_tolerance_radps=1e-10
+moment_difference_tolerance_nm=1e-10
+validation=NOT_REQUESTED

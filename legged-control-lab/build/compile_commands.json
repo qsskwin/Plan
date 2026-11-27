@@ -1,0 +1,14 @@
+[
+{
+  "directory": "D:/Qss/Qss/HNU/Private/Plan/legged-control-lab/build",
+  "command": "\"D:\\Microsoft VS Code\\x86_64-15.2.0-release-win32-seh-ucrt-rt_v13-rev0\\mingw64\\bin\\g++.exe\"  @CMakeFiles\\planar_leg_demo.dir\\includes_CXX.rsp -g -o CMakeFiles\\planar_leg_demo.dir\\apps\\planar_leg_demo.cpp.obj -c D:\\Qss\\Qss\\HNU\\Private\\Plan\\legged-control-lab\\apps\\planar_leg_demo.cpp",
+  "file": "D:/Qss/Qss/HNU/Private/Plan/legged-control-lab/apps/planar_leg_demo.cpp",
+  "output": "CMakeFiles/planar_leg_demo.dir/apps/planar_leg_demo.cpp.obj"
+},
+{
+  "directory": "D:/Qss/Qss/HNU/Private/Plan/legged-control-lab/build",
+  "command": "\"D:\\Microsoft VS Code\\x86_64-15.2.0-release-win32-seh-ucrt-rt_v13-rev0\\mingw64\\bin\\g++.exe\"  @CMakeFiles\\planar_leg_demo.dir\\includes_CXX.rsp -g -o CMakeFiles\\planar_leg_demo.dir\\src\\planar_leg.cpp.obj -c D:\\Qss\\Qss\\HNU\\Private\\Plan\\legged-control-lab\\src\\planar_leg.cpp",
+  "file": "D:/Qss/Qss/HNU/Private/Plan/legged-control-lab/src/planar_leg.cpp",
+  "output": "CMakeFiles/planar_leg_demo.dir/src/planar_leg.cpp.obj"
+}
+]

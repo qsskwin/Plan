@@ -1,6 +1,9 @@
 {
-    "cmake.sourceDirectory": "${workspaceFolder}/aerial-control-lab",
-    "cmake.buildDirectory": "${workspaceFolder}/aerial-control-lab/build",
+    "cmake.sourceDirectory": [
+        "${workspaceFolder}/aerial-control-lab",
+        "${workspaceFolder}/legged-control-lab"
+    ],
+    "cmake.buildDirectory": "${sourceDirectory}/build",
     "python-envs.defaultEnvManager": "ms-python.python:conda",
     "python-envs.defaultPackageManager": "ms-python.python:conda",
     "python.testing.pytestArgs": [
