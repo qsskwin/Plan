@@ -1,5 +1,6 @@
 #include "core/integrators.hpp"
 #include "core/roll_rate_lqr.hpp"
+#include "core/roll_rate_p.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -166,10 +167,10 @@ namespace
     }
   }
 
-  void runNominalSampledCase(bool validate)
+  void runSampledCase(const std::string &caseName, bool validate)
   {
-    // 先接基准 LQR；固定设置、循环骨架、导数回调及摘要由 Codex 提供（G）。
-    // 控制调用与请求保持按本人明确委托完成（G）；其余三组对照与完整指标后续接续。
+    // 四组共用已建立的采样／积分流程；配置、指标与输出由 Codex 提供（G）。
+    // 原 LQR 调用和请求保持的 G 来源不变；P 调用按本人本次明确委托完成（G）。
     constexpr int totalIntegrationSteps = 6000;
     constexpr int referenceStepIndex = 1000; // 第 1000 个步起点为 1 s。
     constexpr int lastSecondStartIndex = 5000;
@@ -184,15 +185,48 @@ namespace
     aerial_control::RollRateLqrParameters parameters;
     parameters.stateFeedbackGain << 0.18971815698197847, 0.24795732884363408;
     parameters.maxAbsMomentNm = 0.1;
+    const bool usePController = caseName == "p_legacy" || caseName == "p_matched";
+    double designInputWeight = 1.0;
+    if (caseName == "p_legacy")
+    {
+      parameters.stateFeedbackGain << 0.08, 0.0;
+    }
+    else if (caseName == "p_matched")
+    {
+      parameters.stateFeedbackGain << 0.18971815698197847, 0.0;
+    }
+    else if (caseName == "lqr_effort4")
+    {
+      parameters.stateFeedbackGain << 0.09745492093290933, 0.12492215153305795;
+      designInputWeight = 4.0;
+    }
+    else if (caseName != "lqr_nominal")
+    {
+      throw std::invalid_argument("unknown sampled control case: " + caseName);
+    }
     const aerial_control::RollRateLqrController controller(parameters);
+    // P 控制器的接口只接收角速度；实际力矩仍保留在同一被控对象的状态中。
+    const aerial_control::RollRatePParameters pParameters{parameters.stateFeedbackGain(0), parameters.maxAbsMomentNm};
+    const aerial_control::RollRatePController pController(pParameters);
 
     // 只有这两个分量是模型状态；保持请求单独保存，单位 N*m。
     StateVector state = Eigen::Vector2d::Zero();
+    double rawMomentRequestNm = 0.0;
     double heldMomentRequestNm = 0.0;
     int controlUpdatesTaken = 0;
     int integrationStepsTaken = 0;
     int stateSamplesSeen = 1; // 包含初态；只计数，不默认导出 1 ms 全轨迹。
     double lastSecondMaxRateErrorRadps = 0.0;
+    double positiveOvershootRadps = 0.0;
+    double peakRawMomentRequestNm = 0.0;
+    double peakHeldMomentRequestNm = 0.0;
+    double inputSquaredIntegralNm2S = 0.0;
+    int saturationUpdates = 0;
+    bool firstStepRequestCaptured = false;
+    double firstStepRawMomentNm = 0.0;
+    double firstStepAppliedMomentNm = 0.0;
+    double commonCostSumR1 = 0.0;
+    double designCostSum = 0.0;
 
     // 按引用读取保持请求：外层每 20 ms 更新它，同一次 RK4 四次求导期间不变。
     // 回调不调用控制器，只使用 RK4 本次传入的阶段状态计算连续导数。
@@ -220,17 +254,55 @@ namespace
         const double referenceRateRadps = stepIndex >= referenceStepIndex ? stepReferenceRateRadps : 0.0;
         const Eigen::Vector2d feedbackState = state;
 
-        // 原 TODO 10：按本人本次明确委托完成（G）。读取本拍参考和状态计算请求。
-        // 只保存限幅请求；下次控制更新前保持，不直接覆盖实际力矩状态。
-        const aerial_control::RollRateLqrCommand command = controller.compute(referenceRateRadps, feedbackState);
-        heldMomentRequestNm = command.appliedMomentNm;
-        if (!std::isfinite(heldMomentRequestNm) || std::abs(heldMomentRequestNm) > parameters.maxAbsMomentNm)
+        if (usePController)
+        {
+          // 原 TODO 11：按本人本次明确委托完成（G）。P 只反馈第 0 项角速度。
+          // 输入顺序为参考、实际角速度；增益和请求上限已保存在 pController 中。
+          const aerial_control::RollMomentCommand command = pController.compute(referenceRateRadps, feedbackState(0));
+          rawMomentRequestNm = command.rawMomentNm;
+          heldMomentRequestNm = command.appliedMomentNm;
+        }
+        else
+        {
+          // 原 TODO 10 的调用与请求保持（G）；使用各组的物理增益。
+          const aerial_control::RollRateLqrCommand command = controller.compute(referenceRateRadps, feedbackState);
+          rawMomentRequestNm = command.rawMomentNm;
+          heldMomentRequestNm = command.appliedMomentNm;
+        }
+        if (!std::isfinite(rawMomentRequestNm) || !std::isfinite(heldMomentRequestNm) ||
+            std::abs(heldMomentRequestNm) > parameters.maxAbsMomentNm)
         {
           throw std::runtime_error("sampled request must be finite and within bounds");
         }
         ++controlUpdatesTaken;
+        peakRawMomentRequestNm = std::max(peakRawMomentRequestNm, std::abs(rawMomentRequestNm));
+        peakHeldMomentRequestNm = std::max(peakHeldMomentRequestNm, std::abs(heldMomentRequestNm));
+        if (std::abs(rawMomentRequestNm) > parameters.maxAbsMomentNm)
+        {
+          ++saturationUpdates;
+        }
+        if (stepIndex == referenceStepIndex)
+        {
+          firstStepRawMomentNm = rawMomentRequestNm;
+          firstStepAppliedMomentNm = heldMomentRequestNm;
+          firstStepRequestCaptured = true;
+        }
+
+        // 用本控制拍起点的状态和将要保持的请求评分；四组统一采用 Q=diag(1,0.1)、R=1。
+        // 这是 300 拍阶段代价的有限和，不乘周期，不包含终点代价，不称为电功耗。
+        const double normalizedRateError = (feedbackState(0) - referenceRateRadps) / 0.2;
+        const double normalizedActualMoment = feedbackState(1) / 0.04;
+        const double normalizedRequest = heldMomentRequestNm / 0.04;
+        const double stateCost = normalizedRateError * normalizedRateError +
+                                 0.1 * normalizedActualMoment * normalizedActualMoment;
+        const double requestCost = normalizedRequest * normalizedRequest;
+        commonCostSumR1 += stateCost + requestCost;
+        // 只有 effort4 的自身设计使用 R=4；与统一评分分开输出。
+        designCostSum += stateCost + designInputWeight * requestCost;
       }
 
+      // 请求在本 1 ms 区间内保持，故该段输入平方积分可直接累加 u^2*dt。
+      inputSquaredIntegralNm2S += heldMomentRequestNm * heldMomentRequestNm * integrationStepS;
       // 每步推进 1 ms；整个步内四次导数求值使用同一个保持请求。
       const StateVector nextState = aerial_control::rk4Step(dynamicsCallback, timeS, state, integrationStepS);
       if (nextState.size() != 2 || !nextState.allFinite())
@@ -240,6 +312,11 @@ namespace
       state = nextState;
       ++integrationStepsTaken;
       ++stateSamplesSeen;
+      if (stepIndex + 1 >= referenceStepIndex)
+      {
+        // 正超调按 [1,6] s 的 1 ms 状态网格统计，未越过目标时为零。
+        positiveOvershootRadps = std::max(positiveOvershootRadps, state(0) - stepReferenceRateRadps);
+      }
       if (stepIndex + 1 >= lastSecondStartIndex)
       {
         // 核对 [5,6] s，包括两端；最后一秒参考已固定为 0.2 rad/s。
@@ -247,9 +324,16 @@ namespace
       }
     }
 
+    if (!std::isfinite(commonCostSumR1) || !std::isfinite(designCostSum) || !std::isfinite(inputSquaredIntegralNm2S))
+    {
+      throw std::runtime_error("sampled control metrics must be finite");
+    }
     const bool passed = integrationStepsTaken == 6000 && stateSamplesSeen == 6001 &&
-                        controlUpdatesTaken == 300 && lastSecondMaxRateErrorRadps <= lastSecondErrorLimitRadps;
-    std::cout << std::setprecision(17) << "case=lqr_nominal\n"
+                        controlUpdatesTaken == 300 && firstStepRequestCaptured && saturationUpdates == 0 &&
+                        lastSecondMaxRateErrorRadps <= lastSecondErrorLimitRadps;
+    std::cout << std::setprecision(17) << "case=" << caseName << '\n'
+              << "controller_type=" << (usePController ? "P" : "LQR") << '\n'
+              << "physical_feedback_gain=[" << parameters.stateFeedbackGain << "]\n"
               << "control_period_s=" << controlPeriodS << '\n'
               << "integration_step_s=" << integrationStepS << '\n'
               << "integration_steps=" << integrationStepsTaken << '\n'
@@ -260,11 +344,22 @@ namespace
               << "last_held_moment_request_nm=" << heldMomentRequestNm << '\n'
               << "last_second_max_rate_error_radps=" << lastSecondMaxRateErrorRadps << '\n'
               << "last_second_error_limit_radps=" << lastSecondErrorLimitRadps << '\n'
-              << "validation_scope=nominal_counts_and_last_second_error\n"
+              << "first_step_raw_moment_nm=" << firstStepRawMomentNm << '\n'
+              << "first_step_applied_moment_nm=" << firstStepAppliedMomentNm << '\n'
+              << "positive_overshoot_radps=" << positiveOvershootRadps << '\n'
+              << "peak_raw_moment_request_nm=" << peakRawMomentRequestNm << '\n'
+              << "peak_held_moment_request_nm=" << peakHeldMomentRequestNm << '\n'
+              << "input_squared_integral_nm2_s=" << inputSquaredIntegralNm2S << '\n'
+              << "saturation_control_updates=" << saturationUpdates << '\n'
+              << "common_cost_sum_r1=" << commonCostSumR1 << '\n'
+              << "design_input_weight=" << designInputWeight << '\n'
+              << "design_cost_sum=" << designCostSum << '\n'
+              << "cost_sampling=300_control_start_states_and_held_requests_no_terminal_cost\n"
+              << "validation_scope=sampled_counts_no_saturation_and_last_second_error\n"
               << "validation=" << (validate ? (passed ? "PASS" : "FAIL") : "NOT_REQUESTED") << '\n';
     if (validate && !passed)
     {
-      throw std::runtime_error("sampled nominal counts or last-second rate error failed");
+      throw std::runtime_error("sampled counts, saturation or last-second rate error failed");
     }
   }
 
@@ -294,10 +389,10 @@ int main(int argc, char **argv)
       else if (argument == "--help")
       {
         std::cout << "Usage: roll_rate_lqr_demo [--case NAME] [--validate]\n"
-                  << "Cases: zoh_one_interval (default), controller_sample, lqr_nominal.\n"
+                  << "Cases: zoh_one_interval (default), controller_sample, p_legacy, p_matched, lqr_nominal, lqr_effort4.\n"
                   << "zoh_one_interval compares exact ZOH with twenty 1 ms RK4 steps.\n"
                   << "controller_sample checks one LQR control calculation.\n"
-                  << "lqr_nominal runs the six-second sampled LQR case.\n";
+                  << "The four control cases each run a fresh six-second sampled simulation.\n";
         return 0;
       }
       else
@@ -313,9 +408,10 @@ int main(int argc, char **argv)
     {
       runControllerSample(validate);
     }
-    else if (caseName == "lqr_nominal")
+    else if (caseName == "p_legacy" || caseName == "p_matched" ||
+             caseName == "lqr_nominal" || caseName == "lqr_effort4")
     {
-      runNominalSampledCase(validate);
+      runSampledCase(caseName, validate);
     }
     else
     {

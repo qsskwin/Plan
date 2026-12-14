@@ -1,0 +1,13 @@
+(base) PS D:\Qss\Qss\HNU\Private\Plan\legged-control-lab\build> ."D://Qss//Qss//HNU//Private//Plan//legged-control-lab//build//planar_leg_demo.exe" --jacobian --validate\
+case=straight angles_rad=[0 0] foot_xz_m=[0.40000000000000002 0] expected_xz_m=[0.40000000000000002 0] absolute_error_xz_m=[0 0]\
+case=downward angles_rad=[-1.5707963267948966 0] foot_xz_m=[2.4492935982947065e-17 -0.40000000000000002] expected_xz_m=[0 -0.40000000000000002] absolute_error_xz_m=[2.4492935982947065e-17 0]\
+case=bent_forward angles_rad=[-1.5707963267948966 1.5707963267948966] foot_xz_m=[0.20000000000000001 -0.20000000000000001] expected_xz_m=[0.20000000000000001 -0.20000000000000001] absolute_error_xz_m=[0 0]\
+jacobian_case=bent_1 angles_rad=[-1.0471975511965976 1.0471975511965976] analytic_m_per_rad=[[0.17320508075688773 -0][0.30000000000000004 0.20000000000000001]] central_difference_m_per_rad=[[0.17320508075013841 0][0.29999999998087112 0.19999999997799556]] max_component_error_m_per_rad=2.2004453814616909e-11\
+jacobian_case=bent_2 angles_rad=[-0.78539816339744828 1.5707963267948966] analytic_m_per_rad=[[0 -0.14142135623730953][0.28284271247461906 0.14142135623730953]] central_difference_m_per_rad=[[0 -0.14142135623673724][0.28284271250123005 0.14142135622285945]] max_component_error_m_per_rad=2.6610991188391608e-11\
+jacobian_case=bent_3 angles_rad=[-1.5707963267948966 0.78539816339744828] analytic_m_per_rad=[[0.34142135623730951 0.14142135623730953][0.14142135623730953 0.14142135623730953]] central_difference_m_per_rad=[[0.3414213562147328 0.14142135623673724][0.14142135623673724 0.14142135626449281]] max_component_error_m_per_rad=2.7183283402010261e-11\
+jacobian_case=straight angles_rad=[0 0] analytic_m_per_rad=[[-0 -0][0.40000000000000002 0.20000000000000001]] central_difference_m_per_rad=[[0 0][0.39999999999993335 0.19999999999996668]] max_component_error_m_per_rad=6.666889262874065e-14\
+difference_step_rad=9.9999999999999995e-07\
+jacobian_tolerance_m_per_rad=1e-08\
+position_tolerance_m=9.9999999999999998e-13\
+validation_scope=position_and_jacobian\
+validation=PASS

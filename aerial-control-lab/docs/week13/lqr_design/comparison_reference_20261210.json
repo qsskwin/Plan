@@ -1,0 +1,94 @@
+{
+  "executor": "Codex offline Python (G); no C++ build or execution",
+  "date_Asia_Shanghai": "2026-12-10",
+  "method": "Continuous-model augmented matrix exponential for exact 1 ms propagation; independent P feedback or saved normalized LQR gain every 20 ms. Each case starts from zero.",
+  "cost_definition": "Sum over 300 control-start states and limited requests, Q=diag(1,0.1), R=1 for common score; no terminal cost or Tc multiplier. Own R=4 score separate.",
+  "scope": "Reference predictions only. The new C++ P branch still has TODO 11 and has not run. No complete C++ trajectory comparison.",
+  "cases": {
+    "p_legacy": {
+      "control_updates": 300,
+      "integration_steps": 6000,
+      "state_samples": 6001,
+      "common_cost_sum_r1": 16.478107120554515,
+      "design_cost_sum": 16.478107120554515,
+      "input_squared_integral_nm2_s": 7.182785016958144e-05,
+      "positive_overshoot_radps": 0.0,
+      "peak_raw_moment_request_nm": 0.016,
+      "peak_held_moment_request_nm": 0.016,
+      "saturation_control_updates": 0,
+      "last_second_max_rate_error_radps": 2.1986471992058165e-05,
+      "first_step_raw_moment_nm": 0.016,
+      "first_step_applied_moment_nm": 0.016,
+      "final_state": [
+        0.19999782843244465,
+        2.013592177592018e-07
+      ],
+      "last_held_moment_request_nm": 1.8195792490072193e-07,
+      "design_input_weight": 1.0
+    },
+    "p_matched": {
+      "control_updates": 300,
+      "integration_steps": 6000,
+      "state_samples": 6001,
+      "common_cost_sum_r1": 13.498172584319585,
+      "design_cost_sum": 13.498172584319585,
+      "input_squared_integral_nm2_s": 0.00019699081078389136,
+      "positive_overshoot_radps": 2.1700143967851027e-07,
+      "peak_raw_moment_request_nm": 0.0379436313963957,
+      "peak_held_moment_request_nm": 0.0379436313963957,
+      "saturation_control_updates": 0,
+      "last_second_max_rate_error_radps": 1.0269562977782698e-15,
+      "first_step_raw_moment_nm": 0.0379436313963957,
+      "first_step_applied_moment_nm": 0.0379436313963957,
+      "final_state": [
+        0.19999999999999898,
+        1.948322561158184e-16
+      ],
+      "last_held_moment_request_nm": 1.948322561155292e-16,
+      "design_input_weight": 1.0
+    },
+    "lqr_nominal": {
+      "control_updates": 300,
+      "integration_steps": 6000,
+      "state_samples": 6001,
+      "common_cost_sum_r1": 13.15590820294743,
+      "design_cost_sum": 13.15590820294743,
+      "input_squared_integral_nm2_s": 0.00015797207888893996,
+      "positive_overshoot_radps": 0.0,
+      "peak_raw_moment_request_nm": 0.03794363139639569,
+      "peak_held_moment_request_nm": 0.03794363139639569,
+      "saturation_control_updates": 0,
+      "last_second_max_rate_error_radps": 7.933386170222434e-10,
+      "first_step_raw_moment_nm": 0.03794363139639569,
+      "first_step_applied_moment_nm": 0.03794363139639569,
+      "final_state": [
+        0.19999999999412432,
+        1.1557309595283154e-12
+      ],
+      "last_held_moment_request_nm": 9.134883444171933e-13,
+      "design_input_weight": 1.0
+    },
+    "lqr_effort4": {
+      "control_updates": 300,
+      "integration_steps": 6000,
+      "state_samples": 6001,
+      "common_cost_sum_r1": 15.614924296360956,
+      "design_cost_sum": 23.085999983299665,
+      "input_squared_integral_nm2_s": 7.96914739940133e-05,
+      "positive_overshoot_radps": 0.0,
+      "peak_raw_moment_request_nm": 0.019490984186581867,
+      "peak_held_moment_request_nm": 0.019490984186581867,
+      "saturation_control_updates": 0,
+      "last_second_max_rate_error_radps": 1.0856192543068355e-05,
+      "first_step_raw_moment_nm": 0.019490984186581867,
+      "first_step_applied_moment_nm": 0.019490984186581867,
+      "final_state": [
+        0.1999990985146272,
+        8.98620812946752e-08
+      ],
+      "last_held_moment_request_nm": 8.053863312971776e-08,
+      "design_input_weight": 4.0
+    }
+  },
+  "reference_checks_passed": true
+}

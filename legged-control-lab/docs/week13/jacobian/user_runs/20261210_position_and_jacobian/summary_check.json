@@ -1,0 +1,354 @@
+{
+  "review_date_Asia_Shanghai": "2026-12-10",
+  "actual_run_executor": "User/plugin; pasted terminal output",
+  "review_executor": "Codex offline Python (G); no C++ build or execution",
+  "process_exit_code": null,
+  "raw_output_sha256": "28a98dcc9e2a5dd4fa6df888ac6e833ecc31b43ab8869b443a5d1ee994876556",
+  "current_source_sha256_context_only": {
+    "legged-control-lab/include/planar_leg.hpp": "39fa1e26626295f3b42512a2c70e861328ac5008382b8d4d5a4ff4167cec5c49",
+    "legged-control-lab/src/planar_leg.cpp": "9d9b42063109c37a5d979cf28114bd62f6266030f045edea6a2a8d40661c2ae2",
+    "legged-control-lab/apps/planar_leg_demo.cpp": "0f58446e3cbc648db4c56bdebabfc7b00802d79a38bed52ef72fe7d2b8594ac0"
+  },
+  "reported_positions": {
+    "straight": {
+      "angles_rad": [
+        0.0,
+        0.0
+      ],
+      "foot_xz_m": [
+        0.4,
+        0.0
+      ],
+      "expected_xz_m": [
+        0.4,
+        0.0
+      ],
+      "absolute_error_xz_m": [
+        0.0,
+        0.0
+      ]
+    },
+    "downward": {
+      "angles_rad": [
+        -1.5707963267948966,
+        0.0
+      ],
+      "foot_xz_m": [
+        2.4492935982947065e-17,
+        -0.4
+      ],
+      "expected_xz_m": [
+        0.0,
+        -0.4
+      ],
+      "absolute_error_xz_m": [
+        2.4492935982947065e-17,
+        0.0
+      ]
+    },
+    "bent_forward": {
+      "angles_rad": [
+        -1.5707963267948966,
+        1.5707963267948966
+      ],
+      "foot_xz_m": [
+        0.2,
+        -0.2
+      ],
+      "expected_xz_m": [
+        0.2,
+        -0.2
+      ],
+      "absolute_error_xz_m": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "reported_jacobians": {
+    "bent_1": {
+      "angles_rad": [
+        -1.0471975511965976,
+        1.0471975511965976
+      ],
+      "analytic_m_per_rad": [
+        [
+          0.17320508075688773,
+          -0.0
+        ],
+        [
+          0.30000000000000004,
+          0.2
+        ]
+      ],
+      "central_difference_m_per_rad": [
+        [
+          0.1732050807501384,
+          0.0
+        ],
+        [
+          0.2999999999808711,
+          0.19999999997799556
+        ]
+      ],
+      "max_component_error_m_per_rad": 2.200445381461691e-11
+    },
+    "bent_2": {
+      "angles_rad": [
+        -0.7853981633974483,
+        1.5707963267948966
+      ],
+      "analytic_m_per_rad": [
+        [
+          0.0,
+          -0.14142135623730953
+        ],
+        [
+          0.28284271247461906,
+          0.14142135623730953
+        ]
+      ],
+      "central_difference_m_per_rad": [
+        [
+          0.0,
+          -0.14142135623673724
+        ],
+        [
+          0.28284271250123005,
+          0.14142135622285945
+        ]
+      ],
+      "max_component_error_m_per_rad": 2.6610991188391608e-11
+    },
+    "bent_3": {
+      "angles_rad": [
+        -1.5707963267948966,
+        0.7853981633974483
+      ],
+      "analytic_m_per_rad": [
+        [
+          0.3414213562373095,
+          0.14142135623730953
+        ],
+        [
+          0.14142135623730953,
+          0.14142135623730953
+        ]
+      ],
+      "central_difference_m_per_rad": [
+        [
+          0.3414213562147328,
+          0.14142135623673724
+        ],
+        [
+          0.14142135623673724,
+          0.14142135626449281
+        ]
+      ],
+      "max_component_error_m_per_rad": 2.718328340201026e-11
+    },
+    "straight": {
+      "angles_rad": [
+        0.0,
+        0.0
+      ],
+      "analytic_m_per_rad": [
+        [
+          -0.0,
+          -0.0
+        ],
+        [
+          0.4,
+          0.2
+        ]
+      ],
+      "central_difference_m_per_rad": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.39999999999993335,
+          0.19999999999996668
+        ]
+      ],
+      "max_component_error_m_per_rad": 6.666889262874065e-14
+    }
+  },
+  "reported_status": {
+    "difference_step_rad": "9.9999999999999995e-07",
+    "jacobian_tolerance_m_per_rad": "1e-08",
+    "position_tolerance_m": "9.9999999999999998e-13",
+    "validation_scope": "position_and_jacobian",
+    "validation": "PASS"
+  },
+  "position_checks": {
+    "straight": {
+      "pose_angles_match": true,
+      "expected_position_matches": true,
+      "position_error_passes": true,
+      "reported_error_matches": true,
+      "reported_position_matches_geometric_formula": true
+    },
+    "downward": {
+      "pose_angles_match": true,
+      "expected_position_matches": true,
+      "position_error_passes": true,
+      "reported_error_matches": true,
+      "reported_position_matches_geometric_formula": true
+    },
+    "bent_forward": {
+      "pose_angles_match": true,
+      "expected_position_matches": true,
+      "position_error_passes": true,
+      "reported_error_matches": true,
+      "reported_position_matches_geometric_formula": true
+    }
+  },
+  "jacobian_checks": {
+    "bent_1": {
+      "pose_angles_match": true,
+      "reported_error_passes": true,
+      "recomputed_component_error_passes": true,
+      "reported_error_matches_recomputed": true,
+      "analytic_matches_independent_lever_geometry": true,
+      "central_difference_matches_independent_FK_evaluation": true
+    },
+    "bent_2": {
+      "pose_angles_match": true,
+      "reported_error_passes": true,
+      "recomputed_component_error_passes": true,
+      "reported_error_matches_recomputed": true,
+      "analytic_matches_independent_lever_geometry": true,
+      "central_difference_matches_independent_FK_evaluation": true
+    },
+    "bent_3": {
+      "pose_angles_match": true,
+      "reported_error_passes": true,
+      "recomputed_component_error_passes": true,
+      "reported_error_matches_recomputed": true,
+      "analytic_matches_independent_lever_geometry": true,
+      "central_difference_matches_independent_FK_evaluation": true
+    },
+    "straight": {
+      "pose_angles_match": true,
+      "reported_error_passes": true,
+      "recomputed_component_error_passes": true,
+      "reported_error_matches_recomputed": true,
+      "analytic_matches_independent_lever_geometry": true,
+      "central_difference_matches_independent_FK_evaluation": true
+    }
+  },
+  "reference_method": "Fixed teaching lengths 0.2 m. Independent planar perpendicular lever vectors for analytic columns and separate FK evaluations at plus/minus angle offsets.",
+  "reference_results": {
+    "bent_1": {
+      "geometric_reference_m_per_rad": [
+        [
+          0.17320508075688773,
+          -0.0
+        ],
+        [
+          0.30000000000000004,
+          0.2
+        ]
+      ],
+      "independent_central_difference_m_per_rad": [
+        [
+          0.1732050807501384,
+          0.0
+        ],
+        [
+          0.2999999999808711,
+          0.19999999997799556
+        ]
+      ],
+      "recomputed_reported_component_error_m_per_rad": 2.200445381461691e-11,
+      "analytic_vs_geometric_reference_max_abs_m_per_rad": 0.0,
+      "reported_vs_independent_central_difference_max_abs_m_per_rad": 0.0
+    },
+    "bent_2": {
+      "geometric_reference_m_per_rad": [
+        [
+          -0.0,
+          -0.14142135623730953
+        ],
+        [
+          0.28284271247461906,
+          0.14142135623730953
+        ]
+      ],
+      "independent_central_difference_m_per_rad": [
+        [
+          0.0,
+          -0.14142135623673724
+        ],
+        [
+          0.28284271250123005,
+          0.14142135622285945
+        ]
+      ],
+      "recomputed_reported_component_error_m_per_rad": 2.6610991188391608e-11,
+      "analytic_vs_geometric_reference_max_abs_m_per_rad": 0.0,
+      "reported_vs_independent_central_difference_max_abs_m_per_rad": 0.0
+    },
+    "bent_3": {
+      "geometric_reference_m_per_rad": [
+        [
+          0.3414213562373095,
+          0.14142135623730953
+        ],
+        [
+          0.14142135623730953,
+          0.14142135623730953
+        ]
+      ],
+      "independent_central_difference_m_per_rad": [
+        [
+          0.3414213562147328,
+          0.14142135623673724
+        ],
+        [
+          0.14142135623673724,
+          0.14142135626449281
+        ]
+      ],
+      "recomputed_reported_component_error_m_per_rad": 2.718328340201026e-11,
+      "analytic_vs_geometric_reference_max_abs_m_per_rad": 0.0,
+      "reported_vs_independent_central_difference_max_abs_m_per_rad": 0.0
+    },
+    "straight": {
+      "geometric_reference_m_per_rad": [
+        [
+          -0.0,
+          -0.0
+        ],
+        [
+          0.4,
+          0.2
+        ]
+      ],
+      "independent_central_difference_m_per_rad": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.39999999999993335,
+          0.19999999999996668
+        ]
+      ],
+      "recomputed_reported_component_error_m_per_rad": 6.666889262874065e-14,
+      "analytic_vs_geometric_reference_max_abs_m_per_rad": 0.0,
+      "reported_vs_independent_central_difference_max_abs_m_per_rad": 0.0
+    }
+  },
+  "review_thresholds": {
+    "position_m": 1e-12,
+    "jacobian_vs_central_difference_m_per_rad": 1e-08,
+    "analytic_vs_geometry_m_per_rad": 1e-12
+  },
+  "max_reported_position_component_error_m": 2.4492935982947065e-17,
+  "max_reported_jacobian_component_error_m_per_rad": 2.718328340201026e-11,
+  "scope": "Three fixed-hip positions and four fixed-pose two-dimensional Jacobians. Derivative agreement is separate from finite-displacement approximation error. No velocity/virtual-work test, Go1/contact/floating-base validation, learner independent mastery or singularity explanation is inferred. Source hashes provide current context, not proof of binary build provenance.",
+  "passed": true
+}
