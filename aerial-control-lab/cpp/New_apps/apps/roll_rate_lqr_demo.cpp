@@ -1,6 +1,7 @@
 #include "core/integrators.hpp"
 #include "core/roll_rate_lqr.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <iomanip>
 #include <iostream>
@@ -111,6 +112,162 @@ namespace
     }
   }
 
+  void runControllerSample(bool validate)
+  {
+    // 周三 C 的单次调用入口；参数设置、输出和核对由 Codex 提供（G）。
+    // 两个物理增益来自 docs/week13/lqr_design/design_20261203.json 的 R=1 设计。
+    aerial_control::RollRateLqrParameters parameters;
+    parameters.stateFeedbackGain << 0.18971815698197847, 0.24795732884363408;
+    parameters.maxAbsMomentNm = 0.1;
+    const aerial_control::RollRateLqrController controller(parameters);
+
+    const double referenceRateRadps = 0.2;
+    // 本周读取完整仿真真值；这两项分别是实际角速度 rad/s、实际力矩 N*m。
+    const Eigen::Vector2d measuredState{0.1, 0.02};
+
+    // 原 TODO 9：按本人本次明确委托完成（G）。用当前参考和完整状态调用控制器。
+    // 返回值同时包含偏差、原始请求和限幅请求；此处只验一次调用，不推进状态。
+    const aerial_control::RollRateLqrCommand command = controller.compute(referenceRateRadps, measuredState);
+    if (!command.stateDeviation.allFinite() ||
+        !std::isfinite(command.rawMomentNm) || !std::isfinite(command.appliedMomentNm))
+    {
+      throw std::runtime_error("controller sample requires a finite result");
+    }
+
+    // 固定参考来自先前按归一化设计计算的 B 案例，不用被测控制器生成期望值。
+    // 不同单位逐分量核对；未接入闭环，不把单次通过当作采样调度验收。
+    constexpr double expectedRateDeviationRadps = -0.1;
+    constexpr double expectedMomentDeviationNm = 0.02;
+    constexpr double expectedRawMomentNm = 0.014012669121325165;
+    constexpr double expectedAppliedMomentNm = 0.014012669121325165;
+    constexpr double rateToleranceRadps = 1e-12;
+    constexpr double momentToleranceNm = 1e-12;
+    const bool passed =
+        std::abs(command.stateDeviation(0) - expectedRateDeviationRadps) <= rateToleranceRadps &&
+        std::abs(command.stateDeviation(1) - expectedMomentDeviationNm) <= momentToleranceNm &&
+        std::abs(command.rawMomentNm - expectedRawMomentNm) <= momentToleranceNm &&
+        std::abs(command.appliedMomentNm - expectedAppliedMomentNm) <= momentToleranceNm;
+
+    std::cout << std::setprecision(17) << "case=controller_sample\n"
+              << "reference_rate_radps=" << referenceRateRadps << '\n'
+              << "physical_gain=[" << parameters.stateFeedbackGain << "]\n"
+              << "measured_state=[" << measuredState.transpose() << "]\n"
+              << "state_deviation=[" << command.stateDeviation.transpose() << "]\n"
+              << "raw_moment_nm=" << command.rawMomentNm << '\n'
+              << "applied_moment_nm=" << command.appliedMomentNm << '\n'
+              << "expected_raw_moment_nm=" << expectedRawMomentNm << '\n'
+              << "expected_applied_moment_nm=" << expectedAppliedMomentNm << '\n'
+              << "rate_tolerance_radps=" << rateToleranceRadps << '\n'
+              << "moment_tolerance_nm=" << momentToleranceNm << '\n'
+              << "validation=" << (validate ? (passed ? "PASS" : "FAIL") : "NOT_REQUESTED") << '\n';
+    if (validate && !passed)
+    {
+      throw std::runtime_error("controller sample does not agree with the fixed reference");
+    }
+  }
+
+  void runNominalSampledCase(bool validate)
+  {
+    // 先接基准 LQR；固定设置、循环骨架、导数回调及摘要由 Codex 提供（G）。
+    // 控制调用与请求保持按本人明确委托完成（G）；其余三组对照与完整指标后续接续。
+    constexpr int totalIntegrationSteps = 6000;
+    constexpr int referenceStepIndex = 1000; // 第 1000 个步起点为 1 s。
+    constexpr int lastSecondStartIndex = 5000;
+    constexpr double stepReferenceRateRadps = 0.2;
+    constexpr double lastSecondErrorLimitRadps = 0.001;
+    const aerial_control::RollRateLinearModel model = aerial_control::makeRollRateLinearModel(0.04, 0.05, controlPeriodS);
+    if (std::abs(model.controlPeriodS - integrationStepCount * integrationStepS) > 1e-15)
+    {
+      throw std::logic_error("the sampled control period must equal twenty integration steps");
+    }
+
+    aerial_control::RollRateLqrParameters parameters;
+    parameters.stateFeedbackGain << 0.18971815698197847, 0.24795732884363408;
+    parameters.maxAbsMomentNm = 0.1;
+    const aerial_control::RollRateLqrController controller(parameters);
+
+    // 只有这两个分量是模型状态；保持请求单独保存，单位 N*m。
+    StateVector state = Eigen::Vector2d::Zero();
+    double heldMomentRequestNm = 0.0;
+    int controlUpdatesTaken = 0;
+    int integrationStepsTaken = 0;
+    int stateSamplesSeen = 1; // 包含初态；只计数，不默认导出 1 ms 全轨迹。
+    double lastSecondMaxRateErrorRadps = 0.0;
+
+    // 按引用读取保持请求：外层每 20 ms 更新它，同一次 RK4 四次求导期间不变。
+    // 回调不调用控制器，只使用 RK4 本次传入的阶段状态计算连续导数。
+    const aerial_control::DerivativeFunction dynamicsCallback = [&model, &heldMomentRequestNm](double evaluationTimeS, const StateVector &evaluationState) -> StateVector
+    {
+      if (!std::isfinite(evaluationTimeS) || evaluationState.size() != 2 || !evaluationState.allFinite() ||
+          !std::isfinite(heldMomentRequestNm))
+      {
+        throw std::invalid_argument("sampled roll callback requires finite time, two states and held request");
+      }
+      const StateVector stateDerivative = model.continuousA * evaluationState + model.continuousB * heldMomentRequestNm;
+      if (!stateDerivative.allFinite())
+      {
+        throw std::invalid_argument("sampled roll derivative must be finite");
+      }
+      return stateDerivative;
+    };
+
+    // 起点为 0..5999 ms，终点 6000 ms 只参与结果记录，不额外更新控制器。
+    for (int stepIndex = 0; stepIndex < totalIntegrationSteps; ++stepIndex)
+    {
+      const double timeS = static_cast<double>(stepIndex) * integrationStepS;
+      if (stepIndex % integrationStepCount == 0)
+      {
+        const double referenceRateRadps = stepIndex >= referenceStepIndex ? stepReferenceRateRadps : 0.0;
+        const Eigen::Vector2d feedbackState = state;
+
+        // 原 TODO 10：按本人本次明确委托完成（G）。读取本拍参考和状态计算请求。
+        // 只保存限幅请求；下次控制更新前保持，不直接覆盖实际力矩状态。
+        const aerial_control::RollRateLqrCommand command = controller.compute(referenceRateRadps, feedbackState);
+        heldMomentRequestNm = command.appliedMomentNm;
+        if (!std::isfinite(heldMomentRequestNm) || std::abs(heldMomentRequestNm) > parameters.maxAbsMomentNm)
+        {
+          throw std::runtime_error("sampled request must be finite and within bounds");
+        }
+        ++controlUpdatesTaken;
+      }
+
+      // 每步推进 1 ms；整个步内四次导数求值使用同一个保持请求。
+      const StateVector nextState = aerial_control::rk4Step(dynamicsCallback, timeS, state, integrationStepS);
+      if (nextState.size() != 2 || !nextState.allFinite())
+      {
+        throw std::runtime_error("sampled RK4 state must contain two finite values");
+      }
+      state = nextState;
+      ++integrationStepsTaken;
+      ++stateSamplesSeen;
+      if (stepIndex + 1 >= lastSecondStartIndex)
+      {
+        // 核对 [5,6] s，包括两端；最后一秒参考已固定为 0.2 rad/s。
+        lastSecondMaxRateErrorRadps = std::max(lastSecondMaxRateErrorRadps, std::abs(state(0) - stepReferenceRateRadps));
+      }
+    }
+
+    const bool passed = integrationStepsTaken == 6000 && stateSamplesSeen == 6001 &&
+                        controlUpdatesTaken == 300 && lastSecondMaxRateErrorRadps <= lastSecondErrorLimitRadps;
+    std::cout << std::setprecision(17) << "case=lqr_nominal\n"
+              << "control_period_s=" << controlPeriodS << '\n'
+              << "integration_step_s=" << integrationStepS << '\n'
+              << "integration_steps=" << integrationStepsTaken << '\n'
+              << "state_samples=" << stateSamplesSeen << '\n'
+              << "control_updates=" << controlUpdatesTaken << '\n'
+              << "final_time_s=" << totalIntegrationSteps * integrationStepS << '\n'
+              << "final_state=[" << state.transpose() << "]\n"
+              << "last_held_moment_request_nm=" << heldMomentRequestNm << '\n'
+              << "last_second_max_rate_error_radps=" << lastSecondMaxRateErrorRadps << '\n'
+              << "last_second_error_limit_radps=" << lastSecondErrorLimitRadps << '\n'
+              << "validation_scope=nominal_counts_and_last_second_error\n"
+              << "validation=" << (validate ? (passed ? "PASS" : "FAIL") : "NOT_REQUESTED") << '\n';
+    if (validate && !passed)
+    {
+      throw std::runtime_error("sampled nominal counts or last-second rate error failed");
+    }
+  }
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -118,6 +275,7 @@ int main(int argc, char **argv)
   try
   {
     bool validate = false;
+    std::string caseName = "zoh_one_interval";
     for (int argumentIndex = 1; argumentIndex < argc; ++argumentIndex)
     {
       const std::string argument = argv[argumentIndex];
@@ -125,10 +283,21 @@ int main(int argc, char **argv)
       {
         validate = true;
       }
+      else if (argument == "--case")
+      {
+        if (++argumentIndex >= argc)
+        {
+          throw std::invalid_argument("--case requires a case name");
+        }
+        caseName = argv[argumentIndex];
+      }
       else if (argument == "--help")
       {
-        std::cout << "Usage: roll_rate_lqr_demo [--validate]\n"
-                  << "Compare one 20 ms held-input interval with twenty 1 ms RK4 steps.\n";
+        std::cout << "Usage: roll_rate_lqr_demo [--case NAME] [--validate]\n"
+                  << "Cases: zoh_one_interval (default), controller_sample, lqr_nominal.\n"
+                  << "zoh_one_interval compares exact ZOH with twenty 1 ms RK4 steps.\n"
+                  << "controller_sample checks one LQR control calculation.\n"
+                  << "lqr_nominal runs the six-second sampled LQR case.\n";
         return 0;
       }
       else
@@ -136,7 +305,22 @@ int main(int argc, char **argv)
         throw std::invalid_argument("unknown option: " + argument);
       }
     }
-    runOneHoldInterval(validate);
+    if (caseName == "zoh_one_interval")
+    {
+      runOneHoldInterval(validate);
+    }
+    else if (caseName == "controller_sample")
+    {
+      runControllerSample(validate);
+    }
+    else if (caseName == "lqr_nominal")
+    {
+      runNominalSampledCase(validate);
+    }
+    else
+    {
+      throw std::invalid_argument("unknown case: " + caseName);
+    }
     return 0;
   }
   catch (const std::exception &error)

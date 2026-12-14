@@ -1,0 +1,174 @@
+{
+  "executed_at_utc": "2026-12-03T03:41:33.570608+00:00",
+  "executor": "Codex offline Python (G)",
+  "provenance": "G: script, design, checks, and report; no learner mastery inferred",
+  "python_executable": "D:\\anaconda\\python.exe",
+  "numpy_version": "1.26.4",
+  "scipy_version": "1.13.1",
+  "script_sha256": "9a5bd74a47c53cb0457a4584467b8eca5c0bc6ac16080bcfa9bb0ecb28e606e1",
+  "model_source": "D:\\Qss\\Qss\\HNU\\Private\\Plan\\aerial-control-lab\\cpp\\New_apps\\src\\roll_rate_lqr.cpp",
+  "model_source_sha256": "362fa3b01658b1a85f15aac9dd88a60e2f97b6706f16ea971d23cd72e5537a3c",
+  "parameters": {
+    "Jx_kg_m2": 0.04,
+    "tau_m_s": 0.05,
+    "Tc_s": 0.02
+  },
+  "state_order": [
+    "omega_x_rad_s",
+    "Mx_actual_N_m"
+  ],
+  "reference": "[omega_ref, 0], fixed during the design interval",
+  "deviation": "actual minus reference",
+  "state_scales": [
+    0.2,
+    0.04
+  ],
+  "input_scale_N_m": 0.04,
+  "Ad": [
+    [
+      1.0,
+      0.4120999424554509
+    ],
+    [
+      0.0,
+      0.6703200460356393
+    ]
+  ],
+  "Bd": [
+    [
+      0.08790005754454912
+    ],
+    [
+      0.3296799539643607
+    ]
+  ],
+  "Fn": [
+    [
+      1.0,
+      0.08241998849109017
+    ],
+    [
+      0.0,
+      0.6703200460356393
+    ]
+  ],
+  "Gn": [
+    [
+      0.017580011508909824
+    ],
+    [
+      0.3296799539643607
+    ]
+  ],
+  "Q": [
+    [
+      1.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.1
+    ]
+  ],
+  "residual_tolerance_fro": 1e-10,
+  "K_physical_units": [
+    "N*m/(rad/s)",
+    "dimensionless"
+  ],
+  "scope": "Fixed-reference unconstrained two-state linear model with exact ZOH and full-state feedback; no C++ execution, clipping or trajectory validation.",
+  "designs": [
+    {
+      "R": 1,
+      "P_normalized": [
+        [
+          13.155908202947513,
+          2.4961006220716317
+        ],
+        [
+          2.4961006220716317,
+          0.7206647440309389
+        ]
+      ],
+      "K_normalized": [
+        [
+          0.9485907849098923,
+          0.24795732884363406
+        ]
+      ],
+      "K_physical": [
+        [
+          0.18971815698197847,
+          0.24795732884363408
+        ]
+      ],
+      "closed_loop_poles": [
+        {
+          "real": 0.9065506758221453,
+          "imag": 0.0
+        },
+        {
+          "real": 0.6653465725392372,
+          "imag": 0.0
+        }
+      ],
+      "checks": {
+        "all_finite": true,
+        "P_symmetric_fro": 0.0,
+        "P_min_eigenvalue": 0.23833585530268236,
+        "DARE_residual_fro": 1.3554755828808169e-14,
+        "Lyapunov_residual_fro": 1.4408993714511532e-14,
+        "max_pole_modulus": 0.9065506758221453,
+        "gain_vs_rounded_plan_max_abs": 3.659295089164516e-13,
+        "physical_vs_normalized_poles_max_abs": 1.1102230246251565e-16
+      },
+      "passed": true
+    },
+    {
+      "R": 4,
+      "P_normalized": [
+        [
+          23.085999983674345,
+          4.993869763126732
+        ],
+        [
+          4.993869763126732,
+          1.3490807280383121
+        ]
+      ],
+      "K_normalized": [
+        [
+          0.48727460466454664,
+          0.12492215153305795
+        ]
+      ],
+      "K_physical": [
+        [
+          0.09745492093290933,
+          0.12492215153305795
+        ]
+      ],
+      "closed_loop_poles": [
+        {
+          "real": 0.9514492386756801,
+          "imag": 0.0
+        },
+        {
+          "real": 0.6691201850354096,
+          "imag": 0.0
+        }
+      ],
+      "checks": {
+        "all_finite": true,
+        "P_symmetric_fro": 0.0,
+        "P_min_eigenvalue": 0.2566812774881875,
+        "DARE_residual_fro": 6.913590193221061e-15,
+        "Lyapunov_residual_fro": 4.7259725953568894e-15,
+        "max_pole_modulus": 0.9514492386756801,
+        "gain_vs_rounded_plan_max_abs": 9.066358774845185e-14,
+        "physical_vs_normalized_poles_max_abs": 0.0
+      },
+      "passed": true
+    }
+  ],
+  "passed": true
+}

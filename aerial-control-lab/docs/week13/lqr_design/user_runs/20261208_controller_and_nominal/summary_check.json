@@ -1,0 +1,96 @@
+{
+  "reviewed_at_utc": "2026-12-08T09:22:47.278153+00:00",
+  "actual_run_executor": "User/plugin; pasted terminal output",
+  "review_executor": "Codex offline Python (G); no C++ execution",
+  "process_exit_codes": {
+    "controller_sample": null,
+    "lqr_nominal": null
+  },
+  "raw_output_sha256": "d2143d21b82d5fa685f76aaad033a948bd253620dcc7ce66283108d8ecb3fcc0",
+  "reported_cases": {
+    "controller_sample": {
+      "reference_rate_radps": "0.20000000000000001",
+      "physical_gain": "[0.18971815698197847 0.24795732884363408]",
+      "measured_state": "[0.10000000000000001                0.02]",
+      "state_deviation": "[-0.10000000000000001                 0.02]",
+      "raw_moment_nm": "0.014012669121325167",
+      "applied_moment_nm": "0.014012669121325167",
+      "expected_raw_moment_nm": "0.014012669121325165",
+      "expected_applied_moment_nm": "0.014012669121325165",
+      "rate_tolerance_radps": "9.9999999999999998e-13",
+      "moment_tolerance_nm": "9.9999999999999998e-13",
+      "validation": "PASS"
+    },
+    "lqr_nominal": {
+      "control_period_s": "0.02",
+      "integration_step_s": "0.001",
+      "integration_steps": "6000",
+      "state_samples": "6001",
+      "control_updates": "300",
+      "final_time_s": "6",
+      "final_state": "[   0.19999999999412432 1.1557512007542559e-12]",
+      "last_held_moment_request_nm": "9.1350380550714139e-13",
+      "last_second_max_rate_error_radps": "7.9333853375551655e-10",
+      "last_second_error_limit_radps": "0.001",
+      "validation_scope": "nominal_counts_and_last_second_error",
+      "validation": "PASS"
+    }
+  },
+  "current_source_sha256_context_only": {
+    "aerial-control-lab/cpp/New_apps/include/core/roll_rate_lqr.hpp": "2808cf84656d7ef3c034f6a474a46ee7fa9a2749c4662a0458775e03a2f1d0b7",
+    "aerial-control-lab/cpp/New_apps/src/roll_rate_lqr.cpp": "a8dfabf57136f8bfd30dac518e018ed2192a29fbca37f1f13b9e9d8671181d53",
+    "aerial-control-lab/cpp/New_apps/apps/roll_rate_lqr_demo.cpp": "d1b4519cb553373ac0c8f6dbb7ba43d21ae4718e31a36541d20d585d8c743841"
+  },
+  "environment": {
+    "python": "3.12.4",
+    "numpy": "1.26.4",
+    "scipy": "1.13.1"
+  },
+  "reference_method": "Exact matrix exponential from continuous A/B for each 1 ms interval, with independent normalized feedback every 20 ms; no recorded C++ commands used as reference inputs.",
+  "sample_reference": {
+    "deviation": [
+      -0.1,
+      0.02
+    ],
+    "raw_request_Nm": 0.014012669121325165,
+    "limited_request_Nm": 0.014012669121325165
+  },
+  "sample_errors": {
+    "rate_deviation_abs_radps": 0.0,
+    "actual_moment_deviation_abs_Nm": 0.0,
+    "physical_gain_max_abs": 5.551115123125783e-17,
+    "raw_request_abs_Nm": 1.734723475976807e-18,
+    "limited_request_abs_Nm": 1.734723475976807e-18
+  },
+  "nominal_reference": {
+    "final_state": [
+      0.19999999999412432,
+      1.1557309595283154e-12
+    ],
+    "last_held_request_Nm": 9.134883444171933e-13,
+    "last_second_max_rate_error_radps_on_1ms_grid": 7.933386170222434e-10,
+    "peak_request_Nm": 0.03794363139639569,
+    "control_updates": 300
+  },
+  "nominal_summary_differences": {
+    "final_rate_abs_radps": 0.0,
+    "final_moment_abs_Nm": 2.0241225940526796e-17,
+    "last_held_request_abs_Nm": 1.5461089948103464e-17,
+    "last_second_max_error_metric_abs_radps": 8.326672684688674e-17
+  },
+  "nominal_checks": {
+    "reported_integration_count_ok": true,
+    "reported_state_count_ok": true,
+    "reported_control_count_ok": true,
+    "reported_control_period_ok": true,
+    "reported_integration_step_ok": true,
+    "reported_final_time_ok": true,
+    "reported_last_second_error_ok": true,
+    "reported_last_second_threshold_ok": true,
+    "endpoint_rate_agrees_with_reference": true,
+    "endpoint_moment_agrees_with_reference": true
+  },
+  "reported_validation_statuses_pass": true,
+  "scope": "Review of two pasted summaries, fixed sample output and nominal endpoint/counts/error metric. No complete C++ trajectory supplied; this does not certify every sampled state/request, actual saturation history, the other three cases, full aircraft, or learner independent mastery. Current source hashes are context, not proof of binary build provenance.",
+  "passed": true
+}

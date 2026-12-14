@@ -32,4 +32,36 @@ namespace aerial_control
       double motorTimeConstantS,
       double controlPeriodS);
 
+  // 控制器接口与外围检查由 Codex 提供（G）；核心计算按本人明确委托完成（G）。
+  struct RollRateLqrParameters
+  {
+    // 物理状态反馈增益 K，顺序对应角速度偏差、实际力矩。
+    // 两项单位分别为 N*m/(rad/s)、无量纲；不能直接填写归一化增益 Kn。
+    Eigen::RowVector2d stateFeedbackGain;
+    double maxAbsMomentNm; // 请求力矩绝对值上限，须为正且有限，单位 N*m。
+  };
+
+  struct RollRateLqrCommand
+  {
+    // 实际减参考，顺序为 [角速度偏差 rad/s，实际力矩偏差 N*m]。
+    Eigen::Vector2d stateDeviation;
+    double rawMomentNm;     // 限幅前请求，单位 N*m。
+    double appliedMomentNm; // 限幅后请求，单位 N*m；不会直接覆盖实际力矩状态。
+  };
+
+  class RollRateLqrController
+  {
+  public:
+    explicit RollRateLqrController(RollRateLqrParameters parameters);
+
+    // 在控制采样时刻调用，返回本采样区间应保持的请求。
+    // measuredState 顺序为 [omega_x, Mx]；本周由完整仿真真值提供。
+    // 此函数不积分、不保持输入、不修改外部状态；采样调度由演示负责。
+    RollRateLqrCommand compute(double referenceRateRadps,
+                               const Eigen::Vector2d &measuredState) const;
+
+  private:
+    RollRateLqrParameters parameters_;
+  };
+
 } // namespace aerial_control

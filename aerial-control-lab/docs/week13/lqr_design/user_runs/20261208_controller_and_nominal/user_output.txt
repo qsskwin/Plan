@@ -1,0 +1,27 @@
+(base) PS D:\Qss\Qss\HNU\Private\Plan\aerial-control-lab\build\windows-mingw-gcc-debug> ."D://Qss//Qss//HNU//Private//Plan//aerial-control-lab//build//windows-mingw-gcc-debug//roll_rate_lqr_demo.exe"--case controller_sample --validate\
+case=controller_sample\
+reference_rate_radps=0.20000000000000001\
+physical_gain=[0.18971815698197847 0.24795732884363408]\
+measured_state=[0.10000000000000001                0.02]\
+state_deviation=[-0.10000000000000001                 0.02]\
+raw_moment_nm=0.014012669121325167\
+applied_moment_nm=0.014012669121325167\
+expected_raw_moment_nm=0.014012669121325165\
+expected_applied_moment_nm=0.014012669121325165\
+rate_tolerance_radps=9.9999999999999998e-13\
+moment_tolerance_nm=9.9999999999999998e-13\
+validation=PASS\
+(base) PS D:\Qss\Qss\HNU\Private\Plan\aerial-control-lab\build\windows-mingw-gcc-debug> ."D://Qss//Qss//HNU//Private//Plan//aerial-control-lab//build//windows-mingw-gcc-debug//roll_rate_lqr_demo.exe"--case lqr_nominal --validate      \
+case=lqr_nominal\
+control_period_s=0.02\
+integration_step_s=0.001\
+integration_steps=6000\
+state_samples=6001\
+control_updates=300\
+final_time_s=6\
+final_state=[   0.19999999999412432 1.1557512007542559e-12]\
+last_held_moment_request_nm=9.1350380550714139e-13\
+last_second_max_rate_error_radps=7.9333853375551655e-10\
+last_second_error_limit_radps=0.001\
+validation_scope=nominal_counts_and_last_second_error\
+validation=PASS
