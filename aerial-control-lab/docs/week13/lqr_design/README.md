@@ -41,3 +41,16 @@
 ```
 
 脚本会拒绝覆盖已有结果。此次未修改 CMake、共享积分器或 C++ 控制核心，未运行 C++ 或 CTest。
+
+## 2026-12-14｜C++ 控制采样轨迹
+
+四组固定滚转仿真已逐点对照。C++ 每 1 ms 运行 RK4，每 20 ms 更新控制。SciPy 用增广矩阵指数建立精确离散模型，重算两组 LQR 增益，并用参考模型自己的状态独立生成请求。每组比较 301 个时刻，含初态和终点。
+
+从 `aerial-control-lab` 目录复现。将二进制路径指向本地构建结果，输出目录须为新目录。
+
+```powershell
+& 'D:/anaconda/python.exe' docs/week13/lqr_design/check_sampled_trajectories.py --binary ./build/windows-mingw-gcc-debug/roll_rate_lqr_demo.exe --output-dir ./build/week13_sampled_review
+ctest --test-dir ./build/windows-mingw-gcc-debug -R '^roll_rate_lqr_demo\.validation$' --output-on-failure
+```
+
+只导出一组时，可用 `roll_rate_lqr_demo --case lqr_nominal --validate --report-json nominal.json`。其余三个工况为 `p_legacy`、`p_matched` 和 `lqr_effort4`。轨迹、控制台摘要、参考模型、增益、极点和误差见 [2026-12-14 验证结果](codex_runs/20261214_sampled_trajectories/comparison.json)。

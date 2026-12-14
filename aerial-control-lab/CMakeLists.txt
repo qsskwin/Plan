@@ -353,6 +353,10 @@ if(BUILD_TESTING)
         COMMAND roll_rate_local_demo --validate
     )
 
+    add_test(NAME roll_rate_lqr_demo.validation
+        COMMAND roll_rate_lqr_demo --case lqr_nominal --validate
+    )
+
     add_test(NAME roll_rate_local_demo.trajectory_csv
         COMMAND "${Python3_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/python/analyze_roll_rate_local_trajectory.py"

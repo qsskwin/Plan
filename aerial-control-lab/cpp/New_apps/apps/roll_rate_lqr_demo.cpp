@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <stdexcept>
@@ -167,7 +168,7 @@ namespace
     }
   }
 
-  void runSampledCase(const std::string &caseName, bool validate)
+  void runSampledCase(const std::string &caseName, bool validate, const std::string &reportPath)
   {
     // 四组共用已建立的采样／积分流程；配置、指标与输出由 Codex 提供（G）。
     // 原 LQR 调用和请求保持的 G 来源不变；P 调用按本人本次明确委托完成（G）。
@@ -227,6 +228,23 @@ namespace
     double firstStepAppliedMomentNm = 0.0;
     double commonCostSumR1 = 0.0;
     double designCostSum = 0.0;
+
+    // 可选的控制网格记录。终点沿用最后一拍的请求。
+    std::ofstream report;
+    if (!reportPath.empty())
+    {
+      report.exceptions(std::ios::failbit | std::ios::badbit);
+      report.open(reportPath);
+      report << std::setprecision(17) << "{\"case\":\"" << caseName << "\",\"samples\":[\n";
+    }
+    const auto writeSample = [&](int stepIndex, double referenceRateRadps, bool controlUpdated)
+    {
+      report << "{\"step\":" << stepIndex << ",\"time_s\":" << stepIndex * integrationStepS
+             << ",\"reference_rate_radps\":" << referenceRateRadps
+             << ",\"rate_radps\":" << state(0) << ",\"actual_moment_nm\":" << state(1)
+             << ",\"raw_moment_nm\":" << rawMomentRequestNm << ",\"held_moment_nm\":" << heldMomentRequestNm
+             << ",\"control_updated\":" << (controlUpdated ? "true" : "false") << '}';
+    };
 
     // 按引用读取保持请求：外层每 20 ms 更新它，同一次 RK4 四次求导期间不变。
     // 回调不调用控制器，只使用 RK4 本次传入的阶段状态计算连续导数。
@@ -299,6 +317,11 @@ namespace
         commonCostSumR1 += stateCost + requestCost;
         // 只有 effort4 的自身设计使用 R=4；与统一评分分开输出。
         designCostSum += stateCost + designInputWeight * requestCost;
+        if (report.is_open())
+        {
+          writeSample(stepIndex, referenceRateRadps, true);
+          report << ",\n";
+        }
       }
 
       // 请求在本 1 ms 区间内保持，故该段输入平方积分可直接累加 u^2*dt。
@@ -324,6 +347,12 @@ namespace
       }
     }
 
+    if (report.is_open())
+    {
+      writeSample(totalIntegrationSteps, stepReferenceRateRadps, false);
+      report << "\n]}\n";
+      report.close();
+    }
     if (!std::isfinite(commonCostSumR1) || !std::isfinite(designCostSum) || !std::isfinite(inputSquaredIntegralNm2S))
     {
       throw std::runtime_error("sampled control metrics must be finite");
@@ -371,6 +400,7 @@ int main(int argc, char **argv)
   {
     bool validate = false;
     std::string caseName = "zoh_one_interval";
+    std::string reportPath;
     for (int argumentIndex = 1; argumentIndex < argc; ++argumentIndex)
     {
       const std::string argument = argv[argumentIndex];
@@ -386,19 +416,33 @@ int main(int argc, char **argv)
         }
         caseName = argv[argumentIndex];
       }
+      else if (argument == "--report-json")
+      {
+        if (++argumentIndex >= argc || argv[argumentIndex][0] == '\0' ||
+            std::string(argv[argumentIndex]).rfind("--", 0) == 0)
+        {
+          throw std::invalid_argument("--report-json requires an output path");
+        }
+        reportPath = argv[argumentIndex];
+      }
       else if (argument == "--help")
       {
-        std::cout << "Usage: roll_rate_lqr_demo [--case NAME] [--validate]\n"
+        std::cout << "Usage: roll_rate_lqr_demo [--case NAME] [--validate] [--report-json PATH]\n"
                   << "Cases: zoh_one_interval (default), controller_sample, p_legacy, p_matched, lqr_nominal, lqr_effort4.\n"
                   << "zoh_one_interval compares exact ZOH with twenty 1 ms RK4 steps.\n"
                   << "controller_sample checks one LQR control calculation.\n"
-                  << "The four control cases each run a fresh six-second sampled simulation.\n";
+                  << "The four control cases each run a fresh six-second sampled simulation.\n"
+                  << "--report-json saves the selected control case's sampling grid, including the terminal state.\n";
         return 0;
       }
       else
       {
         throw std::invalid_argument("unknown option: " + argument);
       }
+    }
+    if (!reportPath.empty() && (caseName == "zoh_one_interval" || caseName == "controller_sample"))
+    {
+      throw std::invalid_argument("--report-json requires a sampled control case");
     }
     if (caseName == "zoh_one_interval")
     {
@@ -411,7 +455,7 @@ int main(int argc, char **argv)
     else if (caseName == "p_legacy" || caseName == "p_matched" ||
              caseName == "lqr_nominal" || caseName == "lqr_effort4")
     {
-      runSampledCase(caseName, validate);
+      runSampledCase(caseName, validate, reportPath);
     }
     else
     {
