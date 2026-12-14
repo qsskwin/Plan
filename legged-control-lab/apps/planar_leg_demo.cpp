@@ -93,12 +93,69 @@ namespace
     return allMatch;
   }
 
+  bool checkVelocityAndVirtualWork(const legged_control::PlanarLegParameters &parameters)
+  {
+    // 原周五 C 固定算例，由 Codex 按本人委托完成（G）。
+    const auto &pose = jacobianPoseCases.front();
+    constexpr double hipRateRadPerS = 0.2;
+    constexpr double kneeRateRadPerS = -0.1;
+    constexpr double forceXN = 5.0;
+    constexpr double forceZN = -10.0; // 环境作用在足端，z 向上为正。
+    constexpr double timeOffsetS = 1e-3;
+    constexpr double velocityToleranceMPerS = 1e-8;
+    constexpr double powerToleranceW = 1e-12;
+
+    const auto jacobian = legged_control::legFootJacobian(parameters, pose.hipAngleRad, pose.kneeAngleRad);
+    // J 的行按足端 x/z 排列，列按髋角/膝相对角排列。
+    const double velocityXMPerS = jacobian[0][0] * hipRateRadPerS + jacobian[0][1] * kneeRateRadPerS;
+    const double velocityZMPerS = jacobian[1][0] * hipRateRadPerS + jacobian[1][1] * kneeRateRadPerS;
+
+    // 两个关节同时沿各自的速度扰动，直接用正运动学给出速度参考。
+    const auto plusFoot = legged_control::legForwardKinematics(
+        parameters, pose.hipAngleRad + timeOffsetS * hipRateRadPerS,
+        pose.kneeAngleRad + timeOffsetS * kneeRateRadPerS);
+    const auto minusFoot = legged_control::legForwardKinematics(
+        parameters, pose.hipAngleRad - timeOffsetS * hipRateRadPerS,
+        pose.kneeAngleRad - timeOffsetS * kneeRateRadPerS);
+    const double differenceXMPerS = (plusFoot[0] - minusFoot[0]) / (2.0 * timeOffsetS);
+    const double differenceZMPerS = (plusFoot[1] - minusFoot[1]) / (2.0 * timeOffsetS);
+    const double xErrorMPerS = std::abs(velocityXMPerS - differenceXMPerS);
+    const double zErrorMPerS = std::abs(velocityZMPerS - differenceZMPerS);
+
+    // J^T * F：每个关节的广义外力矩来自 J 对应列与足端力的点乘。
+    const double hipExternalTorqueNm = jacobian[0][0] * forceXN + jacobian[1][0] * forceZN;
+    const double kneeExternalTorqueNm = jacobian[0][1] * forceXN + jacobian[1][1] * forceZN;
+    const double footPowerW = forceXN * velocityXMPerS + forceZN * velocityZMPerS;
+    const double jointPowerW = hipExternalTorqueNm * hipRateRadPerS + kneeExternalTorqueNm * kneeRateRadPerS;
+    const double powerErrorW = std::abs(footPowerW - jointPowerW);
+
+    std::cout << "virtual_work_case=" << pose.name
+              << " angles_rad=[" << pose.hipAngleRad << ' ' << pose.kneeAngleRad << ']'
+              << " joint_rates_rad_per_s=[" << hipRateRadPerS << ' ' << kneeRateRadPerS << ']'
+              << " external_force_xz_n=[" << forceXN << ' ' << forceZN << "]\n"
+              << "velocity_xz_m_per_s=[" << velocityXMPerS << ' ' << velocityZMPerS << "]\n"
+              << "central_difference_velocity_xz_m_per_s=[" << differenceXMPerS << ' ' << differenceZMPerS << "]\n"
+              << "absolute_velocity_error_xz_m_per_s=[" << xErrorMPerS << ' ' << zErrorMPerS << "]\n"
+              << "external_joint_torque_nm=[" << hipExternalTorqueNm << ' ' << kneeExternalTorqueNm << "]\n"
+              << "foot_power_w=" << footPowerW << '\n'
+              << "joint_power_w=" << jointPowerW << '\n'
+              << "absolute_power_error_w=" << powerErrorW << '\n'
+              << "difference_time_offset_s=" << timeOffsetS << '\n'
+              << "velocity_tolerance_m_per_s=" << velocityToleranceMPerS << '\n'
+              << "power_tolerance_w=" << powerToleranceW << '\n';
+
+    return xErrorMPerS <= velocityToleranceMPerS && zErrorMPerS <= velocityToleranceMPerS &&
+           powerErrorW <= powerToleranceW;
+  }
+
 } // namespace
 
 int main(int argc, char *argv[])
 {
   bool validate = false;
   bool checkJacobian = false;
+  bool checkVirtualWork = false;
+  constexpr const char *usage = "Usage: planar_leg_demo [--jacobian] [--virtual-work] [--validate]\n";
   for (int argumentIndex = 1; argumentIndex < argc; ++argumentIndex)
   {
     const std::string_view option = argv[argumentIndex];
@@ -110,15 +167,20 @@ int main(int argc, char *argv[])
     {
       checkJacobian = true;
     }
+    else if (option == "--virtual-work")
+    {
+      checkVirtualWork = true;
+    }
     else if (option == "--help")
     {
-      std::cout << "Usage: planar_leg_demo [--jacobian] [--validate]\n"
-                << "Position cases run by default; --jacobian also checks four Jacobians.\n";
+      std::cout << usage
+                << "Position cases run by default; --jacobian also checks four Jacobians.\n"
+                << "--virtual-work also checks foot velocity and external-force power.\n";
       return 0;
     }
     else
     {
-      std::cerr << "Usage: planar_leg_demo [--jacobian] [--validate]\n";
+      std::cerr << usage;
       return 2;
     }
   }
@@ -145,12 +207,19 @@ int main(int argc, char *argv[])
     }
 
     bool allChecksMatch = allPosesMatch;
+    std::string_view scope = "position";
     if (checkJacobian)
     {
       allChecksMatch = checkJacobianCases(parameters) && allChecksMatch;
+      scope = "position_and_jacobian";
+    }
+    if (checkVirtualWork)
+    {
+      allChecksMatch = checkVelocityAndVirtualWork(parameters) && allChecksMatch;
+      scope = checkJacobian ? "position_jacobian_and_virtual_work" : "position_and_virtual_work";
     }
     std::cout << "position_tolerance_m=" << positionToleranceM << '\n'
-              << "validation_scope=" << (checkJacobian ? "position_and_jacobian" : "position") << '\n'
+              << "validation_scope=" << scope << '\n'
               << "validation=" << (validate ? (allChecksMatch ? "PASS" : "FAIL") : "NOT_REQUESTED") << '\n';
     return validate && !allChecksMatch ? 1 : 0;
   }
