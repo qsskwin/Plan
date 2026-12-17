@@ -1,29 +1,98 @@
 # 第 14 周进度汇报
 
-## 1. 执行情况
+原计划周期为 2026-11-09 至 2026-11-15。
 
-- 原计划周期为 2026-11-09 至 2026-11-15。周一 A 于 2026-12-14 实际执行。
-- 周一 A 环境核对完成。周一 B、C 待执行。环境检查和记录由 Codex 完成，记为 G。
+## 周一 A｜核对现有 PX4 SITL 环境
 
-## 2. PX4 SITL 基线
-
-### 2026-12-14｜原周一 A 环境核对
-
-| 核对项目 | 现场结果 |
-|---|---|
-| Ubuntu | WSL 2 发行版 `Ubuntu-24.04`，`/etc/os-release` 显示 Ubuntu `24.04.5 LTS` |
-| PX4 | `/home/kwin/PX4-Autopilot`，`git describe --tags --always --dirty` 返回 `v1.17.0`，完整提交为 `d6f12ad1c4f70ad3230afd7d86e971421e02fef4` |
-| PX4 工作区 | `HEAD` 分离，`git status --short --branch` 显示一项未跟踪文件 `Tools/setup/xtensa-esp-elf-13.2.0_20240530-x86_64-linux-gnu.tar.xz` |
-| Gazebo | 初始终端找不到 `gz`。加载 `/opt/ros/jazzy/setup.bash` 后，`gz` 位于 `/opt/ros/jazzy/opt/gz_tools_vendor/bin/gz`，`gz sim --version` 返回 Gazebo Sim `8.15.0`，退出码为 0 |
-| 机型与目标 | Bash 历史有 `make px4_sitl gz_x500`。`ninja -C build/px4_sitl_default -t query gz_x500` 返回已有目标。机架文件 `4001_gz_x500` 定义 Gazebo x500 四旋翼，默认世界为 `default` |
-| 本地资源与旧构建 | `Tools/simulation/gz/` 中已有 `x500`、`x500_base` 模型和 `worlds/default.sdf`。已有 `build/px4_sitl_default/bin/px4`，加载 ROS Jazzy 后 `ldd` 可解析其 Gazebo Transport 和 Messages 库 |
-
-已确认候选命令可沿用历史目标。以下命令供后续在 Ubuntu Bash 中启动原生 SITL 使用。
+- 原任务日期为 2026-11-09，实际核对日期为 2026-12-15。Codex 执行了只读检查并整理记录（G）。
+- Ubuntu 24.04.5 LTS，来自 `/etc/os-release`。Gazebo Harmonic 已安装，`gz sim --versions` 返回 `8.15.0`。
+- PX4 源码位于 `/home/laptop/Qss/PX4/PX4-Autopilot`。当前分支为 `px4-v1.17-stable`，HEAD 为 `d6f12ad1c4f70ad3230afd7d86e971421e02fef4`，`git describe --tags --always --dirty` 返回 `v1.17.0-dirty`。
+- `git status --short --branch` 显示 `.gitignore` 和 `.vscode/settings.json` 有未暂存修改。Gazebo 子模块 `Tools/simulation/gz` 位于仓库登记的提交 `b6127f4ec20de867e215fb5f78ae88b80f371909`，状态干净。
+- X500 是四旋翼，PX4 机架定义为 `4001_gz_x500`，默认世界为 `default`。本地已有 X500、X500 Base 及默认世界的 SDF 文件。
+- `build/px4_sitl_default` 已有 PX4 可执行文件，生成的版本头记录的提交与当前 HEAD 一致。构建缓存指向系统的 `gz-sim8`，`ninja -C build/px4_sitl_default -t query gz_x500` 确认现有构建已注册该目标。
+- 终端历史中有下方启动命令。沿用该入口。本次验收覆盖环境、机型和目标的只读核对，启动与仿真就绪待周二 A 实测。
 
 ```bash
-source /opt/ros/jazzy/setup.bash
-cd /home/kwin/PX4-Autopilot
+cd /home/laptop/Qss/PX4/PX4-Autopilot
 make px4_sitl gz_x500
 ```
 
-本轮完成版本、仓库状态、已配置目标及本地资源检查。SITL 启动与连接、起飞、悬停、降落及 ULog 均待后续验收。
+## 周一 B｜原生 SITL 操作与取证检查单
+
+原任务日期为 2026-11-09，编制日期为 2026-12-15。Codex 根据当前 PX4 源码和本机已有日志核对命令与路径（G）。周二由本人在 X500 软件仿真中执行一次原生起飞、悬停、降落。
+
+| 阶段 | 操作 | 取证 |
+|---|---|---|
+| 启动 | 在 Bash 执行周一 A 的启动命令。等待 Gazebo 报告世界已就绪、X500 已生成，再进入 `pxh>`。用 `commander status` 和 `listener vehicle_local_position` 核对状态，间隔观察两次。 | 记录实际命令和世界就绪信息。确认位置消息的 `timestamp` 在推进、`z_valid=true`，记下起飞前的 `z` 作为地面参考。 |
+| 起飞 | 在 `pxh>` 执行 `commander takeoff`。当前源码在起飞模式请求获准后发出正常解锁请求。若被拒绝，保存首条关键告警。 | 用 `listener vehicle_status` 记录 `nav_state` 和 `arming_state`。用 `listener vehicle_land_detected` 确认 `landed` 变为 `false`，并核对 `vehicle_local_position.z` 随爬升减小。从 `logger status` 或 `Opened full log file` 输出记下本次 `.ulg` 的路径。 |
+| 短悬停 | 等爬升结束、`z` 稳定且 `vz` 接近零后，在无额外指令的情况下留出至少 10 秒仿真时间。可给悬停多留几秒，方便事后选窗口。 | 保存悬停首尾的 `vehicle_local_position.timestamp`，两者相差至少 `10_000_000` 微秒。确认 `z_valid` 和 `v_z_valid`，同时记下当时的 `vehicle_status.nav_state`。后续从 ULog 复核完整窗口。 |
+| 降落 | 在 `pxh>` 执行 `commander land`，等触地和自动停桨、解除解锁。 | 记录实际 `nav_state` 变化，核对 `z` 回到地面附近、`vehicle_land_detected.landed=true`、`vehicle_status.arming_state=1`（已解除解锁）。 |
+| 归档 | 待日志完成写入并正常退出仿真。按控制台记下的 `./log/<日期>/<文件>.ulg`，从 `build/px4_sitl_default/rootfs/log/` 找到对应文件，将原件复制至本周目录 `sitl/<实际运行日期>/`。 | 确认归档文件存在且非空，保存实际运行日期、启动命令、模式变化、悬停首尾时间、首条关键告警（如有）及归档路径。 |
+
+`vehicle_local_position.z` 和 `vz` 是 NED 的向下位置和速度，单位分别为 m 和 m/s。用 `z_ground - z` 表示相对起飞点的高度，保留原始时间戳供日志分析。模式可按 `VehicleStatus.msg` 核对（如 `17` 为自动起飞、`4` 为自动悬停、`18` 为自动降落），以实际记录的状态为准。
+
+如果仿真无法就绪或没有生成对应的 `.ulg`，记录命令、首条关键报错及下次所需条件。环境排障累计上限为 3 小时。
+
+## 周一 C｜第 12 周 C++ 与 PX4 SITL 信号链
+
+原任务日期为 2026-11-09，实际核对日期为 2026-12-15。以第 12 周 `hover_recovery` 和本周原生 X500 SITL 为对照。图与字段来自源码核对（G），实际 ULog 字段待本次飞行后确认。
+
+```mermaid
+flowchart LR
+    subgraph CPP[第 12 周 C++ 悬停恢复]
+        direction LR
+        CPos[位置 P] -->|速度参考| CVel[速度 P]
+        CVel -->|NED 加速度请求| CConvert[加速度转姿态与推力]
+        CConvert -->|姿态参考| CAtt[姿态 P]
+        CAtt -->|角速度参考| CRate[角速度 PI]
+        CRate -->|三轴力矩请求 N·m| CAlloc[静态分配]
+        CConvert -->|总推力请求 N| CAlloc
+        CAlloc -->|四桨转速命令| CPlant[电机与刚体 RK4]
+        CPlant -->|直接读取状态角速度| CRate
+    end
+    subgraph PX4[PX4 原生 X500 SITL]
+        direction LR
+        POuter[位置 / 速度 / 姿态环] -->|角速度参考| PRate[角速度控制]
+        PRate -->|归一化推力与力矩请求| PAlloc[控制分配]
+        PAlloc -->|归一化电机命令| PPlant[输出映射与 Gazebo 模型]
+        PPlant --> PImu[仿真陀螺与信号处理]
+        PImu -->|机体系角速度反馈| PRate
+        PPlant -. 仿真姿态 .-> PTruth[独立的真值话题]
+    end
+```
+
+第 12 周完整串级在速度环更新时调用 `accelerationToAttitude`。它将加速度请求经重力补偿、限幅及参考航向转换为一组姿态参考 `qNbRef` 和总推力请求 `totalThrustN`。姿态参考走姿态环和角速度环，生成三轴力矩请求。总推力请求保持到下一次速度环更新，分配器在每个角速度控制拍把它和本拍力矩请求一起换算成四桨命令。
+
+| 信号 | 第 12 周 C++ | PX4 SITL |
+|---|---|---|
+| 滚转参考 | 姿态环产生 `referenceRateRadps(0)`，按姿态环节拍更新并保持。 | 姿态控制发布 `vehicle_rates_setpoint.roll`，由角速度环订阅。两侧均为 FRD 机体前轴角速度，单位 `rad/s`。 |
+| 滚转反馈 | `state(10)` 是积分得到的滚转角速度。该悬停工况直接使用它作为 `measuredRateRadps(0)`，其他诊断工况可另加噪声、延迟或滤波。 | 角速度环读取 `vehicle_angular_velocity.xyz[0]`，来自仿真陀螺，经滤波、校准和偏置校正，单位 `rad/s`。 |
+| 分配后的命令 | `commandRotorSpeedRadps` 是四桨目标转速，单位 `rad/s`，每次分配后保持到下一控制拍。 | `actuator_motors.control[i]` 是无量纲的归一化推力命令，经输出映射交给 Gazebo 电机模型。以 ULog 中实际有效的电机通道为准。 |
+| 对象真值 | `state(10)` 是机体滚转角速度，`state.tail<4>()` 是实际桨速。`rotorSpeedsToWrench` 使用实际桨速重构模型的真实推力和力矩。 | 对象状态来自 Gazebo。桥接可发布 `vehicle_attitude_groundtruth` 等话题。本机的 `vehicle_angular_velocity_groundtruth` 由欧拉角差分得到，定量比较前须核对角速度定义和坐标系。实际日志可能没有真值字段。 |
+
+- **允许比较的量** — 同一次 PX4 悬停内，以反馈时刻取最近一条不晚于它的有效 `roll` 参考，再与 `xyz[0]` 求差。在共同覆盖窗口算 RMSE，电机命令用来观察分配后的输出变化。
+- **需要映射或独立证据的量** — PX4 的归一化推力/力矩请求与 C++ 的 N、N·m 请求量纲不同。`actuator_motors.control[i]` 与 C++ 桨速命令处在同一环节，数值要经过执行器映射才有可比性。C++ 的静态重构力矩来自目标桨速，积分阶段的实际力矩来自实际桨速。PX4 的处理后反馈、欧拉角差分和 FRD 机体真值也须按各自定义解读。两次工况各自报告跟踪结果。
+
+源码入口 [C++ 串级演示](../../aerial-control-lab/cpp/New_apps/apps/quadrotor_cascade_demo.cpp) · [PX4 角速度环](../../../PX4/PX4-Autopilot/src/modules/mc_rate_control/MulticopterRateControl.cpp) · [PX4 控制分配](../../../PX4/PX4-Autopilot/src/modules/control_allocator/ControlAllocator.cpp) · [Gazebo 桥接](../../../PX4/PX4-Autopilot/src/modules/simulation/gz_bridge/GZBridge.cpp)
+
+## 周二 A｜本人启动 SITL 并核对位置更新
+
+- 原任务日期为 2026-11-10，实际执行日期为 2026-12-16。本人操作并回传控制台输出，Codex 核对字段及证据（G）。
+- `commander status` 显示 `Disarmed`，实际与请求模式均为 `Hold`，当时 `in failsafe: no`。
+- 两次 `listener vehicle_local_position` 的消息时间戳为 `45024000` 和 `86536000` 微秒，相隔 `41.512 s`。两条消息在读取时均约 `4 ms` 新，且 `xy_valid`、`z_valid`、`v_xy_valid`、`v_z_valid` 均为 `True`。位置估计持续更新，周二 A 通过。
+- 第二次 `z=-0.05916 m` 记录为一条地面位置估计样本。`heading_good_for_control=False` 和 `dist_bottom_valid=False` 原样保留。起飞前检查结果以 PX4 现场输出为准。
+
+## 周二 B｜本人完成 X500 原生起飞、悬停和降落
+
+- 原任务日期为 2026-11-10，实际执行日期为 2026-12-16。本人操作，Codex 从原始 ULog 补核悬停窗口和模式变化（G）。
+- 首次解锁检查失败。告警为 `Preflight Fail: No connection to the GCS`，随后 `Arming denied: Resolve system health failures first`。成功尝试前，控制台显示 `Preflight check: OK`。回传中没有注明使用的地面站。
+- 本人通过 `commander takeoff` 起飞，PX4 报告默认起飞高度 `2.5 m`。ULog 的 `vehicle_status` 显示在 `1459.592 s` 以 `Takeoff` 模式解锁，`1466.708 s` 转为 `Hold`，`1552.460 s` 转为 `Land`。时刻均为 PX4 仿真时间。
+- 以本人回传的位置样本为起点，从 ULog 选取 `1531.344–1546.344 s` 的 `Hold` 窗口，共 `15.000 s`、`1876` 个位置样本。`z` 在 `−2.56485` 至 `−2.53360 m` 之间，`max |vz| = 0.01785 m/s`，该窗口的位置和垂直速度有效标志均有效。
+- 本人执行 `commander land`，控制台报告 `Landing detected` 和 `Disarmed by landing`。`vehicle_land_detected.landed=True`，最终 `commander status` 显示 `Disarmed`、`Hold`、`in failsafe: no`。周二 B 通过。
+
+## 周二 C｜归档本次 ULog 与操作记录
+
+- 启动命令为 `make px4_sitl gz_x500`，从周一 A 记录的 PX4 仓库根目录执行。操作顺序和首条关键告警见周二 B。
+- 归档原件为 [02_40_44.ulg](sitl/2026-12-16/02_40_44.ulg)。源文件位于 PX4 `build/px4_sitl_default/rootfs/log/2026-12-16/02_40_44.ulg`。大小 `449582021` 字节，与控制台 `closed logfile` 一致，归档副本与源文件逐字节一致。
+- SHA-256 为 `968b5b9202b6ca32050836d39784fadcd8dbeeabfb26a6a98626c55ba37c42ed`。本机 `pyulog` 已读出位置、模式和着陆话题，未报告文件损坏或 dropout 记录。周二 C 完成。
+- 周三 A 从该归档取滚转角速度参考、反馈和电机命令。滚转跟踪指标留待周三 B。
