@@ -136,3 +136,63 @@ flowchart LR
 - PX4 检测接地后抑制位置环的推力请求。确认着陆到自动解除解锁相隔 `2.020 s`，与日志参数 `COM_DISARM_LAND=2.0 s` 一致。解除解锁后，输出层应用解除解锁值，仿真四路输出归零。[位置控制](../../../PX4/PX4-Autopilot/src/modules/mc_pos_control/MulticopterPositionControl.cpp#L499) · [自动解除解锁](../../../PX4/PX4-Autopilot/src/modules/commander/Commander.cpp#L2280) · [输出层](../../../PX4/PX4-Autopilot/src/lib/mixer_module/mixer_module.cpp#L451)
 - 日志含 `vehicle_attitude_groundtruth` 和 `vehicle_angular_velocity_groundtruth`。本机桥接用欧拉角差分填后者，周三 B 的 RMSE 用控制器反馈求得，尚未与独立的 FRD 机体角速度真值比较。`actuator_outputs` 是发给仿真器的命令。本机 `esc_status.esc[*].esc_rpm` 也来自同一条 `command/motor_speed` 命令话题，因此本次证据缺少独立的实际桨速和电机力矩观测。[角速度真值实现](../../../PX4/PX4-Autopilot/src/modules/simulation/gz_bridge/GZBridge.cpp#L532) · [Gazebo 电机接口](../../../PX4/PX4-Autopilot/src/modules/simulation/gz_bridge/GZMixingInterfaceESC.cpp#L36)
 - 本次 `make px4_sitl gz_x500` 运行覆盖 PX4 原生控制栈的起飞、悬停跟踪和降落。验证自研控制器接入还需记录自研模块在 SITL 中实际参与闭环的运行证据。周三 C 完成。
+
+## 周四 A｜判断 2R 足端可达性
+
+原任务日期为 2026-11-12，实际执行日期为 2026-12-16。沿用髋在原点、$x$ 向前、$z$ 向上、两杆各 $0.2\,\mathrm m$ 的正运动学约定。[2R 正运动学](../../legged-control-lab/src/planar_leg.cpp#L27)
+
+- 本人根据同向伸直与反向折叠的提示（H），判断 `[0.4,0]` 时两杆水平伸直，`[0.2,-0.2]` 可达且膝盖可在髋到目标连线的两侧，`[0.41,0]` 不可达，`[0,0]` 时两杆重合折叠，转动髋角后足端仍在原点。
+- Codex 从正运动学两坐标平方相加，得到 $x^2+z^2=l_1^2+l_2^2+2l_1l_2\cos q_2$，并用 Python `fractions.Fraction` 复核四个目标的 $\cos q_2$ 依次为 $1$、$0$、$1.10125$、$-1$（G）。最后一项对应 $q_2=\pi$，两段位移相消，髋角任意。周四 A 通过。周四 B 接续求 `[0.2,-0.2]` 的两组完整关节角并用正运动学回代。
+
+## 周四 B｜求两组关节角并用正运动学回代
+
+原任务日期为 2026-11-12，实际执行日期为 2026-12-17。目标为 `[0.2,-0.2] m`。用髋到目标连线的中垂线和杆长求得两个膝盖位置。Codex 示范第一支（G），本人根据第二个膝盖位置和大小腿方向求得第二支（H）。两支的三角形膝部内角均为 $90^\circ$，按项目的有向膝角约定分别取 $-90^\circ$ 和 $+90^\circ$。[关节角约定](../../legged-control-lab/include/planar_leg.hpp#L14)
+
+| 膝盖位置（m） | 髋角和膝相对角（rad） | C++ 回代足端（m） | 欧氏误差（m） |
+|---|---|---|---:|
+| `[0.2,0]` | `[0,-π/2]` | `[0.2,-0.2]` | 0 |
+| `[0,-0.2]` | `[-π/2,+π/2]` | `[0.2,-0.2]` | 0 |
+
+- Codex 将两组弧度输入临时 C++ 程序，使用 `c++ -std=c++17` 与现有 `src/planar_leg.cpp` 一起编译，调用 `legForwardKinematics` 并用 `std::hypot` 计算足端欧氏误差（G）。两支的双精度回代均低于 $10^{-9}\,\mathrm m$，周四 B 通过。周四 C 接续设计逆解接口。
+
+## 周四 C｜逆解接口初稿
+
+原任务日期为 2026-11-12，初稿日期为 2026-12-17。本人提出增加标志位表示目标是否超过最大伸展距离（H）。Codex 将标志扩为四值状态，以同时表达内侧不可达和等长杆折回原点等情形（G）。
+
+| `status` | 含义 | `anglesRad` 中有效的元素 |
+|---|---|---|
+| `Unreachable` | $r>l_1+l_2$ 或 $r<\lvert l_1-l_2\rvert$ | 无 |
+| `Boundary` | 外侧伸直，或不等长杆在内侧完全折叠 | `[0]` |
+| `TwoSolutions` | 位于内、外边界之间，可向两边弯折 | `[0]`、`[1]` |
+| `Degenerate` | 等长杆折回髋原点，膝角为 $\pi$（模 $2\pi$），髋角任意 | 无有限枚举 |
+
+输入沿用 `PlanarLegParameters`，目标坐标为 `[x,z]`（m），解的顺序为 `[髋角, 膝相对角]`（rad）。状态已经决定有效解数量。以下为周报内的接口草案。
+
+```cpp
+enum class PlanarLegIkStatus { Unreachable, Boundary, TwoSolutions, Degenerate };
+
+struct PlanarLegIkResult
+{
+  PlanarLegIkStatus status = PlanarLegIkStatus::Unreachable;
+  std::array<std::array<double, 2>, 2> anglesRad{};
+};
+
+PlanarLegIkResult legInverseKinematics(
+    const PlanarLegParameters &parameters,
+    const std::array<double, 2> &targetFootM);
+```
+
+本人已在周四 B 求出第二支的关节角（H），本节通用髋角计算按本人委托由 Codex 补齐并验证（G）。对可达的非零目标，先确定对应分支的膝角，再把髋角设为零，得到临时足端。保持膝角时，髋转过的角度等于目标方向角减去临时足端方向角。等长杆折回原点时按 `Degenerate` 处理，原点没有方向角。
+
+```cpp
+const auto footAtZeroHipM =
+    legForwardKinematics(parameters, 0.0, kneeAngleRad);
+const double initialDirectionRad =
+    std::atan2(footAtZeroHipM[1], footAtZeroHipM[0]);
+const double targetDirectionRad =
+    std::atan2(targetFootM[1], targetFootM[0]);
+const double hipAngleRad = targetDirectionRad - initialDirectionRad;
+```
+
+- Codex 用 `c++ -std=c++17` 将临时验证程序和已有的 `src/planar_leg.cpp` 一起编译。程序用周四 A 的余弦公式计算两支膝角，按本节代码计算髋角，最后用 `legForwardKinematics` 回代并用 `std::hypot` 检查足端误差。
+- 等长杆目标 `[0.2,-0.2] m` 的两组角为 `[−π/2,+π/2]` 和 `[0,−π/2]`，回代误差均为 `0 m`。杆长 `0.3 m`、`0.2 m`，目标 `[-0.15,0.3] m` 时，两支回代误差约为 `6.21e−17 m` 和 `1.00e−16 m`，均低于 `1e−9 m`。周四 C 的接口初稿和角度计算核对完成，逆解函数的源码集成与边界验收接续周五。
