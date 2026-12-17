@@ -247,3 +247,45 @@ const double hipAngleRad = targetDirectionRad - initialDirectionRad;
 每个控制拍从 `state(10)` 取滚转角速度，并从 `state.tail<4>()` 取四个实际桨速。本地反馈力矩为 `rotorSpeedsToWrench(state.tail<4>(), model.actuator).momentBodyNm.x()`，与角速度一同输入 `RollRateLqrController::compute`。两组均对限幅后请求做静态分配，并将命令桨速保持到下一拍。PI 的抗饱和更新沿用静态重构力矩。运行时分别记录原始请求、限幅后请求、分配重构力矩和实际桨速重构力矩，并用相同的采样窗口比较脉冲段角速度 RMSE、撤回后角速度响应、力矩请求以及请求限幅与分配约束触发情况。[LQR 输入定义](../../aerial-control-lab/cpp/New_apps/include/core/roll_rate_lqr.hpp#L57) · [分配与抗饱和](../../aerial-control-lab/cpp/New_apps/apps/quadrotor_cascade_demo.cpp#L870)
 
 用本机 `c++ -std=c++17` 和系统 Eigen 编译临时检查程序，直接链接现有 LQR、分配、组合动力学与 RK4。以悬停状态作为 `0.500 s` 脉冲首拍，计算并保持该拍的分配转速命令，推进 20 个 1 ms 积分步，再重构下一拍的实际力矩。首拍四桨实际转速均为 `606.423429 rad/s`，实际滚转力矩为 `0 N·m`，限幅请求与静态重构均为 `0.0189718157 N·m`。到 `0.520 s`，实际滚转力矩为 `0.00625467091 N·m`，与 LQR 状态偏差的第二项相同。检查通过。当前完成桥接准备和一拍反馈检查，完整 3 秒 PI/LQR 对照尚未运行。周五 C 完成。
+
+## 周六 A｜验收飞控交付
+
+原任务日期为 2026-11-14。Codex 用版本命令、本机 `pyulog`、NumPy、`cmp` 和 `sha256sum` 核对现有运行证据（G）。
+
+| 检查项 | 核对结果 |
+|---|---|
+| 系统和启动入口 | Ubuntu 24.04.5 LTS，Gazebo Harmonic 8.15.0，PX4 `v1.17.0-dirty`。本机 HEAD 与 ULog 的 `ver_sw` 均为 `d6f12ad1c4f70ad3230afd7d86e971421e02fef4`，日志硬件标识为 `PX4_SITL`。本人从 PX4 仓库根目录执行 `make px4_sitl gz_x500`。 |
+| 原始日志 | 周目录副本和 PX4 `rootfs/log/` 源文件均为 `449582021` 字节，`cmp` 通过，SHA-256 与周二 C 记录一致。`pyulog` 报告 0 条 dropout。 |
+| 飞行过程 | `1459.592 s` 以 Takeoff 解锁，`1466.708 s` 转 Hold，`1552.460 s` 转 Land，`1557.776 s` 确认着陆，`1559.796 s` 自动解除解锁。启动与操作可按周一 B 的检查单复现。 |
+| 悬停与信号 | `1531.344–1546.344 s` 内有 `1876` 条有效位置样本，最大 `\|vz\|` 为 `0.017846743 m/s`。用最新的有效 `vehicle_rates_setpoint.roll` 匹配每条 `vehicle_angular_velocity.xyz[0]`，复得 `1500` 对和 `0.001632029043 rad/s` 的跟踪 RMSE。四路 `actuator_motors.control[0..3]` 每路有 `150` 个有限样本。 |
+
+周六 A 通过。此项验收覆盖 PX4 原生 X500 软件仿真。单轴桥接已有 `20 ms` 反馈取值核对，完整 `3 s` PI/LQR 对照尚未运行。原生 SITL、低阶 LQR 和本地桥接的运行证据各见对应记录。[本次 ULog](sitl/2026-12-16/02_40_44.ulg) · [周三 C 的解释和真值范围](#周三-c解释着陆后的电机命令与验证边界) · [周五 C 的单拍检查](#周五-c冻结本周交付与准备滚转对照)
+
+## 周六 B｜单腿定向验收
+
+Codex 在 Ubuntu 用 GCC 13.3.0 定向复验（G）。在临时构建目录执行 `cmake -S legged-control-lab -B "$build_dir" -DCMAKE_BUILD_TYPE=Debug`、`cmake --build "$build_dir" --target planar_leg_demo`，再运行 `"$build_dir/planar_leg_demo" --ik --validate`。退出码为 `0`，报告 `validation=PASS`。双解均回到 `[0.2,-0.2] m`，欧氏误差均为 `0 m`。正负支切换、角度环绕、等距规则、伸直边界、不可达和等长杆原点退化均通过。[周五 B 的分支与边界明细](#周五-b固定足端目标验证逆解选支)
+
+本人 CMake Tools 验收待回传。Ubuntu 上以 `legged-control-lab` 为 VS Code 工作区，在工作区设置中把 `cmake.buildDirectory` 设为 `${workspaceFolder}/build-ubuntu`，以避开现有 Windows MinGW 构建缓存。使用插件的 `CMake: Select a Kit` 选择本机 GCC，再执行 `CMake: Configure` 和 `CMake: Build`。在该工作区打开终端，运行 `./build-ubuntu/planar_leg_demo --ik --validate` 并保存程序输出。
+
+## 周六 C｜第 14 周周报与十一月对账
+
+原计划周期为 `2026-11-09–2026-11-15`，执行记录自 `2026-12-15` 开始。预排 `40` 小时，实际有效工时待本人补记。
+
+| 项目 | 状态 | 验收证据与后续 |
+|---|---|---|
+| PX4 原生 SITL | 通过 | 本人运行 X500，归档日志与源文件一致，悬停指标可复算。 |
+| 两状态低阶 LQR | 通过 | 第 13 周完成四组逐采样核对，共 `1204` 个采样点。基准 `roll_rate_lqr_demo.validation` 定向 CTest 为 `1/1`。沿用已保存结果。[第 13 周收口](../week13/week13_done.md#2026-12-14原周六-abc四组逐采样核对与第-13-周工程收口g) |
+| 十七维滚转 PI/LQR 对照 | 部分完成 | 工况和信号路径已确定，`20 ms` 反馈核对通过。完整 `3 s` 对照顺延。 |
+| 2R 单腿 IK | 部分完成 | 逆解、回代、选支和边界的工程复验通过。本人 CMake 插件运行证据待补。 |
+| Go1 | 未运行 | 2R 验收后，接续加载模型并核对关节顺序、驱动器输入、浮动基座和接触。 |
+
+- 本人运行证据为周二启动并完成 X500 起飞、悬停、降落。H 包括辨认滚转信号、判断 2R 可达性以及在几何提示后算出第二支关节角。G 包括日志复核与 RMSE、2R 逆解和选支实现、定向工程验证及滚转反馈探查。本周暂无新增 I 类代码实现记录。
+- 第 15 周飞控先接续已准备的十七维单轴 PI/LQR 对照。足式先收口本人 2R 验收，再进入 Go1。LeetCode 200、994 暂无本人评级，207 为有余量且前两题收口后才启动的可选题。
+
+## 周六 B 接续｜本人通过 CMake Tools 验收 2R
+
+实际执行日期为 2026-12-17。本人通过 VS Code CMake Tools 在 `legged-control-lab/build-ubuntu` 配置和构建。Codex 核对插件日志，工具链为 GCC 13.3.0、Ninja、Debug，`planar_leg_demo` 编译链接完成，构建退出码为 `0`。
+
+本人在 `legged-control-lab` 目录运行 `./build-ubuntu/planar_leg_demo --ik --validate` 并回传输出。双解的足端回代误差均为 `0 m`，切换当前姿态时依次选中正、负膝角支。跨越 $\pm\pi$ 和等距算例均选中预期分支。伸直边界返回一组，超出最大距离和等长杆折回原点各返回对应状态及零组枚举解。最终输出为 `validation_scope=position_and_inverse_kinematics` 和 `validation=PASS`。
+
+周六 B 本人验收通过，周六 C 对账中的 2R 单腿 IK 更新为**通过**。周六 A、B、C 均已完成。第 15 周足式可接续 Go1 模型加载与接口核对，飞控可接续十七维单轴 PI/LQR 对照。
