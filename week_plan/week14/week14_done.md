@@ -96,3 +96,43 @@ flowchart LR
 - 归档原件为 [02_40_44.ulg](sitl/2026-12-16/02_40_44.ulg)。源文件位于 PX4 `build/px4_sitl_default/rootfs/log/2026-12-16/02_40_44.ulg`。大小 `449582021` 字节，与控制台 `closed logfile` 一致，归档副本与源文件逐字节一致。
 - SHA-256 为 `968b5b9202b6ca32050836d39784fadcd8dbeeabfb26a6a98626c55ba37c42ed`。本机 `pyulog` 已读出位置、模式和着陆话题，未报告文件损坏或 dropout 记录。周二 C 完成。
 - 周三 A 从该归档取滚转角速度参考、反馈和电机命令。滚转跟踪指标留待周三 B。
+
+## 周三 A｜辨认 ULog 字段与飞行阶段
+
+原任务日期为 2026-11-11，实际执行日期为 2026-12-16。Codex 用本机 `pyulog` 核对本次飞行的 ULog 字段与有效通道（G）。本人根据给出的字段清单说明了三个信号在控制环中的角色（H，提示为字段清单）。[原始 ULog](sitl/2026-12-16/02_40_44.ulg)
+
+| ULog 字段 | 本人解释与日志核对 |
+|---|---|
+| `vehicle_rates_setpoint.roll` | 角速度环要达到的滚转角速度，由姿态控制器发布。以 FRD 机体前轴为旋转轴，单位 `rad/s`。悬停窗口内有 750 个有限样本。 |
+| `vehicle_angular_velocity.xyz[0]` | 角速度环实际读取的当前滚转角速度，由陀螺信号处理后提供。与参考使用同一轴和单位。悬停窗口内有 1500 个有限样本。 |
+| `actuator_motors.control[0..3]` | 控制分配器接收推力和力矩请求后发布的四路归一化推力命令，量纲为一。悬停窗口内每路有 150 个有限样本，`control[4..11]` 无有限值。 |
+
+- `vehicle_status.nav_state` 在 `1459.592 s` 为 `17`（Takeoff），在 `1466.708 s` 转为 `4`（Hold），在 `1552.460 s` 转为 `18`（Land）。沿用周二选定的 `1531.344–1546.344 s` 悬停窗口。窗内模式均为 Hold、`vehicle_land_detected.landed=false`，`vehicle_local_position.z` 和 `vz` 均有效，位置稳定且垂直速度接近零。
+- 周三 A 通过。周三 B 使用同一悬停窗口检查时间间隔、对齐参考与反馈并计算滚转角速度 RMSE。
+
+## 周三 B｜对齐滚转角速度并计算 RMSE
+
+原任务日期为 2026-11-11，实际执行日期为 2026-12-16。Codex 用本机 `pyulog` 和 NumPy 计算（G），沿用 `1531.344–1546.344 s` 的 Hold 窗口。三个话题都用消息 `timestamp`，以 PX4 启动为共同时间原点。匹配保留整数微秒，记录中的时刻换算为秒。[原始 ULog](sitl/2026-12-16/02_40_44.ulg)
+
+| ULog 字段 | 窗内有效样本 | 相邻记录间隔 |
+|---|---:|---|
+| `vehicle_rates_setpoint.roll` | 750 | 多数为 20 ms，范围 16–24 ms |
+| `vehicle_angular_velocity.xyz[0]` | 1500 | 主要为 8 和 12 ms，范围 4–16 ms |
+| `actuator_motors.control[0..3]` | 每路 150 | 100 ms |
+
+- 在参考与反馈共同覆盖的窗口内，对每个反馈时刻 $t_i$ 查找最近一条满足 $t_{\mathrm{ref}}\le t_i$ 的有限参考值。首个反馈样本在 `1531.352 s`，匹配窗口前的 `1531.336 s` 参考，下一条参考在 `1531.356 s` 才发布。所有匹配的参考时间比对应反馈早 0–20 ms。`pyulog` 报告 0 条 dropout。
+- 以 $e_i=\omega_{\mathrm{ref}}(t_i)-\omega_{\mathrm{fb}}(t_i)$ 计算 $\mathrm{RMSE}=\sqrt{\frac{1}{N}\sum_{i=1}^{N}e_i^2}$。共得到 **1500 对**有效样本，**RMSE 为 `0.00163203 rad/s`（`0.09351 °/s`）**。这个数值衡量该窗口内参考与控制器反馈的跟踪差异。逐样本二分复算得到相同配对与结果，周三 B 通过。
+
+## 周三 C｜解释着陆后的电机命令与验证边界
+
+原任务日期为 2026-11-11，实际执行日期为 2026-12-16。Codex 用本机 `pyulog` 核对日志、参数和本机源码并整理说明（G）。表中时间为 PX4 启动后的仿真时间。[原始 ULog](sitl/2026-12-16/02_40_44.ulg)
+
+| 时刻（s） | 日志证据 |
+|---:|---|
+| 1552.460 | `vehicle_status.nav_state` 进入 Land。此前在 `1552.440 s`，四路 `actuator_motors.control` 约为 `0.729`。 |
+| 1557.776 | `vehicle_land_detected.landed` 变为 `true`。随后，`vehicle_thrust_setpoint.xyz[2]` 从 `−0.12` 变为 `−0.001`。在 `1557.840 s`，四路 `actuator_motors.control` 已降至 `0–0.002`，`actuator_outputs.output[0..3]` 为 `[152,150,152,150]`。 |
+| 1559.796 | 日志记录 `Disarmed by landing`，`actuator_armed.armed` 变为 `false`。下一条记录于 `1559.840 s`，四路 `actuator_outputs.output` 全为零，分配层仍发布小幅非零命令。 |
+
+- PX4 检测接地后抑制位置环的推力请求。确认着陆到自动解除解锁相隔 `2.020 s`，与日志参数 `COM_DISARM_LAND=2.0 s` 一致。解除解锁后，输出层应用解除解锁值，仿真四路输出归零。[位置控制](../../../PX4/PX4-Autopilot/src/modules/mc_pos_control/MulticopterPositionControl.cpp#L499) · [自动解除解锁](../../../PX4/PX4-Autopilot/src/modules/commander/Commander.cpp#L2280) · [输出层](../../../PX4/PX4-Autopilot/src/lib/mixer_module/mixer_module.cpp#L451)
+- 日志含 `vehicle_attitude_groundtruth` 和 `vehicle_angular_velocity_groundtruth`。本机桥接用欧拉角差分填后者，周三 B 的 RMSE 用控制器反馈求得，尚未与独立的 FRD 机体角速度真值比较。`actuator_outputs` 是发给仿真器的命令。本机 `esc_status.esc[*].esc_rpm` 也来自同一条 `command/motor_speed` 命令话题，因此本次证据缺少独立的实际桨速和电机力矩观测。[角速度真值实现](../../../PX4/PX4-Autopilot/src/modules/simulation/gz_bridge/GZBridge.cpp#L532) · [Gazebo 电机接口](../../../PX4/PX4-Autopilot/src/modules/simulation/gz_bridge/GZMixingInterfaceESC.cpp#L36)
+- 本次 `make px4_sitl gz_x500` 运行覆盖 PX4 原生控制栈的起飞、悬停跟踪和降落。验证自研控制器接入还需记录自研模块在 SITL 中实际参与闭环的运行证据。周三 C 完成。
