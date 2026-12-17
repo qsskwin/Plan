@@ -1,25 +1,15 @@
 {
-    "cmake.sourceDirectory": [
-        "${workspaceFolder}/aerial-control-lab",
-        "${workspaceFolder}/legged-control-lab"
+    "cmake.sourceDirectory": "${workspaceFolder}/legged-control-lab",
+    "cmake.buildDirectory": "${workspaceFolder}/legged-control-lab/build-ubuntu",
+    "ROS2.distro": "jazzy",
+    "python.autoComplete.extraPaths": [
+        "/home/laptop/px4_ros2_ws/install/px4_msgs/lib/python3.12/site-packages",
+        "/opt/ros/jazzy/opt/gz_math_vendor/lib/python",
+        "/opt/ros/jazzy/lib/python3.12/site-packages"
     ],
-    "cmake.buildDirectory": "${sourceDirectory}/build",
-    "python-envs.defaultEnvManager": "ms-python.python:conda",
-    "python-envs.defaultPackageManager": "ms-python.python:conda",
-    "python.testing.pytestArgs": [
-        "python/exercises"
-    ],
-    "python.testing.unittestEnabled": false,
-    "python.testing.pytestEnabled": true,
-    "python.testing.cwd": "${workspaceFolder}/aerial-control-lab",
-    "C_Cpp.errorSquiggles": "enabled",
-    "C_Cpp.clang_format_fallbackStyle": "Visual Studio",
-    "C_Cpp.clang_format_style": "{ BasedOnStyle: LLVM, UseTab: Never, IndentWidth: 2, TabWidth: 2, BreakBeforeBraces: Allman, AllowShortIfStatementsOnASingleLine: false, IndentCaseLabels: false, ColumnLimit: 1000, AccessModifierOffset: -2, NamespaceIndentation: All, FixNamespaceComments: false }",
-    "C_Cpp.clang_format_sortIncludes": true,
-    "[cpp]": {
-        "editor.defaultFormatter": "ms-vscode.cpptools"
-    },
-    "cmake.debugConfig": {
-        "visualizerFile": "${workspaceFolder}/aerial-control-lab/build/windows-mingw-gcc-debug/_deps/eigen-src/debug/msvc/eigen.natvis"
-    }
+    "python.analysis.extraPaths": [
+        "/home/laptop/px4_ros2_ws/install/px4_msgs/lib/python3.12/site-packages",
+        "/opt/ros/jazzy/opt/gz_math_vendor/lib/python",
+        "/opt/ros/jazzy/lib/python3.12/site-packages"
+    ]
 }
