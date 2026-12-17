@@ -20,6 +20,26 @@ namespace legged_control
       double hipAngleRad,
       double kneeAngleRad);
 
+  enum class PlanarLegIkStatus
+  {
+    Unreachable,
+    Boundary,     // 奇异边界，只有一组不同的关节角。
+    TwoSolutions,
+    Degenerate   // 等长杆折回髋原点，膝角为 π，髋角任意。
+  };
+
+  struct PlanarLegIkResult
+  {
+    PlanarLegIkStatus status = PlanarLegIkStatus::Unreachable;
+    // 每个元素为 [髋角, 膝相对角]。Boundary 读第 0 组，TwoSolutions 读两组，正膝角在前。
+    std::array<std::array<double, 2>, 2> anglesRad{};
+  };
+
+  // 目标为 [x, z]，单位 m。杆长须为有限正数，目标坐标须为有限数。
+  PlanarLegIkResult legInverseKinematics(
+      const PlanarLegParameters &parameters,
+      const std::array<double, 2> &targetFootM);
+
   // 二维足端雅可比，元素单位均为 m/rad。
   // 第 0/1 行对应足端 x/z，第 0/1 列对应髋角/膝相对角。
   // 因而 J[0][1] 表示髋角固定时，足端 x 对膝相对角的偏导。
