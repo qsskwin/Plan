@@ -243,6 +243,13 @@ target_link_libraries(roll_rate_lqr_demo PRIVATE aerial_core)
 target_compile_features(roll_rate_lqr_demo PRIVATE cxx_std_17)
 aerial_enable_warnings(roll_rate_lqr_demo)
 
+add_executable(roll_rate_bridge_demo
+    cpp/New_apps/apps/roll_rate_bridge_demo.cpp
+)
+target_link_libraries(roll_rate_bridge_demo PRIVATE aerial_core)
+target_compile_features(roll_rate_bridge_demo PRIVATE cxx_std_17)
+aerial_enable_warnings(roll_rate_bridge_demo)
+
 
 add_executable(attitude_kinematics_demo
     cpp/apps/attitude_kinematics_demo.cpp
